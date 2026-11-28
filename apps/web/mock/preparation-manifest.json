@@ -1,20 +1,40 @@
 {
-  "version": "5631c23a1f2fb1ff876abc86f4669e50ac3391d0a2ad7b3bcc304f10107f323a",
+  "version": "16b247a0cb9eaf3bb2f6e3ba279330c76a6d0b4a8b59e2ecebb7b419bf961f89",
   "resources": [
     {
       "url": "/",
-      "bytes": 7479,
-      "sha256": "63424404759b2b9ae76168e5bc123328d555f363951108027acb06ac8b120d1e"
+      "bytes": 8462,
+      "sha256": "50c43bd519612ec5331e0f0b3ad9da7869e832923c6fc61baea121c854a8c0ad"
     },
     {
       "url": "/app.js",
-      "bytes": 26816,
-      "sha256": "de59fb9132293eeee2e070c9e20e4605614f7473105c2b2b934253200347e0ce"
+      "bytes": 30942,
+      "sha256": "a850e30f223f7b821e206c78865c75e271aef8fb55f62abe44423b696dae9e1b"
+    },
+    {
+      "url": "/collection.js",
+      "bytes": 5971,
+      "sha256": "79517f10892dcea5f52e593e2b6ee629d58625b9c9432ac3c568865e35dca281"
+    },
+    {
+      "url": "/log-collection.js",
+      "bytes": 5905,
+      "sha256": "fabb6c51ab09321c148209f76f7c541d1db0b85e360d78e995a011af6481442e"
+    },
+    {
+      "url": "/journal.js",
+      "bytes": 3140,
+      "sha256": "5abda50bfbf6a5d8c276f8f6cdefecdf756b8c07fcafe7738f66ecf0f2c0d257"
+    },
+    {
+      "url": "/diagnostic.js",
+      "bytes": 2286,
+      "sha256": "8c02e9382e0e6de39fb9b7829bcd4cbb9b17f553b4cacf3c8c05b01d1d2b8fae"
     },
     {
       "url": "/offline.js",
-      "bytes": 2738,
-      "sha256": "aa870bcca60a22a67aef1287e446714efee60db04b845b3dd04191a854f4834b"
+      "bytes": 2892,
+      "sha256": "381557ebd7e633c0c9dce2e043b7aea55d128bc43679cb76fffa28b35bb1b320"
     },
     {
       "url": "/preparation.js",
@@ -23,13 +43,13 @@
     },
     {
       "url": "/style.css",
-      "bytes": 24421,
-      "sha256": "f210a43e3b5773fce4d7f285cd762c4b93d4e3edf734f84920eaf92d2a561f13"
+      "bytes": 24802,
+      "sha256": "4e13d4e12db8fe9e49dbcda268fc6ec7ab82794911109511d41797bf504ddc92"
     },
     {
       "url": "/sw.js",
-      "bytes": 2506,
-      "sha256": "6c3127af3c930d59e80af856da31e429ac7f19eedeaa6e4bbf3809d0654e5be3"
+      "bytes": 2575,
+      "sha256": "d817abe64bac2e15ab07e004e90530f5b5a9ed5524305b7164836443cbdcffec"
     },
     {
       "url": "/manifest.webmanifest",

@@ -1,0 +1,32 @@
+# Collecte groupée des journaux — premier lot laboratoire validé
+
+28 novembre 2026. Premier lot laboratoire implémenté en préparation 0.25 ; voir [P29](experiments/P29_COLLECTE_LABORATOIRE.md) pour les limites et les tests. Recette physique restante. Les exports locaux de P28 restent disponibles indépendamment de ce futur mécanisme.
+
+## Parcours proposé
+
+1. Depuis Diagnostic, l'animateur demande une collecte pour sa salle, de préférence en pause ou après la partie.
+2. En mode laboratoire actif, les participants répondent automatiquement à la demande de l'animateur, sans sollicitation ni confirmation individuelle. Un échec de transfert ne bloque pas le jeu ; l'export local reste possible.
+3. L'animateur voit par joueur : demandé, accepté, en transfert, reçu, déconnecté ou échec. Un joueur déconnecté n'est jamais annoncé comme ayant fourni son journal.
+4. L'animateur exporte un JSON regroupant son journal et les journaux reçus, avec la liste explicite des manquants. Il n'est pas nécessaire de tout recevoir pour exporter.
+
+**Décision du 28 novembre : mode laboratoire exclusivement pour le premier lot.** Son activation est explicite ; les clients savent que la salle est en mode laboratoire. La collecte reste déclenchée manuellement par l'animateur, jamais à chaque chargement ni en continu. Aucune confirmation participant ni procédure de refus individuel n'est ajoutée à ce lot. Hors mode laboratoire, les commandes de collecte groupée doivent être refusées côté serveur ; les exports individuels restent disponibles. Un parcours de partage destiné au produit public sera conçu séparément.
+
+## Limites et séparation
+
+Collecte ponctuelle, aucun envoi continu. Demande réservée à l'animateur authentifié ; un participant ne lit pas les journaux des autres. Les identités et l'appartenance à la salle sont contrôlées côté hôte ; pas de droits supplémentaires liés à la propriété du serveur.
+
+Une collecte porte sur la salle demandée. Définir le filtrage des événements sans salle (connexion, chargement initial) et des anciens chargements ; ne pas transmettre implicitement les événements d'autres parties. Les mêmes listes de champs autorisés et exclusions de secrets restent appliquées au départ et à réception. L'hôte ne doit pas faire confiance à un JSON arbitraire envoyé par un participant.
+
+Le transport actuel limite les messages WebSocket à 4 096 octets. Ne pas augmenter globalement cette limite pour envoyer un journal entier. Prévoir des blocs bornés, une identification de collecte/transfert, des numéros de bloc, un accusé explicite et des limites par fichier/collecte. Des réceptions répétées ne doivent pas doubler les événements ou les statuts. Les valeurs de taille et le séquencement sont des choix d'implémentation à tester, pas des objectifs de latence.
+
+Les journaux ne passent pas dans le moteur TypeScript et ne modifient ni réponses ni scores. Les deux adaptateurs doivent appliquer les mêmes permissions et validations. La persistance des journaux reçus après rechargement de l'animateur ou redémarrage de l'hôte doit être définie avant d'annoncer une réception durable ; distinguer réception en mémoire et sauvegarde effectuée.
+
+## Première tranche proposée
+
+Activation laboratoire et demande animateur, états par joueur, collecte bornée et export groupé dans une seule salle. Réutiliser le journal client existant et conserver l'export individuel. Stockage mémoire explicitement retenu pour ce premier lot : pas de garantie après arrêt de l'hôte, export avant arrêt. Aucun service cloud ou compte supplémentaire.
+
+## Validation attendue
+
+Tests de droits (autre salle, faux animateur, faux joueur), validation de contenu et filtrage des secrets, collecte interdite hors laboratoire, client absent, coupure/reprise, doublons et transfert incomplet. Vérifier qu'une collecte échouée ne bloque pas la partie. Exercer ensuite plusieurs clients simulés, puis Pixel/Redmi, avant les essais à dix ou vingt appareils.
+
+Choix tranché : mode laboratoire explicite, réponse automatique à une demande animateur, sans dialogue de confirmation participant. Tailles, transport borné, stockage mémoire et reprise du premier lot sont décrits dans P29. Les preuves actuelles sont automatisées sur PC ; les essais physiques et de charge représentative restent à faire.

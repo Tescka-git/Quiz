@@ -15,6 +15,14 @@
 
 Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Moteur inchangé ; recette physique de 0.22 restante. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
 
+## Diagnostic client
+
+[P28](experiments/P28_JOURNAL_DIAGNOSTIC.md) ajoute un journal local borné et un export explicite dans l'interface web. L'instrumentation reste hors du moteur et hors du registre transactionnel ; aucune collecte distante automatique. Version 0.23 préparée, recette physique restante.
+
+## Collecte laboratoire
+
+[P29](experiments/P29_COLLECTE_LABORATOIRE.md) ajoute une collecte ponctuelle réservée à l'animateur d'une salle en laboratoire, avec protocole pur partagé, transfert acquitté sous la limite existante de 4 Kio, filtrage par salle et export groupé. Données reçues en mémoire, pas de promesse de conservation après arrêt de l'hôte. Moteur et registre de scores inchangés ; version 0.25 préparée, recette physique restante.
+
 ## Composants actuels
 
 | Composant | Responsabilité |
@@ -135,3 +143,7 @@ Ce jalon démontre l'exécution des règles testées, leur déterminisme et le p
 
 Les essais sur Pixel valident le runtime et le pont retenus pour les scénarios exécutés. Le support sur d'autres appareils et les dépendances implicitement ajoutées lors de futures évolutions restent à vérifier. Transformer la syntaxe ne fournit pas les API standard manquantes. Deux compilations différentes ne prouvent pas l'exécution du même artefact. Une réussite dans une WebView au premier plan ne prouve pas la continuité en arrière-plan. Tout futur ajout de dépendance d'exécution impose une révision explicite de cette contrainte et une nouvelle vérification.
 
+
+### Surveillance des connexions — expérience 0.26
+
+Les adaptateurs contrôlent les sockets silencieuses (intervalle serveur 5 s) et le navigateur au premier plan renouvelle une connexion sans message depuis 8 s ; une ouverture bloquée est renouvelée après 5 s. Ces réglages ne sont pas des objectifs de performance validés. La collecte choisit la dernière connexion authentifiée du participant. Voir [P30](experiments/P30_RECONNEXION_RAPIDE.md), notamment les limites et la recette physique restante.

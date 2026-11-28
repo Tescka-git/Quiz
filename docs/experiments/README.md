@@ -46,3 +46,9 @@ L'ancien registre des questions ouvertes est aussi conservé dans [une archive d
 - [P26 — Jeu et DNS de sonde sur Raspberry](P26_RASPBERRY_JEU_DNS.md)
 
 - [P27 — Préparation vérifiée des ressources, premier lot isolé](P27_PREPARATION_RESSOURCES.md)
+
+- [P28 — Journal local de diagnostic](P28_JOURNAL_DIAGNOSTIC.md)
+
+- [P29 — Collecte groupée des journaux en laboratoire](P29_COLLECTE_LABORATOIRE.md)
+
+- [P30 — Détection et reprise des connexions silencieuses](P30_RECONNEXION_RAPIDE.md)

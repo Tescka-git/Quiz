@@ -21,7 +21,7 @@ try{
   const hostContext=await browser.newContext({viewport:{width:1280,height:900},ignoreHTTPSErrors:labTlsException});
   const playerContext=await browser.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:labTlsException});
   const otherContext=await browser.newContext({viewport:{width:900,height:800},ignoreHTTPSErrors:labTlsException});
-  await hostContext.addInitScript(()=>{const Native=window.WebSocket;window.WebSocket=class extends Native{constructor(...args){super(...args);window.testSocket=this;}};});
+  await hostContext.addInitScript(()=>{const NativeWebSocket=window.WebSocket;window.WebSocket=class extends NativeWebSocket{constructor(...args){super(...args);window.testSocket=this;const descriptor=Object.getOwnPropertyDescriptor(NativeWebSocket.prototype,'onmessage');Object.defineProperty(this,'onmessage',{set(handler){descriptor.set.call(this,event=>{if(!window.dropIncomingMessages)handler(event);});}});}};});
   await playerContext.addInitScript(()=>{
     const NativeWebSocket=window.WebSocket;
     window.WebSocket=class extends NativeWebSocket {
@@ -47,6 +47,7 @@ try{
   await host.waitForFunction(()=>document.getElementById('participant-count').textContent==='(2)');
   await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('incomplète'));
   assert.equal(await host.locator('#start').isDisabled(),true);
+  assert.equal(await player.evaluate(async()=>{const {journal}=await import('/diagnostic.js');return journal.snapshot().events.some(event=>event.event==='preparation.failed');}),true);
   await host.evaluate(()=>window.testSocket.send(JSON.stringify({v:1,type:'start'})));
   await host.waitForFunction(()=>document.getElementById('error').textContent.includes('préparation'));
   missingPreparation=false;await player.locator('#prepare-resources').click();
@@ -144,7 +145,7 @@ try{
   await player.locator('#full-ranking').waitFor({state:'visible'});
   assert.equal(await player.locator('#podium').isVisible(),true);
   await player.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
-  assert.match(await player.locator('#interface-version').textContent(),/0.22-experiment/);
+  assert.match(await player.locator('#interface-version').textContent(),/0.26-experiment/);
   await player.reload();await player.locator('#podium').waitFor({state:'visible'});
   assert.equal(await host.locator('#podium').isVisible(),true);
   await host.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
@@ -156,6 +157,18 @@ try{
   await host.screenshot({path:'artifacts/mock-preview/animateur-podium-mobile.png',fullPage:true});
   await host.locator('#full-ranking').click();
   await host.setViewportSize({width:1280,height:900});
+  await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#open-journal').click();
+  await host.locator('#lab-mode').check();await host.locator('#collect-logs').click();
+  await host.waitForFunction(()=>document.getElementById('collection-status').textContent.includes('en transfert'));
+  await host.locator('#collect-logs').click();
+  await host.waitForFunction(()=>{const text=document.getElementById('collection-status').textContent;return text.includes('Camille — reçu')&&text.includes('Alex — reçu');},null,{timeout:30000});
+  const groupedDownload=host.waitForEvent('download');await host.locator('#export-collection').click();
+  const grouped=await groupedDownload,groupedStream=await grouped.createReadStream();let groupText='';for await(const chunk of groupedStream)groupText+=chunk.toString();
+  const group=JSON.parse(groupText);assert.equal(group.participants.length,2);assert.ok(group.participants.every(p=>p.received&&p.events.length>0));
+  assert.ok(group.participants.every(p=>p.events.every(e=>e.details.roomId===group.roomId)));
+  assert.equal(/"token"|"password"|"option"|"correctOption"/.test(groupText),false);
+  assert.match(grouped.suggestedFilename(),/^kuikuiz-journaux-animateur-/);
+  await host.locator('#close-journal').click();await host.locator('#diagnostics').evaluate(el=>el.open=false);
   await host.getByRole('button',{name:'Créer une nouvelle partie'}).click();
   await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
   await host.locator('#room-code').waitFor({state:'visible'});const nextCode=await host.locator('#room-code').innerText();
@@ -219,6 +232,16 @@ try{
   await player.goto(origin+'/');await player.locator('.player-entry').click();
   await player.locator('#join-form').waitFor({state:'visible'});
   assert.equal(await player.locator('#error').isHidden(),true);
+  await player.locator('#diagnostics').evaluate(el=>el.open=true);
+  await player.locator('#open-journal').click();
+  await player.locator('#journal-dialog').waitFor({state:'visible'});
+  const downloaded=player.waitForEvent('download');await player.locator('#export-journal').click();
+  const download=await downloaded;const stream=await download.createReadStream();let journalText='';for await(const chunk of stream)journalText+=chunk.toString();
+  const exported=JSON.parse(journalText);assert.ok(exported.reports.length>=2);
+  assert.ok(exported.reports.some(report=>report.events.some(event=>event.event==='answer.receipt'&&event.details.confirmed===true)));
+
+  assert.equal(/"token"|"password"|"option"|"correctOption"/.test(journalText),false);
+  await player.locator('#close-journal').click();
   assert.deepEqual(errors,[]);
   assert.deepEqual(outsideRequests,[]);
   await writeFile('artifacts/mock-preview/browser-report.json',JSON.stringify({date:new Date().toISOString(),origin,result:'PASS',

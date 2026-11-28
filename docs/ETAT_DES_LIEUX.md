@@ -18,7 +18,11 @@ Le 25 novembre, l'utilisateur valide la 0.17 sur Pixel hôte/animateur et Redmi 
 
 ## Préparation des ressources — premier lot du 28 novembre
 
-[P27](experiments/P27_PREPARATION_RESSOURCES.md), préparation Android 0.22 : illustration, manifeste de neuf ressources avec empreintes, état prêt et reprise dans la salle d'attente ; refus de lancement côté serveur si préparation incomplète, avec vérification finale par les clients. Adaptateurs Node/Android intégrés et tests PC positifs ; compilation Android réussie, installation et recette physique restantes. L'exclusion avant lancement reste à implémenter.
+[P27](experiments/P27_PREPARATION_RESSOURCES.md), préparation Android 0.22 : illustration, manifeste de neuf ressources avec empreintes, état prêt et reprise dans la salle d'attente ; refus de lancement côté serveur si préparation incomplète, avec vérification finale par les clients. Adaptateurs Node/Android intégrés et tests PC positifs ; compilation Android réussie, installation 0.22 et parcours complet Pixel/Redmi Chrome confirmés (préparation, reprise de salle après recharge, lancement, 3 000 points et podium partagé). Parcours complet Firefox Redmi 0.22 également confirmé : préparation, lancement, 3 000 points et podium automatique. L'exclusion avant lancement reste à implémenter.
+
+## Journal de développement — premier lot intégré (0.23)
+
+[P28](experiments/P28_JOURNAL_DIAGNOSTIC.md) : vue Journal et export JSON local depuis Diagnostic, stockage borné par chargement, conservation après recharge, filtrage des secrets et distinction envoi/accusé. Actions, préparation, erreurs, reconnexions et observations animateur incluses. Statut de connexion redondant masqué ; réparation du cache des écrans conservée et renommée. 0.23 installée : journaux visibles sur Pixel/Redmi, exports et conservation physique encore à confirmer. 0.24/cache v15 installée : noms d’exports accueil, animateur et joueur-pseudo validés manuellement. Conservation après rechargement confirmée manuellement ; fermeture complète distincte. [P29](experiments/P29_COLLECTE_LABORATOIRE.md), préparation 0.25/cache v16 : collecte groupée laboratoire intégrée, activation et demande animateur, réponse automatique des participants sans confirmation. Réceptions en mémoire seulement, statuts des manquants et export JSON groupé. Tests PC et compilation Android positifs ; première recette Pixel/Redmi 0.25 positive : réception automatique sans confirmation et export groupé avec contenu animateur/participant. Participant déconnecté correctement signalé lors d’une nouvelle collecte, sans ancienne réception réutilisée. Export partiel, retour réseau et essais avec plusieurs téléphones restent à recetter. Collecte groupée des journaux participants intégrée en laboratoire ; journal natif serveur non implémenté.
 
 ## Dernier ajustement
 
@@ -64,3 +68,7 @@ Le rangement documentaire est terminé. Ces propositions techniques ne bloquent 
 L'atelier apps/web/layout est conservé pour discuter les écrans. L'actualisation des synthèses après les essais relève de l'entretien documentaire habituel. Aucun nettoyage immédiat de .tools ou artifacts n'est prévu ; ces dossiers restent hors Git et contiennent notamment SDK, certificats et bases locales.
 
 Aucun code, script, certificat ni base locale supprimé ou déplacé. Toute réorganisation technique sera un lot indépendant et vérifiable.
+
+## Reconnexion — préparation 0.26
+
+Le retour Wi-Fi du Redmi et la réception automatique du journal ont été confirmés en 0.25, avec un délai jugé trop long, non chronométré. [P30](experiments/P30_RECONNEXION_RAPIDE.md) introduit une détection plus rapide et la sélection de la connexion récente. 63 tests automatisés, parcours navigateur et cache v17 positifs. Recette physique 0.26 Pixel/Redmi positive : déconnexion détectée en environ 9 s, reconnexion en environ 5 s, même partie et score conservés sans recharge ; nouvelle collecte après retour reçue. Mesures manuelles sur un essai, sans garantie de délai. Le journal natif serveur reste à développer ; la collecte des journaux participants est déjà intégrée en laboratoire.

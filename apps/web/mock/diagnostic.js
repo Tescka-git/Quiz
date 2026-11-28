@@ -1,0 +1,21 @@
+import {createJournal,journalFilename} from '/journal.js';
+let exportRole=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',exportName='';
+export function setJournalIdentity(role,name=''){exportRole=role;exportName=name;}
+const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
+let storage;try{storage=localStorage;}catch{}
+const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
+try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.26-experiment',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent}});
+journal.record('page.loaded');
+const dialog=document.getElementById('journal-dialog'),content=document.getElementById('journal-content');
+function refresh(){content.textContent=JSON.stringify(journal.reports(),null,2);document.getElementById('journal-storage').textContent=journal.snapshot().persistent?'Journal local : 300 événements par chargement, cinq chargements conservés.':'Stockage indisponible : journal en mémoire uniquement, à exporter avant fermeture.';}
+document.getElementById('open-journal').onclick=()=>{journal.record('journal.opened');refresh();dialog.showModal();};
+document.getElementById('close-journal').onclick=()=>dialog.close();
+document.getElementById('export-journal').onclick=()=>{
+  journal.record('journal.exported');refresh();const url=URL.createObjectURL(new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),reports:journal.reports()},null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download=journalFilename(exportRole,exportName);link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+addEventListener('pagehide',()=>{journal.record('page.hidden');journal.flush();});
+for(const event of ['online','offline'])addEventListener(event,()=>journal.record('network.'+event));
+addEventListener('error',()=>journal.record('runtime.error'));
+addEventListener('unhandledrejection',()=>journal.record('runtime.rejection'));

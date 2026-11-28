@@ -49,6 +49,10 @@ Restent à concevoir : commandes et états, collecte des buzz suivants en mode a
 - Aucun hébergeur choisi ni déploiement autorisé. PC personnel pour le développement ; identifier le Raspberry Pi disponible (3 ou 4, mémoire/OS), comparer sa capacité et son accès HTTPS/WSS avec un petit hébergement cloud. Synology DS212j 256 Mo écarté.
 - Un serveur Internet hébergeant une partie et un relais de projection restent deux rôles distincts. Le PC professionnel est un client navigateur, pas un hôte serveur local.
 
+## Journal de diagnostic — suite du premier lot
+
+Besoin animateur et participant validé (spécifications, section 5.1). Définir le schéma exportable, les identifiants de corrélation sans secrets, les événements utiles et la distinction demandé/accepté/affiché. Choisir un stockage local borné, la conservation après recharge et la récupération hors connexion ; étudier ensuite la collecte regroupée des journaux participants sans en faire une émission réseau permanente. Revoir le bouton de cache des écrans sans supprimer sa capacité de réparation. Premier lot intégré dans [P28](experiments/P28_JOURNAL_DIAGNOSTIC.md) : journal local borné, consultation et export JSON. Recetter sur appareils et dimensionner la collecte avant les essais à dix/vingt téléphones ; collecte laboratoire intégrée dans [P29](experiments/P29_COLLECTE_LABORATOIRE.md), à recetter sur téléphones et mesurer avec des volumes représentatifs ; stockage durable de collecte et journal natif serveur encore ouverts. Le consentement individuel n'est pas prévu pour ce premier lot de laboratoire ; le parcours public reste distinct.
+
 ## Autres fonctions différées
 
 - Hébergement iOS/iPhone : runtime du même moteur, serveur local, cycle de vie et chaîne Apple à étudier ; aucune faisabilité validée. Aucun choix Next.js associé.

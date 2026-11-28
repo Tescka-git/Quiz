@@ -1,0 +1,39 @@
+// Journal client borné : aucune capture de messages réseau bruts.
+const PREFIX='kuikuiz.debug.journal.';
+export function journalFilename(role,name='',date=new Date()){
+  const label=role==='host'?'animateur':role==='player'?'joueur':'accueil';
+  const safe=role==='player'?String(name).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40):'';
+  return `kuikuiz-journal-${label}${safe?'-'+safe:''}-${date.toISOString().replace(/[:.]/g,'-')}.json`;
+}
+const fields=['roomId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
+const clean=value=>Object.fromEntries(fields.filter(key=>['string','number','boolean'].includes(typeof value?.[key])).map(key=>[key,typeof value[key]==='string'?value[key].slice(0,128):value[key]]));
+export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed=()=>performance.now()}={}){
+  const started=elapsed(),events=[];let sequence=0,dropped=0,persistent=true,timer;
+  const meta={version:String(metadata.version||''),clientId:String(metadata.clientId||'').slice(0,64),role:String(metadata.role||''),browser:String(metadata.browser||'').slice(0,512)};
+  const snapshot=()=>({schema:1,runId:id,metadata:meta,persistent,dropped,events:events.map(event=>({...event,details:{...event.details}}))});
+  const flush=()=>{clearTimeout(timer);timer=null;try{storage.setItem(PREFIX+id,JSON.stringify(snapshot()));}catch{persistent=false;}};
+  function record(event,details={}){
+    if(!/^[a-z][a-z0-9.-]{0,63}$/.test(event))return;
+    events.push({seq:++sequence,at:now(),elapsedMs:Math.max(0,elapsed()-started),event,details:clean(details)});
+    if(events.length>300){events.shift();dropped++;}if(!timer)timer=setTimeout(flush,500);
+  }
+  function reports(){
+    const output=[];
+    try{
+      for(let i=0;i<storage.length;i++){
+        const key=storage.key(i);if(!key.startsWith(PREFIX)||key===PREFIX+id)continue;
+        try{const data=JSON.parse(storage.getItem(key));if(data.schema!==1||!Array.isArray(data.events))continue;
+          output.push({schema:1,runId:data.runId,metadata:{version:data.metadata?.version,clientId:data.metadata?.clientId,role:data.metadata?.role,browser:data.metadata?.browser},dropped:data.dropped,
+            events:data.events.slice(-300).map(e=>({seq:e.seq,at:e.at,elapsedMs:e.elapsedMs,event:e.event,details:clean(e.details)}))});
+        }catch{}
+      }
+    }catch{persistent=false;}
+    return [...output.sort((a,b)=>(a.events.at(-1)?.at||0)-(b.events.at(-1)?.at||0)).slice(-4),snapshot()];
+  }
+  // Garder au plus cinq chargements ; les autres caches et accès ne sont pas touchés.
+  try{const keys=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key.startsWith(PREFIX))keys.push(key);}
+    const dates=keys.map(key=>{try{return {key,at:JSON.parse(storage.getItem(key)).events?.at(-1)?.at||0};}catch{return {key,at:0};}}).sort((a,b)=>a.at-b.at);
+    for(const {key} of dates.slice(0,Math.max(0,dates.length-4)))storage.removeItem(key);
+  }catch{persistent=false;}
+  return {record,flush,reports,snapshot};
+}

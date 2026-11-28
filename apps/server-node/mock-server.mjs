@@ -5,24 +5,26 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
-import { createHash } from 'node:crypto';
+import { createHash,randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-export async function createMockServer({filename,clock=()=>performance.now(),timers=true,tls,assetReader=readFile}={}) {
+export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
   if(createHash('sha256').update(bytes).digest('hex')!==manifest.sha256)throw new Error('Invalid engine hash');
   const context=createContext(Object.create(null));runInContext(bytes.toString(),context);
   runInContext(await readFile(new URL('../../packages/protocol/mock-presentation.js',import.meta.url),'utf8'),context);
+  runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
+  const assetPath=path=>path==='/log-collection.js'?new URL('../../packages/protocol/log-collection.js',import.meta.url):new URL(`../web/mock/${path==='/'?'index.html':path.slice(1)}`,import.meta.url);
   const preparationManifest=JSON.parse(await readFile(new URL('../web/mock/preparation-manifest.json',import.meta.url),'utf8'));
   let hostFilesReady=false;
   const checkHostResources=async()=>{
     try{
       for(const resource of preparationManifest.resources){
-        const body=await assetReader(new URL(`../web/mock/${resource.url==='/'?'index.html':resource.url.slice(1)}`,import.meta.url));
+        const body=await assetReader(assetPath(resource.url));
         if(body.length!==resource.bytes||createHash('sha256').update(body).digest('hex')!==resource.sha256)throw Error('resource-invalid');
       }
       hostFilesReady=true;
@@ -35,7 +37,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission});}catch(error){store.close();throw error;}
   const routes=new Map([['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/app.js','app.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
-    ['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
+    ['/collection.js','collection.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
   const trustedOrigin=request=>request.headers.origin===`${tls?'https':'http'}://${request.headers.host}`;
   const handler=async(request,response)=>{
     try {
@@ -48,7 +50,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         const created=rooms.create();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
-      const name=routes.get(path);const body=await assetReader(new URL(`../web/mock/${name}`,import.meta.url));
+      const name=routes.get(path);const body=await assetReader(assetPath('/'+name));
       response.writeHead(200,{'Content-Type':name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.json')?'application/json':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.webmanifest')?'application/manifest+json':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8',
         'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
         'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"}).end(body);
@@ -61,7 +63,8 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     wss.handleUpgrade(request,socket,head,ws=>wss.emit('connection',ws,request));
   });
   const send=(socket,data)=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
-  const checks=new Map(),pendingStarts=new Map();
+  let authenticationOrder=0;
+  const checks=new Map(),pendingStarts=new Map(),labRooms=new Map();
   const view=socket=>{
     const presence={},readyPlayers=[];let hostPrepared=false;
     for(const peer of wss.clients)if(peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId){
@@ -74,6 +77,9 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     state.preparation=context.kuikuizPreparation(preparationManifest,hostFilesReady,state.players,readyPlayers,
       socket.identity.role==='host'?socket.prepared===preparationManifest.version:hostPrepared,socket.prepared===preparationManifest.version);
     state.preparation.check=checks.get(socket.identity.roomId)||0;state.preparation.launchPending=pendingStarts.has(socket.identity.roomId);
+    const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
+    const selected=peers.find(peer=>peer.identity.playerId===socket.identity.playerId)===socket;
+    state.lab=context.KuikuizLogs.view(labRooms.get(socket.identity.roomId)||context.KuikuizLogs.create(),socket.identity,peers.map(peer=>peer.identity.playerId),selected);
     return state;
   };
   const publish=()=>{
@@ -86,6 +92,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const knownErrors=new Set(['invalid-message','unknown-room','unauthorized','already-started','forbidden','no-players','not-started','preparation-incomplete']);
   let commands=Promise.resolve();
   wss.on('connection',socket=>{
+    socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
     let count=0,windowStart=clock();
     const authenticationTimeout=setTimeout(()=>{if(!socket.identity)socket.close(1008,'Identification requise');},10000);
     socket.on('close',()=>{clearTimeout(authenticationTimeout);for(const [id,pending] of pendingStarts)if(pending.socket===socket){clearTimeout(pending.timer);pendingStarts.delete(id);}publish();});
@@ -102,9 +109,23 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
             socket.identity=rooms.authenticate('player',credentials.roomId,credentials.token);send(socket,{v:1,type:'credentials',...credentials});
           }else if(message.type==='host'||message.type==='player')socket.identity=rooms.authenticate(message.type,message.roomId,message.token);
           else throw new Error('unauthorized');
-          clearTimeout(authenticationTimeout);publish();return;
+          socket.authOrder=++authenticationOrder;clearTimeout(authenticationTimeout);publish();return;
         }
         if(['host','player','join'].includes(message.type))throw new Error('forbidden');
+        if(message.type==='lab-mode'||message.type.startsWith('logs-')){
+          try{
+            const id=socket.identity.roomId;
+            if(!labRooms.has(id)&&message.type==='lab-mode'&&message.enabled&&labRooms.size>=4)throw Error('logs-limit');
+            const lab=labRooms.get(id)||context.KuikuizLogs.create();
+            const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===id&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
+            if(['logs-begin','logs-item','logs-end'].includes(message.type)&&peers.find(peer=>peer.identity.playerId===socket.identity.playerId)!==socket)throw Error('logs-forbidden');
+            const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,message.type==='logs-request'?randomBytes(12).toString('hex'):'');
+            if(lab.enabled)labRooms.set(id,lab);else labRooms.delete(id);
+            if(reply)send(socket,{v:1,...reply});
+            if(message.type!=='logs-item'&&message.type!=='logs-read')publish();
+          }catch(error){send(socket,{v:1,type:'logs-error',collectionId:message.collectionId||null,code:/^logs-/.test(error.message)?error.message:'logs-invalid'});}
+          return;
+        }
         if(message.type==='prepared'){
           socket.prepared=null;
           if(message.roomId!==socket.identity.roomId||message.revision!==preparationManifest.version||message.check!==(checks.get(socket.identity.roomId)||0))throw Error('preparation-incomplete');
@@ -142,12 +163,13 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   });
   const intervals=[];
   if(timers) {
+    intervals.push(setInterval(()=>{for(const socket of wss.clients)if(socket.readyState===WebSocket.OPEN){if(!socket.alive)socket.terminate();else{socket.alive=false;socket.ping();}}},heartbeatMs));
     intervals.push(setInterval(publish,500));
     intervals.push(setInterval(()=>{try{rooms.checkpoint();}catch{for(const socket of wss.clients)send(socket,{v:1,type:'error',code:'storage-failed'});}},1000));
   }
   let stopping;
   return {server,rooms,stop(){return stopping??=(async()=>{intervals.forEach(clearInterval);for(const pending of pendingStarts.values())clearTimeout(pending.timer);pendingStarts.clear();for(const socket of wss.clients)socket.terminate();await new Promise(r=>wss.close(r));
-    if(server.listening)await new Promise(r=>server.close(r));rooms.close();store.close();})();}};
+    if(server.listening)await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();});labRooms.clear();rooms.close();store.close();})();}};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const directory=new URL('../../.tools/mock/',import.meta.url);await mkdir(directory,{recursive:true});

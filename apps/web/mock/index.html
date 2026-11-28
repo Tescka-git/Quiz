@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#182d38"><title>Kuikuiz — Jouons ensemble</title>
   <link rel="stylesheet" href="/style.css"><link rel="manifest" href="/manifest.webmanifest">
-  <script type="module" src="/app.js"></script><script type="module" src="/offline.js"></script>
+  <script src="/log-collection.js"></script><script type="module" src="/app.js"></script><script type="module" src="/offline.js"></script>
 </head>
 <body>
 <div id="device" class="device live-device compact" data-layout="phone">
@@ -39,7 +39,8 @@
     </section>
   </main>
   <p id="error" class="error live-alert" role="alert" hidden></p>
-  <footer class="device-footer live-footer"><button id="forget" hidden>Accueil</button><button id="new-room" hidden>Créer une nouvelle partie</button><button id="join-another" hidden>Rejoindre une autre partie</button><details id="diagnostics"><summary>Diagnostic</summary><div class="diagnostic-card"><p id="interface-version">Interface 0.22-experiment · cache v13</p><aside id="offline-panel"><span id="offline-status" role="status">Cache non vérifié.</span><button id="check-offline" type="button">Préparer / vérifier l’accès hors ligne</button></aside><p id="host-status" role="status">Connexion à l’hôte nécessaire pour jouer.</p></div></details></footer>
+  <footer class="device-footer live-footer"><button id="forget" hidden>Accueil</button><button id="new-room" hidden>Créer une nouvelle partie</button><button id="join-another" hidden>Rejoindre une autre partie</button><details id="diagnostics"><summary>Diagnostic</summary><div class="diagnostic-card"><p id="interface-version">Interface 0.26-experiment · cache v17</p><aside id="offline-panel"><span id="offline-status" role="status">Cache non vérifié.</span><button id="check-offline" type="button">Vérifier / réparer le cache des écrans</button></aside><button id="open-journal" type="button">Journal / exporter</button><p id="host-status" class="sr-only" aria-hidden="true">Connexion à l’hôte nécessaire pour jouer.</p></div></details></footer>
 </div>
+<dialog id="journal-dialog"><h2>Journal de diagnostic</h2><p id="journal-storage"></p><p id="lab-notice" hidden>Mode laboratoire : le journal de cette salle est transmis à la demande de l’animateur.</p><div id="lab-controls" hidden><label><input id="lab-mode" type="checkbox"> Activer le mode laboratoire pour cette salle</label><p>Collecte en mémoire sur l’hôte : exporter avant de l’arrêter. Une nouvelle collecte remplace la précédente.</p><button id="collect-logs" disabled>Collecter les journaux</button><button id="export-collection" disabled>Exporter la collecte groupée</button><pre id="collection-status"></pre></div><p id="collection-notice" role="status"></p><div class="journal-actions"><button id="export-journal">Exporter en JSON</button><button id="close-journal">Fermer</button></div><pre id="journal-content"></pre></dialog>
 </body>
 </html>

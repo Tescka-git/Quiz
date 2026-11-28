@@ -7,6 +7,7 @@ import {once} from 'node:events';
 import {DatabaseSync} from 'node:sqlite';
 import {readFile} from 'node:fs/promises';
 import WebSocket from 'ws';
+import {createConnection} from 'node:net';
 import {buildEngine} from '../../tooling/engine-build.mjs';
 import {createMockServer} from '../../apps/server-node/mock-server.mjs';
 
@@ -23,8 +24,8 @@ async function environment(t){
   }
   return{filename,start,setNow:value=>{now=value;}};
 }
-async function client(t,app,hello,autoPrepare=true){
-  const ws=new WebSocket(app.origin.replace('http:','ws:')+'/socket',{origin:app.origin});
+async function client(t,app,hello,autoPrepare=true,socketOptions={}){
+  const ws=new WebSocket(app.origin.replace('http:','ws:')+'/socket',{origin:app.origin,...socketOptions});
   const queue=[],listeners=[];let preparedRevision='';
   ws.on('message',data=>{const message=JSON.parse(data);
     if(autoPrepare&&message.phase==='lobby'&&`${message.preparation?.revision}:${message.preparation?.check}`!==preparedRevision){preparedRevision=`${message.preparation.revision}:${message.preparation.check}`;ws.send(JSON.stringify({v:1,type:'prepared',roomId:message.roomId,revision:message.preparation.revision,check:message.preparation.check,ready:true}));}
@@ -39,6 +40,67 @@ async function client(t,app,hello,autoPrepare=true){
   if(hello)result.send(hello);return result;
 }
 const state=(phase,answered)=>message=>message.type==='state'&&message.phase===phase&&(answered===undefined||message.answered===answered);
+test('collecte : connexion récente sélectionnée même si la précédente reste ouverte',async t=>{
+  const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app),{connection:old,credentials:access}=await joinPlayer(t,app,credentials.code);
+  host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);host.send({type:'logs-request'});
+  const request=await old.next(m=>m.type==='state'&&m.lab.requested);
+  const fresh=await client(t,app,{type:'player',roomId:access.roomId,token:access.token});await fresh.next(m=>m.type==='state'&&m.lab.requested);
+  old.send({type:'logs-begin',collectionId:request.lab.collectionId,transferId:'old',count:0});assert.equal((await old.next(m=>m.type==='logs-error')).code,'logs-forbidden');
+  fresh.send({type:'logs-begin',collectionId:request.lab.collectionId,transferId:'fresh',count:0});await fresh.next(m=>m.type==='logs-ack');
+  fresh.send({type:'logs-end',collectionId:request.lab.collectionId,transferId:'fresh'});assert.equal((await fresh.next(m=>m.type==='logs-ack')).received,true);
+});
+test('présence : heartbeat ferme une socket sans pong et conserve un pair réactif',{timeout:4000},async t=>{
+  const env=await environment(t),app=await env.start({timers:true,heartbeatMs:50}),{host}=await room(t,app);
+  const silent=await client(t,app,undefined,false,{autoPong:false});await once(silent.ws,'close');
+  assert.equal(host.ws.readyState,WebSocket.OPEN);
+});
+test('arrêt explicite : ferme aussi une préconnexion HTTP sans requête', {timeout:5000},async t=>{
+  const env=await environment(t),app=await env.start();
+  const socket=createConnection({host:'127.0.0.1',port:app.server.address().port});socket.on('error',()=>{});t.after(()=>socket.destroy());
+  await once(socket,'connect');const closed=once(socket,'close');await app.stop();await closed;
+});
+test('collecte réseau : laboratoire explicite, réception bornée, droits et conservation en mémoire',async t=>{
+  const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app);
+  const {connection:player}=await joinPlayer(t,app,credentials.code);
+  host.send({type:'logs-request'});assert.equal((await host.next(m=>m.type==='logs-error')).code,'logs-disabled');
+  player.send({type:'lab-mode',enabled:true});assert.equal((await player.next(m=>m.type==='logs-error')).code,'logs-forbidden');
+  host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);
+  const absent=await joinPlayer(t,app,credentials.code,'Manquant');absent.connection.ws.terminate();
+  host.send({type:'logs-request'});const requested=await player.next(m=>m.type==='state'&&m.lab.requested);
+  const common={collectionId:requested.lab.collectionId,transferId:'transfer'};
+  player.send({type:'logs-begin',...common,count:1,metadata:{version:'test',token:'SECRET'}});await player.next(m=>m.type==='logs-ack');
+  const event={seq:1,at:1,elapsedMs:0,event:'answer.receipt',details:{roomId:credentials.roomId,confirmed:true,token:'SECRET',option:'mars'}};
+  player.send({type:'logs-item',...common,index:0,event});assert.equal((await player.next(m=>m.type==='logs-ack')).next,1);
+  player.send({type:'logs-item',...common,index:0,event});assert.equal((await player.next(m=>m.type==='logs-ack')).next,1);
+  player.send({type:'logs-end',...common});assert.equal((await player.next(m=>m.type==='logs-ack')).received,true);
+  await host.next(m=>m.type==='state'&&m.lab.players?.[0]?.received);
+  const partial=await host.next(m=>m.type==='state'&&m.lab.players?.some(p=>p.name==='Manquant'&&p.status==='déconnecté'));
+  assert.equal(partial.lab.players.find(p=>p.name==='Manquant').received,false);
+  player.send({type:'logs-read',collectionId:common.collectionId,playerId:requested.players[0].id,index:0});assert.equal((await player.next(m=>m.type==='logs-error')).code,'logs-forbidden');
+  const returning=await client(t,app,{type:'host',roomId:credentials.roomId,token:credentials.token});
+  const retained=await returning.next(m=>m.type==='state'&&m.lab.players?.[0].received);assert.equal(retained.lab.inMemory,true);
+  returning.send({type:'logs-read',collectionId:common.collectionId,playerId:requested.players[0].id,index:0});const data=await returning.next(m=>m.type==='logs-data');
+  assert.equal(data.event.details.token,undefined);assert.equal(data.event.details.option,undefined);
+  const other=await room(t,app);other.host.send({type:'logs-read',collectionId:common.collectionId,playerId:requested.players[0].id,index:0});assert.equal((await other.host.next(m=>m.type==='logs-error')).code,'logs-disabled');
+  host.send({type:'lab-mode',enabled:false});await host.next(m=>m.type==='state'&&!m.lab.enabled);
+});
+test('collecte : coupure puis reprise remplace le transfert partiel, redémarrage purge les réceptions mémoire',async t=>{
+  const env=await environment(t);let app=await env.start();const {host,credentials}=await room(t,app);
+  const {connection:player,credentials:access}=await joinPlayer(t,app,credentials.code);
+  host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);
+  host.send({type:'logs-request'});const request=await player.next(m=>m.type==='state'&&m.lab.requested),collectionId=request.lab.collectionId;
+  player.send({type:'logs-begin',collectionId,transferId:'old',count:2});await player.next(m=>m.type==='logs-ack');
+  const event={seq:1,at:1,elapsedMs:0,event:'state.changed',details:{roomId:credentials.roomId}};
+  player.send({type:'logs-item',collectionId,transferId:'old',index:0,event});await player.next(m=>m.type==='logs-ack');player.ws.terminate();
+  await host.next(m=>m.type==='state'&&m.lab.players?.[0]?.status==='déconnecté');
+  const returning=await client(t,app,{type:'player',roomId:access.roomId,token:access.token});await returning.next(m=>m.type==='state'&&m.lab.requested);
+  returning.send({type:'logs-begin',collectionId,transferId:'new',count:1});assert.equal((await returning.next(m=>m.type==='logs-ack')).next,0);
+  returning.send({type:'logs-item',collectionId,transferId:'new',index:0,event});await returning.next(m=>m.type==='logs-ack');
+  returning.send({type:'logs-end',collectionId,transferId:'new'});await returning.next(m=>m.type==='logs-ack');
+  const complete=await host.next(m=>m.type==='state'&&m.lab.players?.[0]?.received);assert.equal(complete.lab.players[0].count,1);
+  await app.stop();app=await env.start();const restored=await client(t,app,{type:'host',roomId:credentials.roomId,token:credentials.token});
+  assert.equal((await restored.next(m=>m.type==='state')).lab.enabled,false);
+});
 test('préparation : lancement direct refusé, mauvaise session/version refusée et reconnexion invalide le prêt',async t=>{
   const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app);
   const player=await client(t,app,{type:'join',code:credentials.code,name:'À préparer'},false);

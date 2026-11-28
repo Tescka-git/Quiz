@@ -8,6 +8,16 @@ export function parseClientMessage(raw) {
     return {v:1,type,code:message.code.toUpperCase(),name:message.name.trim()};
   if ((type === 'host' || type === 'player') && text(message.roomId) && text(message.token))
     return {v:1,type,roomId:message.roomId,token:message.token};
+  if(type==='lab-mode'&&typeof message.enabled==='boolean')return {v:1,type,enabled:message.enabled};
+  if(type==='logs-request')return {v:1,type};
+  if(['logs-begin','logs-item','logs-end','logs-fail','logs-read'].includes(type)&&text(message.collectionId,64)){
+    if(type==='logs-read'&&text(message.playerId)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,playerId:message.playerId,index:message.index};
+    if(text(message.transferId,64)){
+      if(type==='logs-begin'&&Number.isSafeInteger(message.count)&&message.count>=0&&message.count<=300)return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,count:message.count,metadata:message.metadata,truncated:message.truncated===true};
+      if(type==='logs-item'&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300&&message.event&&typeof message.event==='object')return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,index:message.index,event:message.event};
+      if(type==='logs-end'||type==='logs-fail')return {v:1,type,collectionId:message.collectionId,transferId:message.transferId};
+    }
+  }
   if(type==='prepared'&&text(message.roomId)&&text(message.revision,64)&&typeof message.ready==='boolean'&&Number.isSafeInteger(message.check??0)&&(message.check??0)>=0)return {v:1,type,roomId:message.roomId,revision:message.revision,ready:message.ready,check:message.check??0};
   if (['start','sync'].includes(type)) return {v:1,type};
   if (['pause','resume','reveal','next','podium'].includes(type) && text(message.questionId,32)) return {v:1,type,questionId:message.questionId};

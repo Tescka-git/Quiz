@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createContext,runInContext} from 'node:vm';
+const context=createContext({});runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
+const api=context.KuikuizLogs,roomId='room',host={role:'host',roomId},player={role:'player',roomId,playerId:'p'};
+const roster=[{id:'p',name:'Camille'}],event={seq:1,at:1,elapsedMs:0,event:'command.sent',details:{roomId,type:'answer',token:'SECRET',option:'mars'}};
+function started(){const state=api.create();api.command(state,host,{type:'lab-mode',enabled:true},roster,['p'],'closed','');api.command(state,host,{type:'logs-request'},roster,['p'],'closed','collection');return state;}
+test('collecte : autorisation laboratoire, rôles et jeu actif',()=>{
+  assert.throws(()=>api.command(api.create(),host,{type:'logs-request'},roster,['p'],'closed','c'),/logs-disabled/);
+  assert.throws(()=>api.command(api.create(),player,{type:'lab-mode',enabled:true},roster,['p'],'closed','c'),/logs-forbidden/);
+  const state=started();assert.throws(()=>api.command(state,host,{type:'logs-request'},roster,['p'],'open','new'),/logs-busy/);
+});
+test('collecte : filtrage de salle et secrets, limite de messages',()=>{
+  const reports=[{runId:'run',metadata:{version:'v',token:'SECRET'},events:[event,{...event,details:{roomId:'other'}}]}];
+  const packed=api.pack(reports,roomId);assert.equal(packed.events.length,1);assert.equal(JSON.stringify(packed).includes('SECRET'),false);assert.equal(JSON.stringify(packed).includes('mars'),false);
+  const wire={v:1,type:'logs-item',collectionId:'c'.repeat(24),transferId:'t'.repeat(24),index:0,event:packed.events[0]};assert.ok(Buffer.byteLength(JSON.stringify(wire))<4096);
+  assert.equal(api.size({value:'É🙂'}),Buffer.byteLength(JSON.stringify({value:'É🙂'})));
+});
+test('collecte : accusés, doublons, transfert incomplet et lecture animateur seulement',()=>{
+  const state=started(),common={collectionId:'collection',transferId:'transfer'};
+  api.command(state,player,{type:'logs-begin',...common,count:1,metadata:{token:'SECRET'}},roster,['p'],'closed','');
+  assert.throws(()=>api.command(state,player,{type:'logs-end',...common},roster,['p'],'closed',''),/logs-incomplete/);
+  for(let i=0;i<2;i++)assert.equal(api.command(state,player,{type:'logs-item',...common,index:0,event},roster,['p'],'closed','').next,1);
+  assert.equal(api.command(state,player,{type:'logs-end',...common},roster,['p'],'closed','').received,true);
+  assert.equal(api.view(state,host,[],false).players[0].status,'reçu');
+  assert.throws(()=>api.command(state,player,{type:'logs-read',collectionId:'collection',playerId:'p',index:0},roster,['p'],'closed',''),/logs-forbidden/);
+  const output=api.command(state,host,{type:'logs-read',collectionId:'collection',playerId:'p',index:0},roster,['p'],'closed','');assert.equal(output.event.details.token,undefined);
+});
+test('collecte : transfert neuf remplace un partiel, collecte périmée refusée, désactivation purge',()=>{
+  const state=started();api.command(state,player,{type:'logs-begin',collectionId:'collection',transferId:'one',count:2},roster,['p'],'closed','');
+  api.command(state,player,{type:'logs-item',collectionId:'collection',transferId:'one',index:0,event},roster,['p'],'closed','');
+  api.command(state,player,{type:'logs-begin',collectionId:'collection',transferId:'two',count:0},roster,['p'],'closed','');assert.equal(state.collection.players[0].events.length,0);
+  assert.throws(()=>api.command(state,player,{type:'logs-end',collectionId:'old',transferId:'two'},roster,['p'],'closed',''),/logs-stale/);
+  api.command(state,host,{type:'lab-mode',enabled:false},roster,['p'],'closed','');assert.equal(state.collection,null);
+});
+test('collecte : participant déconnecté ne devient pas reçu et volume borné',()=>{
+  const state=started();assert.equal(api.view(state,host,[],false).players[0].status,'déconnecté');
+  assert.throws(()=>api.command(state,player,{type:'logs-begin',collectionId:'collection',transferId:'t',count:301},roster,['p'],'closed',''),/logs-limit/);
+  const reports=[{events:Array.from({length:450},(_,i)=>({...event,seq:i+1}))}];assert.equal(api.pack(reports,roomId).events.length,300);assert.equal(api.pack(reports,roomId).truncated,true);
+});
+test('collecte : trente journaux simulés indépendants sans mélange de participants',()=>{
+  const players=Array.from({length:30},(_,i)=>({id:'p'+i,name:'Joueur '+i})),online=players.map(p=>p.id),state=api.create();
+  api.command(state,host,{type:'lab-mode',enabled:true},players,online,'closed','');api.command(state,host,{type:'logs-request'},players,online,'closed','group');
+  for(const p of players){const identity={...player,playerId:p.id},common={collectionId:'group',transferId:p.id};
+    api.command(state,identity,{type:'logs-begin',...common,count:1},players,online,'closed','');
+    api.command(state,identity,{type:'logs-item',...common,index:0,event:{...event,details:{roomId,source:p.id}}},players,online,'closed','');
+    api.command(state,identity,{type:'logs-end',...common},players,online,'closed','');
+  }
+  assert.equal(api.view(state,host,online,false).players.filter(p=>p.received).length,30);
+  for(const p of players)assert.equal(api.command(state,host,{type:'logs-read',collectionId:'group',playerId:p.id,index:0},players,online,'closed','').event.details.source,p.id);
+});

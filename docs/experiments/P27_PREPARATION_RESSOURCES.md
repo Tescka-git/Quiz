@@ -53,3 +53,17 @@ Les scripts de développement et de préparation APK régénèrent le manifeste.
 Installer 0.22, fermer les anciens onglets pour activer le cache v13, créer une salle et contrôler les états prêts, l'illustration, une reconnexion en salle d'attente et le lancement sur Pixel/Redmi Chrome puis Firefox. Tester ensuite une vraie coupure des accès Internet avec Wi-Fi local conservé ; aucun nouveau résultat physique hors Internet établi par ce lot.
 
 L'exclusion d'un inscrit avant lancement, prévue fonctionnellement, n'est pas encore ajoutée à l'interface. Continuer sur de vrais médias de question, mesurer les volumes et quotas/évictions et définir la reprise lors d'une perte de ressource en cours de jeu. Le verrou ne fige pas le cache du navigateur après démarrage. Premier accès sans Internet sans autorité de laboratoire, DNS automatique et confiance publique restent des expériences séparées.
+
+## Première recette physique 0.22 — 28 novembre
+
+L’utilisateur confirme la bonne version sur Pixel/Redmi Chrome et les états prêts en salle d’attente. Après la manipulation demandée (rechargement Redmi, reprise de la salle puis lancement sur Pixel), entrée dans le jeu positive et réponse Mars acceptée. Ce retour valide le premier parcours de préparation et lancement ; ni parcours complet, ni coupure Internet, ni incident de téléchargement sur téléphone encore validés dans cette recette.
+
+Retour ergonomique : conserver la préparation automatique après inscription, mais rendre sa progression visible (ressources traitées/total, puis état prêt) ; bouton de reprise après erreur. Amélioration proposée, pas encore implémentée.
+
+### Parcours complet Chrome confirmé
+
+L’utilisateur confirme les deux questions suivantes (Pacifique, Six), le score de 3 000 points et l’affichage automatique du podium sur Redmi après lancement depuis Pixel. Parcours complet 0.22 positif sur Chrome avec préparation activée. Source : recette manuelle, sans nouvelle preuve d’isolement Internet. Les tests de défaut de ressource restent automatisés sur PC ; recette Firefox 0.22 et affichage d’une progression détaillée restent à faire.
+
+### Parcours complet Firefox confirmé — 28 novembre
+
+Après vérification de la version et de l’état prêt, l’utilisateur confirme le parcours complet Firefox Redmi avec Chrome animateur sur Pixel : lancement, réponses Mars/Pacifique/Six, 3 000 points et basculement automatique vers le podium. Résultat manuel positif en 0.22. Version exacte Firefox non relevée à nouveau ; ne pas extrapoler aux autres appareils ni à une coupure Internet non réalisée dans cet essai.
