@@ -52,3 +52,5 @@ L'ancien registre des questions ouvertes est aussi conservé dans [une archive d
 - [P29 — Collecte groupée des journaux en laboratoire](P29_COLLECTE_LABORATOIRE.md)
 
 - [P30 — Détection et reprise des connexions silencieuses](P30_RECONNEXION_RAPIDE.md)
+
+- [P31 — Fiche d’essai, contexte des appareils et journal serveur](P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)

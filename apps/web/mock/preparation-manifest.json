@@ -1,10 +1,10 @@
 {
-  "version": "16b247a0cb9eaf3bb2f6e3ba279330c76a6d0b4a8b59e2ecebb7b419bf961f89",
+  "version": "911728815948ff4f70cd43d46f68aebb914ec2f8f7d6849b0ea5d177cdbae050",
   "resources": [
     {
       "url": "/",
-      "bytes": 8462,
-      "sha256": "50c43bd519612ec5331e0f0b3ad9da7869e832923c6fc61baea121c854a8c0ad"
+      "bytes": 9096,
+      "sha256": "ec7af777659d32c60b16afeaf1513821bdb9e97debca8dc18aba600447697407"
     },
     {
       "url": "/app.js",
@@ -13,28 +13,28 @@
     },
     {
       "url": "/collection.js",
-      "bytes": 5971,
-      "sha256": "79517f10892dcea5f52e593e2b6ee629d58625b9c9432ac3c568865e35dca281"
+      "bytes": 7722,
+      "sha256": "72b88281cc318a26e582113dca337386a94819eb8e80082568166a0e53672314"
     },
     {
       "url": "/log-collection.js",
-      "bytes": 5905,
-      "sha256": "fabb6c51ab09321c148209f76f7c541d1db0b85e360d78e995a011af6481442e"
+      "bytes": 7955,
+      "sha256": "3fde8fca2bd8351149f2ac8d8f1bf06381c665cfbf06f7101f6b0b9ad356a393"
     },
     {
       "url": "/journal.js",
-      "bytes": 3140,
-      "sha256": "5abda50bfbf6a5d8c276f8f6cdefecdf756b8c07fcafe7738f66ecf0f2c0d257"
+      "bytes": 3494,
+      "sha256": "1117a4465cc58965ae149e273386358d01f1eb71ad67ca3e0dbdfe2b7c3e6f0d"
     },
     {
       "url": "/diagnostic.js",
-      "bytes": 2286,
-      "sha256": "8c02e9382e0e6de39fb9b7829bcd4cbb9b17f553b4cacf3c8c05b01d1d2b8fae"
+      "bytes": 2726,
+      "sha256": "9d8ceaf9cfd33f6e2166a18fe9daa73ff5d90f99ab76c02222f4c50113ba9bdf"
     },
     {
       "url": "/offline.js",
       "bytes": 2892,
-      "sha256": "381557ebd7e633c0c9dce2e043b7aea55d128bc43679cb76fffa28b35bb1b320"
+      "sha256": "0c47bcfa8fd8efc9b321c8cdd08e780b27f34af4d057fbbe2ed34066e3a91331"
     },
     {
       "url": "/preparation.js",
@@ -49,7 +49,7 @@
     {
       "url": "/sw.js",
       "bytes": 2575,
-      "sha256": "d817abe64bac2e15ab07e004e90530f5b5a9ed5524305b7164836443cbdcffec"
+      "sha256": "6b40036964d15d27c87883d690c485ee7d3a9afa3a1c5853d1ee429d8866ed44"
     },
     {
       "url": "/manifest.webmanifest",

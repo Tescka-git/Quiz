@@ -5,11 +5,11 @@ export function journalFilename(role,name='',date=new Date()){
   const safe=role==='player'?String(name).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40):'';
   return `kuikuiz-journal-${label}${safe?'-'+safe:''}-${date.toISOString().replace(/[:.]/g,'-')}.json`;
 }
-const fields=['roomId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
+const fields=['roomId','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
 const clean=value=>Object.fromEntries(fields.filter(key=>['string','number','boolean'].includes(typeof value?.[key])).map(key=>[key,typeof value[key]==='string'?value[key].slice(0,128):value[key]]));
 export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed=()=>performance.now()}={}){
   const started=elapsed(),events=[];let sequence=0,dropped=0,persistent=true,timer;
-  const meta={version:String(metadata.version||''),clientId:String(metadata.clientId||'').slice(0,64),role:String(metadata.role||''),browser:String(metadata.browser||'').slice(0,512)};
+  const meta={version:String(metadata.version||''),clientId:String(metadata.clientId||'').slice(0,64),role:String(metadata.role||''),browser:String(metadata.browser||'').slice(0,256),platform:String(metadata.platform||'').slice(0,64),language:String(metadata.language||'').slice(0,64),deviceLabel:String(metadata.deviceLabel||'').slice(0,64)};
   const snapshot=()=>({schema:1,runId:id,metadata:meta,persistent,dropped,events:events.map(event=>({...event,details:{...event.details}}))});
   const flush=()=>{clearTimeout(timer);timer=null;try{storage.setItem(PREFIX+id,JSON.stringify(snapshot()));}catch{persistent=false;}};
   function record(event,details={}){
@@ -23,7 +23,7 @@ export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed
       for(let i=0;i<storage.length;i++){
         const key=storage.key(i);if(!key.startsWith(PREFIX)||key===PREFIX+id)continue;
         try{const data=JSON.parse(storage.getItem(key));if(data.schema!==1||!Array.isArray(data.events))continue;
-          output.push({schema:1,runId:data.runId,metadata:{version:data.metadata?.version,clientId:data.metadata?.clientId,role:data.metadata?.role,browser:data.metadata?.browser},dropped:data.dropped,
+          output.push({schema:1,runId:data.runId,metadata:{version:data.metadata?.version,clientId:data.metadata?.clientId,role:data.metadata?.role,browser:data.metadata?.browser,platform:data.metadata?.platform,language:data.metadata?.language,deviceLabel:data.metadata?.deviceLabel},dropped:data.dropped,
             events:data.events.slice(-300).map(e=>({seq:e.seq,at:e.at,elapsedMs:e.elapsedMs,event:e.event,details:clean(e.details)}))});
         }catch{}
       }
@@ -35,5 +35,5 @@ export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed
     const dates=keys.map(key=>{try{return {key,at:JSON.parse(storage.getItem(key)).events?.at(-1)?.at||0};}catch{return {key,at:0};}}).sort((a,b)=>a.at-b.at);
     for(const {key} of dates.slice(0,Math.max(0,dates.length-4)))storage.removeItem(key);
   }catch{persistent=false;}
-  return {record,flush,reports,snapshot};
+  return {record,flush,reports,snapshot,setDeviceLabel(value){meta.deviceLabel=String(value||'').slice(0,64);flush();}};
 }

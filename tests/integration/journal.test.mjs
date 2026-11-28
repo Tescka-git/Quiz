@@ -9,6 +9,14 @@ test('journal : nom export animateur ou pseudo joueur nettoyé, sans chemin',()=
   const filename=journalFilename('player','../../x\\y:!*',date);assert.equal(/[\\/:!*]/.test(filename),false);
 });
 function storage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};}
+
+test('journal : contexte appareil borné conservé entre chargements, libellé modifiable',()=>{
+  const store=storage(),first=createJournal({storage:store,id:'device',metadata:{platform:'Android',browser:'Chrome',language:'fr-FR',deviceLabel:'Ancien',token:'SECRET'}});
+  first.setDeviceLabel('Redmi Note 11');first.record('page.loaded');first.flush();
+  const second=createJournal({storage:store,id:'next'}),saved=second.reports().find(report=>report.runId==='device');
+  assert.equal(saved.metadata.deviceLabel,'Redmi Note 11');assert.equal(saved.metadata.platform,'Android');assert.equal(saved.metadata.language,'fr-FR');assert.equal(saved.metadata.token,undefined);
+  first.setDeviceLabel('x'.repeat(100));assert.equal(first.snapshot().metadata.deviceLabel.length,64);
+});
 test('journal : conservation entre chargements, secrets et réponses exclus',()=>{
   const store=storage(),first=createJournal({storage:store,id:'one',metadata:{role:'host',token:'SECRET'}});
   first.record('command.sent',{type:'answer',submissionId:'id',token:'SECRET',option:'mars',name:'PRIVATE',password:'SECRET'});first.flush();

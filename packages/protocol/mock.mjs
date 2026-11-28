@@ -10,6 +10,9 @@ export function parseClientMessage(raw) {
     return {v:1,type,roomId:message.roomId,token:message.token};
   if(type==='lab-mode'&&typeof message.enabled==='boolean')return {v:1,type,enabled:message.enabled};
   if(type==='logs-request')return {v:1,type};
+  if(type==='logs-session'&&message.session&&typeof message.session==='object'&&!Array.isArray(message.session))return {v:1,type,session:message.session};
+  if(type==='logs-summary'&&text(message.collectionId,64))return {v:1,type,collectionId:message.collectionId};
+  if(type==='logs-server-read'&&text(message.collectionId,64)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,index:message.index};
   if(['logs-begin','logs-item','logs-end','logs-fail','logs-read'].includes(type)&&text(message.collectionId,64)){
     if(type==='logs-read'&&text(message.playerId)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,playerId:message.playerId,index:message.index};
     if(text(message.transferId,64)){

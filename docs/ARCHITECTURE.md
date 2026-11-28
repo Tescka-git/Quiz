@@ -147,3 +147,7 @@ Les essais sur Pixel valident le runtime et le pont retenus pour les scénarios 
 ### Surveillance des connexions — expérience 0.26
 
 Les adaptateurs contrôlent les sockets silencieuses (intervalle serveur 5 s) et le navigateur au premier plan renouvelle une connexion sans message depuis 8 s ; une ouverture bloquée est renouvelée après 5 s. Ces réglages ne sont pas des objectifs de performance validés. La collecte choisit la dernière connexion authentifiée du participant. Voir [P30](experiments/P30_RECONNEXION_RAPIDE.md), notamment les limites et la recette physique restante.
+
+### Contexte des essais et journal serveur — 0.27
+
+[P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md) complète la collecte laboratoire : fiche d’essai enregistrée par l’animateur, contexte navigateur et libellé appareil facultatif, journal serveur borné à 300 événements par salle. Le protocole pur commun filtre et fige les données ; les adaptateurs injectent horloge et environnement, sans API ajoutée au moteur. Export groupé schéma 2, journal serveur et fiche réservés à l’animateur, stockage mémoire et purge à l’arrêt ou désactivation. La conservation durable et le coût sur plusieurs téléphones restent à étudier.

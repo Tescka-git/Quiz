@@ -72,3 +72,7 @@ Aucun code, script, certificat ni base locale supprimé ou déplacé. Toute réo
 ## Reconnexion — préparation 0.26
 
 Le retour Wi-Fi du Redmi et la réception automatique du journal ont été confirmés en 0.25, avec un délai jugé trop long, non chronométré. [P30](experiments/P30_RECONNEXION_RAPIDE.md) introduit une détection plus rapide et la sélection de la connexion récente. 63 tests automatisés, parcours navigateur et cache v17 positifs. Recette physique 0.26 Pixel/Redmi positive : déconnexion détectée en environ 9 s, reconnexion en environ 5 s, même partie et score conservés sans recharge ; nouvelle collecte après retour reçue. Mesures manuelles sur un essai, sans garantie de délai. Le journal natif serveur reste à développer ; la collecte des journaux participants est déjà intégrée en laboratoire.
+
+## Exploitation des essais — préparation 0.27
+
+[P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md) ajoute la fiche d’essai, le contexte des appareils et le journal serveur Node/Android dans l’export groupé schéma 2. Le journal serveur est désormais implémenté en mémoire pour les salles laboratoire ; sa conservation durable reste distincte. Les essais physiques de ces ajouts restent à effectuer.

@@ -230,6 +230,7 @@ test('reconnexion et redémarrage : réponse retrouvée, pause restaurée et auc
 test('échec transactionnel : aucune confirmation réseau, puis retransmission explicite acceptée',async t=>{
   const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app);
   const {connection:player}=await joinPlayer(t,app,credentials.code);
+  host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);
   host.send({type:'start'});await player.next(state('open'));
   const db=new DatabaseSync(env.filename);
   try {
@@ -242,6 +243,14 @@ test('échec transactionnel : aucune confirmation réseau, puis retransmission e
   assert.equal((await player.next(m=>m.type==='answer-result')).confirmed,true);
   await player.next(state('closed',1));
   assert.equal(JSON.parse(db.prepare('SELECT state_json FROM quiz_sessions').get().state_json).current.phase,'closed');
+  host.send({type:'logs-request'});const collectionId=(await host.next(m=>m.type==='state'&&m.lab.collectionId)).lab.collectionId;
+  host.send({type:'logs-summary',collectionId});const summary=await host.next(m=>m.type==='logs-summary');
+  const events=[];for(let index=0;index<summary.server.count;index++){host.send({type:'logs-server-read',collectionId,index});events.push((await host.next(m=>m.type==='logs-server-data'&&m.index===index)).event);}
+  const failed=events.findIndex(e=>e.event==='command.failed');const committed=events.findIndex(e=>e.event==='command.completed'&&e.details.type==='answer');
+  assert.ok(failed>=0&&committed>failed);assert.equal(events[committed].details.confirmed,true);
+  assert.equal(events.filter(e=>e.event==='answer.confirmation-sent'&&e.details.confirmed).length,1);
+  assert.equal(/"option"|"token"|injected/.test(JSON.stringify(events)),false);
+  player.send({type:'logs-summary',collectionId});assert.equal((await player.next(m=>m.type==='logs-error')).code,'logs-forbidden');
   }finally{db.close();}
 });
 

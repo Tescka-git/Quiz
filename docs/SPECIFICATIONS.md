@@ -159,3 +159,7 @@ Commencer par le buzzer autonome pour éprouver l'ordre des réceptions, les buz
 ### Accès animateur au classement — précision du 25 novembre
 
 Dès la clôture autoritaire (toutes les réponses initiales fournies, échéance ou révélation manuelle), le bouton de classement est disponible pour l’animateur. Les 3,5 secondes de correction concernent le joueur et ne bloquent pas les commandes animateur. Si le podium est demandé pendant cette correction, le joueur termine son animation avant d’afficher le podium partagé.
+
+### Complément diagnostic validé le 28 novembre — exploitation des essais
+
+Premier lot : fiche de session d’essai (nom, scénario, réseau déclaré, identifiant et nombre de joueurs), contexte navigateur/système disponible avec libellé appareil manuel facultatif, et journal serveur technique intégré à l’export groupé. Hôte technique et animateur restent distincts. Les horloges des téléphones ne sont pas supposées synchronisées. Les mesures automatiques détaillées, le bilan synthétique et le bouton de signalement sont des suites proposées, pas des fonctionnalités déjà disponibles. Mise en œuvre et limites mémoire dans [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md).

@@ -65,6 +65,8 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const send=(socket,data)=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
   let authenticationOrder=0;
   const checks=new Map(),pendingStarts=new Map(),labRooms=new Map();
+  const diagnosticStart=performance.now(),diagnosticId=randomBytes(12).toString('hex');
+  const record=(identity,name,details={})=>{try{context.KuikuizLogs.record(labRooms.get(identity?.roomId),identity,name,{playerId:identity?.playerId,...details},Date.now(),performance.now()-diagnosticStart);}catch{}};
   const view=socket=>{
     const presence={},readyPlayers=[];let hostPrepared=false;
     for(const peer of wss.clients)if(peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId){
@@ -95,48 +97,54 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
     let count=0,windowStart=clock();
     const authenticationTimeout=setTimeout(()=>{if(!socket.identity)socket.close(1008,'Identification requise');},10000);
-    socket.on('close',()=>{clearTimeout(authenticationTimeout);for(const [id,pending] of pendingStarts)if(pending.socket===socket){clearTimeout(pending.timer);pendingStarts.delete(id);}publish();});
+    socket.on('close',()=>{record(socket.identity,'connection.closed');clearTimeout(authenticationTimeout);for(const [id,pending] of pendingStarts)if(pending.socket===socket){clearTimeout(pending.timer);pendingStarts.delete(id);}publish();});
     socket.on('error',()=>{});
     socket.on('message',raw=>{commands=commands.then(async()=>{
+      let diagnosticMessage;
       try {
         if(socket.readyState!==WebSocket.OPEN)return;
         const time=clock();if(time-windowStart>1000){windowStart=time;count=0;}
         if(++count>40){socket.close(1008,'Trop de messages');return;}
-        const message=parseClientMessage(raw.toString());
+        const message=parseClientMessage(raw.toString());diagnosticMessage=message;
         if(!socket.identity) {
           if(message.type==='join') {
             const credentials=rooms.join(message.code,message.name);
             socket.identity=rooms.authenticate('player',credentials.roomId,credentials.token);send(socket,{v:1,type:'credentials',...credentials});
           }else if(message.type==='host'||message.type==='player')socket.identity=rooms.authenticate(message.type,message.roomId,message.token);
           else throw new Error('unauthorized');
-          socket.authOrder=++authenticationOrder;clearTimeout(authenticationTimeout);publish();return;
+          socket.authOrder=++authenticationOrder;record(socket.identity,'connection.authenticated');clearTimeout(authenticationTimeout);publish();return;
         }
         if(['host','player','join'].includes(message.type))throw new Error('forbidden');
         if(message.type==='lab-mode'||message.type.startsWith('logs-')){
           try{
             const id=socket.identity.roomId;
             if(!labRooms.has(id)&&message.type==='lab-mode'&&message.enabled&&labRooms.size>=4)throw Error('logs-limit');
+            if(message.type==='logs-request')record(socket.identity,'collection.requested');
             const lab=labRooms.get(id)||context.KuikuizLogs.create();
             const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===id&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
             if(['logs-begin','logs-item','logs-end'].includes(message.type)&&peers.find(peer=>peer.identity.playerId===socket.identity.playerId)!==socket)throw Error('logs-forbidden');
             const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,message.type==='logs-request'?randomBytes(12).toString('hex'):'');
             if(lab.enabled)labRooms.set(id,lab);else labRooms.delete(id);
+            context.KuikuizLogs.configure(lab,{version:'0.27-experiment',clientId:diagnosticId,platform:'Node.js '+process.version});
+            if(message.type==='lab-mode')record(socket.identity,'laboratory.enabled');
             if(reply)send(socket,{v:1,...reply});
-            if(message.type!=='logs-item'&&message.type!=='logs-read')publish();
+            if(!['logs-item','logs-read','logs-summary','logs-server-read'].includes(message.type))publish();
           }catch(error){send(socket,{v:1,type:'logs-error',collectionId:message.collectionId||null,code:/^logs-/.test(error.message)?error.message:'logs-invalid'});}
           return;
         }
+        if(message.type!=='sync')record(socket.identity,'command.received',{type:message.type,questionId:message.questionId,submissionId:message.submissionId});
         if(message.type==='prepared'){
           socket.prepared=null;
           if(message.roomId!==socket.identity.roomId||message.revision!==preparationManifest.version||message.check!==(checks.get(socket.identity.roomId)||0))throw Error('preparation-incomplete');
           await checkHostResources();
           socket.prepared=message.ready?message.revision:null;
+          record(socket.identity,'preparation.reported',{ready:message.ready,revision:message.revision,check:message.check});
           const pending=pendingStarts.get(socket.identity.roomId);
           if(pending&&pending.socket.readyState===WebSocket.OPEN){
             const readiness=view(pending.socket).preparation;
             if(readiness.allReady&&readiness.ready){
               clearTimeout(pending.timer);pendingStarts.delete(socket.identity.roomId);
-              try{rooms.command(pending.socket.identity,{type:'start'},readiness);}catch(error){send(pending.socket,{v:1,type:'error',code:knownErrors.has(error.message)?error.message:'storage-failed'});}
+              try{rooms.command(pending.socket.identity,{type:'start'},readiness);record(pending.socket.identity,'command.completed',{type:'start'});}catch(error){send(pending.socket,{v:1,type:'error',code:knownErrors.has(error.message)?error.message:'storage-failed'});}
             }
           }
           publish();return;
@@ -155,10 +163,12 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
           }
         }
         const result=rooms.command(socket.identity,message,view(socket).preparation);
+        if(message.type!=='sync')record(socket.identity,'command.completed',{type:message.type,questionId:message.questionId,submissionId:message.submissionId,confirmed:result?.confirmed,status:result?.status});
         if(message.type==='answer')send(socket,{v:1,type:'answer-result',questionId:message.questionId,submissionId:message.submissionId,
           confirmed:result.confirmed,status:result.status});
+        if(message.type==='answer')record(socket.identity,'answer.confirmation-sent',{questionId:message.questionId,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
         publish();
-      }catch(error){send(socket,{v:1,type:'error',code:knownErrors.has(error.message)?error.message:'storage-failed'});}
+      }catch(error){const code=knownErrors.has(error.message)?error.message:'storage-failed';record(socket.identity,'command.failed',{code,type:diagnosticMessage?.type,questionId:diagnosticMessage?.questionId,submissionId:diagnosticMessage?.submissionId});send(socket,{v:1,type:'error',code});}
     }).catch(()=>send(socket,{v:1,type:'error',code:'storage-failed'}));});
   });
   const intervals=[];

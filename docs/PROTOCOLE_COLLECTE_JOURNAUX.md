@@ -30,3 +30,7 @@ Activation laboratoire et demande animateur, états par joueur, collecte bornée
 Tests de droits (autre salle, faux animateur, faux joueur), validation de contenu et filtrage des secrets, collecte interdite hors laboratoire, client absent, coupure/reprise, doublons et transfert incomplet. Vérifier qu'une collecte échouée ne bloque pas la partie. Exercer ensuite plusieurs clients simulés, puis Pixel/Redmi, avant les essais à dix ou vingt appareils.
 
 Choix tranché : mode laboratoire explicite, réponse automatique à une demande animateur, sans dialogue de confirmation participant. Tailles, transport borné, stockage mémoire et reprise du premier lot sont décrits dans P29. Les preuves actuelles sont automatisées sur PC ; les essais physiques et de charge représentative restent à faire.
+
+## Complément 0.27 — exploitation des exports
+
+L’export groupé passe au schéma 2 avec fiche d’essai et journal serveur figés à la demande, téléchargés par messages bornés réservés à l’animateur. Le contexte appareil accompagne les journaux clients. Activer le laboratoire avant les actions à observer, puis enregistrer la fiche avant collecte ; conserver l’export avant arrêt. Le journal serveur est une trace de diagnostic en mémoire, distincte des réponses SQLite. Voir [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md).

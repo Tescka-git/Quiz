@@ -1,6 +1,6 @@
 /* Protocole de diagnostic pur partagé : aucune API Node, DOM ou Android. */
 (function(root){
-  var fields=['roomId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
+  var fields=['roomId','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
   function size(value){var text=JSON.stringify(value),bytes=0;for(var i=0;i<text.length;i++){var n=text.charCodeAt(i);if(n<128)bytes++;else if(n<2048)bytes+=2;else if(n>=55296&&n<=56319&&i+1<text.length&&text.charCodeAt(i+1)>=56320&&text.charCodeAt(i+1)<=57343){bytes+=4;i++;}else bytes+=3;}return bytes;}
   function event(value,roomId){
     if(!value||typeof value.event!=='string'||!/^[a-z][a-z0-9.-]{0,63}$/.test(value.event)||value.details?.roomId!==roomId||!Number.isSafeInteger(value.seq)||value.seq<1||!Number.isFinite(value.at)||!Number.isFinite(value.elapsedMs))return null;
@@ -9,24 +9,42 @@
     if(JSON.stringify(out).length>900)out.details={roomId:roomId,code:'details-truncated'};
     return out;
   }
-  function metadata(value){value=value||{};var out={};['version','clientId','browser'].forEach(function(key){if(typeof value[key]==='string')out[key]=value[key].slice(0,key==='browser'?256:64);});return out;}
+  function metadata(value){value=value||{};var out={};['version','clientId','browser','platform','language','deviceLabel'].forEach(function(key){if(typeof value[key]==='string')out[key]=value[key].slice(0,key==='browser'?256:64);});return out;}
+  function session(value){var out={};value=value||{};['label','scenario','network'].forEach(function(key){if(typeof value[key]==='string')out[key]=value[key].slice(0,120);});return out;}
   function pack(reports,roomId){
     var events=[];reports.slice(-5).forEach(function(report){(report.events||[]).forEach(function(e){var clean=event(Object.assign({},e,{runId:report.runId}),roomId);if(clean)events.push(clean);});});
     var selected=[],bytes=0;for(var i=events.length-1;i>=0&&selected.length<300;i--){var next=size(events[i]);if(bytes+next>131072)break;selected.push(events[i]);bytes+=next;}
     return {events:selected.reverse(),truncated:selected.length<events.length,metadata:metadata(reports[reports.length-1]?.metadata)};
   }
-  function create(){return {enabled:false,collection:null};}
+  function create(){return {enabled:false,collection:null,session:{},server:{seq:0,dropped:0,events:[],metadata:{}}};}
+  function configure(state,value){if(state.enabled)state.server.metadata=metadata(value);}
+  function record(state,identity,name,details,at,elapsedMs){
+    try{
+      if(!state?.enabled)return;
+      var server=state.server,clean=event({seq:server.seq+1,at:at,elapsedMs:elapsedMs,event:name,details:Object.assign({},details,{roomId:identity.roomId,role:identity.role})},identity.roomId);
+      if(!clean)return;server.seq++;server.events.push(clean);if(server.events.length>300){server.events.shift();server.dropped++;}
+    }catch(_){} // Le diagnostic ne doit pas modifier le résultat métier.
+  }
   function command(state,identity,message,roster,online,phase,id){
     function fail(code){throw Error(code);}
     if(message.type==='lab-mode'){
-      if(identity.role!=='host')fail('logs-forbidden');state.enabled=message.enabled;if(!state.enabled)state.collection=null;return null;
+      if(identity.role!=='host')fail('logs-forbidden');state.enabled=message.enabled;if(!state.enabled){state.collection=null;state.session={};state.server={seq:0,dropped:0,events:[],metadata:{}};}return null;
     }
     if(!state.enabled)fail('logs-disabled');
+    if(message.type==='logs-session'){
+      if(identity.role!=='host')fail('logs-forbidden');state.session=session(message.session);return {type:'logs-session-saved',session:state.session};
+    }
     if(message.type==='logs-request'){
       if(identity.role!=='host')fail('logs-forbidden');if(phase==='open'||phase==='expired')fail('logs-busy');if(roster.length>30)fail('logs-limit');
-      state.collection={id:id,players:roster.map(function(p){return {id:p.id,name:p.name,events:[],bytes:0,transferId:null,count:0,done:false,truncated:false,metadata:{}};})};return null;
+      state.collection={id:id,session:Object.assign({id:id,roomId:identity.roomId,expectedPlayers:roster.length},state.session),server:JSON.parse(JSON.stringify(state.server)),players:roster.map(function(p){return {id:p.id,name:p.name,events:[],bytes:0,transferId:null,count:0,done:false,truncated:false,metadata:{}};})};return null;
     }
     var collection=state.collection;if(!collection||message.collectionId!==collection.id)fail('logs-stale');
+    if(message.type==='logs-summary'||message.type==='logs-server-read'){
+      if(identity.role!=='host')fail('logs-forbidden');
+      if(message.type==='logs-summary')return {type:'logs-summary',collectionId:collection.id,session:collection.session,server:{metadata:collection.server.metadata,count:collection.server.events.length,dropped:collection.server.dropped}};
+      if(!Number.isSafeInteger(message.index)||message.index<0||message.index>=collection.server.events.length)fail('logs-invalid');
+      return {type:'logs-server-data',collectionId:collection.id,index:message.index,event:collection.server.events[message.index]};
+    }
     if(message.type==='logs-read'){
       if(identity.role!=='host')fail('logs-forbidden');var found=collection.players.find(function(p){return p.id===message.playerId;});
       if(!found||!found.done||message.index>=found.events.length)fail('logs-invalid');
@@ -50,11 +68,11 @@
     return {type:'logs-ack',kind:message.type,collectionId:collection.id,transferId:message.transferId,next:player.events.length,received:player.done};
   }
   function view(state,identity,online,selected){
-    var collection=state.collection,out={enabled:state.enabled,inMemory:true,collectionId:collection?.id||null};if(!state.enabled||!collection)return out;
+    var collection=state.collection,out={enabled:state.enabled,inMemory:true,collectionId:collection?.id||null};if(state.enabled&&identity.role==='host')out.session=state.session;if(!state.enabled||!collection)return out;
     function status(p){return p.done?'reçu':p.error?'échec':!online.includes(p.id)?'déconnecté':p.transferId?'en transfert':'demandé';}
     if(identity.role==='host')out.players=collection.players.map(function(p){return {id:p.id,name:p.name,status:status(p),count:p.events.length,received:p.done,truncated:p.truncated,metadata:p.metadata};});
     else{var p=collection.players.find(function(p){return p.id===identity.playerId;});out.requested=Boolean(p&&!p.done&&selected);out.received=Boolean(p?.done);}
     return out;
   }
-  root.KuikuizLogs={create:create,command:command,view:view,pack:pack,cleanEvent:event,size:size};
+  root.KuikuizLogs={create:create,command:command,view:view,pack:pack,cleanEvent:event,size:size,configure:configure,record:record};
 })(globalThis);
