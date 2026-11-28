@@ -21,6 +21,7 @@ try{
   const hostContext=await browser.newContext({viewport:{width:1280,height:900},ignoreHTTPSErrors:labTlsException});
   const playerContext=await browser.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:labTlsException});
   const otherContext=await browser.newContext({viewport:{width:900,height:800},ignoreHTTPSErrors:labTlsException});
+  await hostContext.addInitScript(()=>{const Native=window.WebSocket;window.WebSocket=class extends Native{constructor(...args){super(...args);window.testSocket=this;}};});
   await playerContext.addInitScript(()=>{
     const NativeWebSocket=window.WebSocket;
     window.WebSocket=class extends NativeWebSocket {
@@ -37,13 +38,28 @@ try{
   await host.goto(origin+'/animateur');await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
   await host.locator('#room-code').waitFor({state:'visible'});const code=await host.locator('#room-code').innerText();
   assert.match(code,/^[0-9]{4}$/);
+  let missingPreparation=true;
+  await playerContext.route('**/media/preparation.svg',route=>missingPreparation?route.fulfill({status:404,body:'missing'}):route.continue());
   for(const [page,name] of [[player,'Camille'],[other,'Alex']]){
     await page.goto(origin+'/joueur');await page.locator('#code').fill(code);await page.locator('#name').fill(name);
     await page.getByRole('button',{name:'Rejoindre la salle'}).click();await page.locator('#game').waitFor({state:'visible'});
   }
   await host.waitForFunction(()=>document.getElementById('participant-count').textContent==='(2)');
+  await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('incomplète'));
+  assert.equal(await host.locator('#start').isDisabled(),true);
+  await host.evaluate(()=>window.testSocket.send(JSON.stringify({v:1,type:'start'})));
+  await host.waitForFunction(()=>document.getElementById('error').textContent.includes('préparation'));
+  missingPreparation=false;await player.locator('#prepare-resources').click();
+  await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('prêt'));
+  assert.equal(await player.locator('#preparation-image').isVisible(),true);
   assert.match(await host.locator('#players-summary').innerText(),/Tous les joueurs sont connectés/);
+  await player.evaluate(async()=>{for(const name of await caches.keys())if(name.startsWith('kuikuiz-session-resources-'))await (await caches.open(name)).delete('/media/preparation.svg');});
+  missingPreparation=true;
   await host.getByRole('button',{name:'Lancer la question'}).click();
+  await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('incomplète'));
+  assert.equal(await host.locator('#question-content').isHidden(),true);
+  assert.equal(await host.locator('#start').isDisabled(),true);
+  missingPreparation=false;await player.locator('#prepare-resources').click();
   for(const page of [host,player]){
     for(const viewport of [{width:390,height:844},{width:320,height:640}]){
       await page.setViewportSize(viewport);
@@ -128,7 +144,7 @@ try{
   await player.locator('#full-ranking').waitFor({state:'visible'});
   assert.equal(await player.locator('#podium').isVisible(),true);
   await player.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
-  assert.match(await player.locator('#interface-version').textContent(),/0.21-experiment/);
+  assert.match(await player.locator('#interface-version').textContent(),/0.22-experiment/);
   await player.reload();await player.locator('#podium').waitFor({state:'visible'});
   assert.equal(await host.locator('#podium').isVisible(),true);
   await host.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);

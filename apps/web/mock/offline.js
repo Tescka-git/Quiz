@@ -1,6 +1,6 @@
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
-const CACHE='kuikuiz-mock-shell-v12';
-const FILES=['/','/app.js','/offline.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v13';
+const FILES=['/','/app.js','/offline.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 async function check(){
   try{
     if(!isSecureContext||!('serviceWorker' in navigator)||!('caches' in globalThis)){

@@ -1,0 +1,50 @@
+{
+  "version": "5631c23a1f2fb1ff876abc86f4669e50ac3391d0a2ad7b3bcc304f10107f323a",
+  "resources": [
+    {
+      "url": "/",
+      "bytes": 7479,
+      "sha256": "63424404759b2b9ae76168e5bc123328d555f363951108027acb06ac8b120d1e"
+    },
+    {
+      "url": "/app.js",
+      "bytes": 26816,
+      "sha256": "de59fb9132293eeee2e070c9e20e4605614f7473105c2b2b934253200347e0ce"
+    },
+    {
+      "url": "/offline.js",
+      "bytes": 2738,
+      "sha256": "aa870bcca60a22a67aef1287e446714efee60db04b845b3dd04191a854f4834b"
+    },
+    {
+      "url": "/preparation.js",
+      "bytes": 2255,
+      "sha256": "1d982348f2772627ad311119dd198d419b44c700c5a755f25b2c7117edb09b14"
+    },
+    {
+      "url": "/style.css",
+      "bytes": 24421,
+      "sha256": "f210a43e3b5773fce4d7f285cd762c4b93d4e3edf734f84920eaf92d2a561f13"
+    },
+    {
+      "url": "/sw.js",
+      "bytes": 2506,
+      "sha256": "6c3127af3c930d59e80af856da31e429ac7f19eedeaa6e4bbf3809d0654e5be3"
+    },
+    {
+      "url": "/manifest.webmanifest",
+      "bytes": 304,
+      "sha256": "0f7f9a39ac01daba9aec32c64b00ac550324d082d566b54ccb9ad634cbe7c497"
+    },
+    {
+      "url": "/icon.svg",
+      "bytes": 249,
+      "sha256": "5f560b02833abb2dd4c9d0850b54d9b58dfd5b95e518524487c9184b52b7ce52"
+    },
+    {
+      "url": "/media/preparation.svg",
+      "bytes": 648,
+      "sha256": "09a85622004a7ddd5031061d33f66caead6b8c00fcdc9c887ac8fa7ffd36a27f"
+    }
+  ]
+}

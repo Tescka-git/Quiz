@@ -8,6 +8,7 @@ export function parseClientMessage(raw) {
     return {v:1,type,code:message.code.toUpperCase(),name:message.name.trim()};
   if ((type === 'host' || type === 'player') && text(message.roomId) && text(message.token))
     return {v:1,type,roomId:message.roomId,token:message.token};
+  if(type==='prepared'&&text(message.roomId)&&text(message.revision,64)&&typeof message.ready==='boolean'&&Number.isSafeInteger(message.check??0)&&(message.check??0)>=0)return {v:1,type,roomId:message.roomId,revision:message.revision,ready:message.ready,check:message.check??0};
   if (['start','sync'].includes(type)) return {v:1,type};
   if (['pause','resume','reveal','next','podium'].includes(type) && text(message.questionId,32)) return {v:1,type,questionId:message.questionId};
   if (type === 'answer' && text(message.questionId,32) && text(message.submissionId,64) && text(message.option,32))

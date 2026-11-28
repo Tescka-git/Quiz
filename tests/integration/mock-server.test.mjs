@@ -5,27 +5,30 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
 import {DatabaseSync} from 'node:sqlite';
+import {readFile} from 'node:fs/promises';
 import WebSocket from 'ws';
 import {buildEngine} from '../../tooling/engine-build.mjs';
 import {createMockServer} from '../../apps/server-node/mock-server.mjs';
 
-before(()=>buildEngine());
+before(async()=>{await buildEngine();await import('../../tooling/prepare-resource-manifest.mjs');});
 async function environment(t){
   const directory=await mkdtemp(join(tmpdir(),'kuikuiz-game-'));
   const filename=join(directory,'game.sqlite');let now=1000;const apps=[];
   t.after(async()=>{for(const app of apps)await app.stop();const path=resolve(directory);
     assert.ok(path.startsWith(resolve(tmpdir())+'\\kuikuiz-game-')||path.startsWith(resolve(tmpdir())+'/kuikuiz-game-'));await rm(directory,{recursive:true,force:true});});
-  async function start(){
-    const app=await createMockServer({filename,clock:()=>now,timers:false});apps.push(app);
+  async function start(options={}){
+    const app=await createMockServer({filename,clock:()=>now,timers:false,...options});apps.push(app);
     app.server.listen(0,'127.0.0.1');await once(app.server,'listening');
     app.origin=`http://127.0.0.1:${app.server.address().port}`;return app;
   }
   return{filename,start,setNow:value=>{now=value;}};
 }
-async function client(t,app,hello){
+async function client(t,app,hello,autoPrepare=true){
   const ws=new WebSocket(app.origin.replace('http:','ws:')+'/socket',{origin:app.origin});
-  const queue=[],listeners=[];
-  ws.on('message',data=>{const message=JSON.parse(data);const index=listeners.findIndex(x=>x.predicate(message));
+  const queue=[],listeners=[];let preparedRevision='';
+  ws.on('message',data=>{const message=JSON.parse(data);
+    if(autoPrepare&&message.phase==='lobby'&&`${message.preparation?.revision}:${message.preparation?.check}`!==preparedRevision){preparedRevision=`${message.preparation.revision}:${message.preparation.check}`;ws.send(JSON.stringify({v:1,type:'prepared',roomId:message.roomId,revision:message.preparation.revision,check:message.preparation.check,ready:true}));}
+    const index=listeners.findIndex(x=>x.predicate(message));
     if(index>=0){const listener=listeners.splice(index,1)[0];clearTimeout(listener.timeout);listener.resolve(message);}else queue.push(message);});
   ws.on('error',()=>{});t.after(()=>ws.terminate());await once(ws,'open');
   const result={ws,send:message=>ws.send(JSON.stringify({v:1,...message})),next(predicate){
@@ -36,6 +39,41 @@ async function client(t,app,hello){
   if(hello)result.send(hello);return result;
 }
 const state=(phase,answered)=>message=>message.type==='state'&&message.phase===phase&&(answered===undefined||message.answered===answered);
+test('préparation : lancement direct refusé, mauvaise session/version refusée et reconnexion invalide le prêt',async t=>{
+  const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app);
+  const player=await client(t,app,{type:'join',code:credentials.code,name:'À préparer'},false);
+  const access=await player.next(m=>m.type==='credentials'),view=await player.next(state('lobby'));
+  const revision=view.preparation.revision;
+  host.send({type:'start'});assert.equal((await host.next(m=>m.type==='error')).code,'preparation-incomplete');
+  assert.equal(app.rooms.state(credentials.roomId),null);
+  player.send({type:'prepared',roomId:credentials.roomId,revision:'ancien',ready:true});
+  assert.equal((await player.next(m=>m.type==='error')).code,'preparation-incomplete');
+  player.send({type:'prepared',roomId:'autre-salle',revision,ready:true});
+  assert.equal((await player.next(m=>m.type==='error')).code,'preparation-incomplete');
+  player.send({type:'prepared',roomId:credentials.roomId,revision,ready:true});
+  await host.next(m=>m.type==='state'&&m.preparation.allReady);
+  player.ws.terminate();
+  const returning=await client(t,app,{type:'player',roomId:access.roomId,token:access.token},false);
+  const reset=await returning.next(state('lobby'));assert.equal(reset.preparation.ready,false);
+  host.send({type:'start'});assert.equal((await host.next(m=>m.type==='error')).code,'preparation-incomplete');
+  returning.send({type:'prepared',roomId:credentials.roomId,revision,ready:true});
+  await host.next(m=>m.type==='state'&&m.preparation.allReady);
+  host.send({type:'start'});const challenge=await returning.next(m=>m.type==='state'&&m.preparation.launchPending);
+  returning.send({type:'prepared',roomId:credentials.roomId,revision,ready:true});
+  assert.equal((await returning.next(m=>m.type==='error')).code,'preparation-incomplete');
+  assert.equal(app.rooms.state(credentials.roomId),null);
+  returning.send({type:'prepared',roomId:credentials.roomId,revision,check:challenge.preparation.check,ready:true});
+  await returning.next(state('open'));
+});
+test('préparation : ressource hôte absente bloque la commande start jusqu’à réparation',async t=>{
+  let missing=true;const env=await environment(t),app=await env.start({assetReader:async url=>{
+    if(missing&&url.pathname.endsWith('/media/preparation.svg'))throw Error('missing');return readFile(url);
+  }});
+  const {host,credentials}=await room(t,app);await joinPlayer(t,app,credentials.code);
+  host.send({type:'start'});assert.equal((await host.next(m=>m.type==='error')).code,'preparation-incomplete');
+  assert.equal(app.rooms.state(credentials.roomId),null);
+  missing=false;host.send({type:'start'});await host.next(state('open'));
+});
 async function room(t,app){
   const response=await fetch(app.origin+'/api/rooms',{method:'POST',headers:{Origin:app.origin}});assert.equal(response.status,201);
   const credentials=await response.json();const host=await client(t,app,{type:'host',...credentials});

@@ -29,6 +29,11 @@ final class QuizHost implements AutoCloseable {
     private final Map<WebSocket,JSONObject> identities = new HashMap<>();
     private final Map<WebSocket,long[]> limits = new HashMap<>();
     private final Map<String,Double> reveals = new HashMap<>();
+    private final Map<WebSocket,String> prepared = new HashMap<>();
+    private final Map<String,Integer> preparationChecks = new HashMap<>();
+    private final Map<String,WebSocket> pendingStarts = new HashMap<>();
+    private JSONObject resourceManifest;
+    private boolean hostFilesReady;
     private final SecureRandom random = new SecureRandom();
     private EngineBridge engine;
     private SQLiteDatabase db;
@@ -85,7 +90,29 @@ final class QuizHost implements AutoCloseable {
         return new JSONObject().put("v",1).put("type","credentials").put("role","player").put("roomId",roomId).put("playerId",id).put("token",secret).put("code",room.getString("code"));
     }
     private boolean podiumShown(String id){try(Cursor c=db.rawQuery("SELECT room_id FROM mock_podium WHERE room_id=?",new String[]{id})){return c.moveToFirst();}}
-    private JSONObject snapshot(JSONObject identity) throws Exception {
+    private void checkHostResources(){
+        try{
+            JSONArray resources=resourceManifest.getJSONArray("resources");
+            for(int i=0;i<resources.length();i++){
+                JSONObject resource=resources.getJSONObject(i);String path=resource.getString("url");
+                byte[] bytes=EngineBridge.asset(context,"/".equals(path)?"index.html":path.substring(1));
+                StringBuilder digest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))digest.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+                if(bytes.length!=resource.getInt("bytes")||!digest.toString().equals(resource.getString("sha256")))throw new Exception("resource-invalid");
+            }
+            hostFilesReady=true;
+        }catch(Exception e){hostFilesReady=false;}
+    }
+    private JSONObject preparation(JSONObject identity,WebSocket requester) throws Exception {
+        JSONArray readyPlayers=new JSONArray();boolean hostPrepared=false;String id=identity.getString("roomId"),revision=resourceManifest.getString("version");
+        for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet()){
+            JSONObject peer=entry.getValue();if(!entry.getKey().isOpen()||!id.equals(peer.optString("roomId"))||!revision.equals(prepared.get(entry.getKey())))continue;
+            if("player".equals(peer.getString("role")))readyPlayers.put(peer.getString("playerId"));else hostPrepared=true;
+        }
+        boolean selfReady=revision.equals(prepared.get(requester));
+        JSONObject result=engine.json("kuikuizPreparation("+resourceManifest+","+hostFilesReady+","+players(id)+","+readyPlayers+","+("host".equals(identity.getString("role"))?selfReady:hostPrepared)+","+selfReady+")");
+        result.put("check",preparationChecks.containsKey(id)?preparationChecks.get(id):0).put("launchPending",pendingStarts.containsKey(id));return result;
+    }
+    private JSONObject snapshot(JSONObject identity,WebSocket requester) throws Exception {
         String id=identity.getString("roomId");JSONObject r=room(id),quiz=state(id);
         JSONObject view=new JSONObject().put("id",id).put("code",r.getString("code")).put("questions",new JSONArray(r.getString("question_json")));
         JSONObject presence=new JSONObject();
@@ -94,7 +121,8 @@ final class QuizHost implements AutoCloseable {
             if(entry.getKey().isOpen()&&"player".equals(peer.optString("role"))&&id.equals(peer.optString("roomId")))presence.put(peer.getString("playerId"),"connected");
         }
         Double revealedAt=quiz==null?null:reveals.get(id+":"+quiz.getJSONObject("current").getJSONObject("question").getString("id"));
-        return engine.json("kuikuizSnapshot("+(quiz==null?"null":EngineBridge.value(quiz))+","+EngineBridge.value(view)+","+players(id).toString()+","+EngineBridge.value(identity)+","+now()+","+presence+","+(revealedAt==null?"null":revealedAt)+","+podiumShown(id)+")");
+        JSONObject result=engine.json("kuikuizSnapshot("+(quiz==null?"null":EngineBridge.value(quiz))+","+EngineBridge.value(view)+","+players(id).toString()+","+EngineBridge.value(identity)+","+now()+","+presence+","+(revealedAt==null?"null":revealedAt)+","+podiumShown(id)+")");
+        result.put("preparation",preparation(identity,requester));return result;
     }
     private JSONObject dispatch(String id,JSONObject command,String questionId) throws Exception {
         JSONObject output;
@@ -118,19 +146,8 @@ final class QuizHost implements AutoCloseable {
         if(newlyClosed)reveals.put(id+":"+questionId,now());
         return output; // endTransaction a effectué le COMMIT avant toute confirmation réseau.
     }
-    private JSONObject command(JSONObject identity,JSONObject message) throws Exception {
-        String id=identity.getString("roomId");
-        JSONObject command=engine.json("kuikuizCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(state(id)!=null)+")");
-        if(command.has("error"))throw new Exception(command.getString("error"));
-        String type=command.getString("type");
-        if("sync".equals(type))return null;
-        if("podium".equals(type)){
-            JSONObject quiz=state(id),current=quiz.getJSONObject("current");
-            if(!"closed".equals(current.getString("phase"))||quiz.getJSONArray("completed").length()+1!=quiz.getJSONArray("questions").length()||!message.getString("questionId").equals(current.getJSONObject("question").getString("id")))throw new Exception("forbidden");
-            db.execSQL("INSERT OR IGNORE INTO mock_podium VALUES (?)",new Object[]{id});return null;
-        }
-        if("start".equals(type)){
-            JSONArray roster=players(id);if(roster.length()==0)throw new Exception("no-players");
+    private void beginQuiz(String id) throws Exception {
+        JSONArray roster=players(id);if(roster.length()==0)throw new Exception("no-players");
             JSONArray ids=new JSONArray();for(int i=0;i<roster.length();i++)ids.put(roster.getJSONObject(i).getString("id"));
             JSONArray content=new JSONArray(room(id).getString("question_json"));
             // Le contenu est projeté vers le contrat métier, sans règle de jeu native.
@@ -139,16 +156,47 @@ final class QuizHost implements AutoCloseable {
                 for(int j=0;j<choices.length();j++)options.put(choices.getJSONObject(j).getString("id"));definition.remove("choices");definition.remove("text");definition.put("options",options);definitions.put(definition);
             }
             JSONObject initial=engine.json("KuikuizEngine.createQuiz("+definitions+","+ids+","+now()+")");
-            db.execSQL("INSERT INTO quiz_sessions VALUES (?,?)",new Object[]{id,initial.toString()});return null;
+            db.execSQL("INSERT INTO quiz_sessions VALUES (?,?)",new Object[]{id,initial.toString()});
+    }
+    private JSONObject command(JSONObject identity,JSONObject message,WebSocket socket) throws Exception {
+        String id=identity.getString("roomId");
+        JSONObject command=engine.json("kuikuizCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(state(id)!=null)+")");
+        if(command.has("error"))throw new Exception(command.getString("error"));
+        String type=command.getString("type");
+        if("sync".equals(type))return null;
+        if("prepared".equals(type)){
+            prepared.remove(socket);
+            if(!id.equals(message.getString("roomId"))||!resourceManifest.getString("version").equals(message.getString("revision"))||message.optInt("check",0)!=(preparationChecks.containsKey(id)?preparationChecks.get(id):0))throw new Exception("preparation-incomplete");
+            checkHostResources();if(message.getBoolean("ready"))prepared.put(socket,resourceManifest.getString("version"));
+            WebSocket host=pendingStarts.get(id);
+            if(host!=null&&host.isOpen()){
+                JSONObject ready=preparation(identities.get(host),host);
+                if(ready.getBoolean("allReady")&&ready.getBoolean("ready")){pendingStarts.remove(id);try{beginQuiz(id);}catch(Exception e){error(host,e);}}
+            }
+            return null;
+        }
+        if("podium".equals(type)){
+            JSONObject quiz=state(id),current=quiz.getJSONObject("current");
+            if(!"closed".equals(current.getString("phase"))||quiz.getJSONArray("completed").length()+1!=quiz.getJSONArray("questions").length()||!message.getString("questionId").equals(current.getJSONObject("question").getString("id")))throw new Exception("forbidden");
+            db.execSQL("INSERT OR IGNORE INTO mock_podium VALUES (?)",new Object[]{id});return null;
+        }
+        if("start".equals(type)){
+            JSONArray roster=players(id);if(roster.length()==0)throw new Exception("no-players");
+            checkHostResources();JSONObject readiness=preparation(identity,socket);if(!readiness.getBoolean("allReady")||!readiness.getBoolean("ready"))throw new Exception("preparation-incomplete");
+            int check=(preparationChecks.containsKey(id)?preparationChecks.get(id):0)+1;preparationChecks.put(id,check);
+            for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())if(id.equals(entry.getValue().optString("roomId")))prepared.remove(entry.getKey());
+            pendingStarts.put(id,socket);
+            worker.schedule(()->{if(pendingStarts.get(id)!=socket||preparationChecks.get(id)!=check)return;pendingStarts.remove(id);error(socket,new Exception("preparation-incomplete"));publish();},15,TimeUnit.SECONDS);
+            return null;
         }
         return dispatch(id,command,message.getString("questionId"));
     }
     private void send(WebSocket socket,JSONObject message){if(socket.isOpen())socket.send(message.toString());}
     private void error(WebSocket socket,Exception error){
-        String code=error.getMessage();if(code==null||!java.util.Arrays.asList("invalid-message","unknown-room","unauthorized","already-started","forbidden","no-players","not-started").contains(code))code="storage-failed";
+        String code=error.getMessage();if(code==null||!java.util.Arrays.asList("invalid-message","unknown-room","unauthorized","already-started","forbidden","no-players","not-started","preparation-incomplete").contains(code))code="storage-failed";
         try{send(socket,new JSONObject().put("v",1).put("type","error").put("code",code));}catch(Exception ignored){}
     }
-    private void publish(){if(closing)return;for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())try{send(entry.getKey(),snapshot(entry.getValue()));}catch(Exception e){error(entry.getKey(),e);}}
+    private void publish(){if(closing)return;for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())try{send(entry.getKey(),snapshot(entry.getValue(),entry.getKey()));}catch(Exception e){error(entry.getKey(),e);}}
     private void message(WebSocket socket,String raw){
         if(closing||!socket.isOpen())return;
         try{
@@ -163,7 +211,7 @@ final class QuizHost implements AutoCloseable {
                 else throw new Exception("unauthorized");identities.put(socket,identity);publish();return;
             }
             if(java.util.Arrays.asList("host","player","join").contains(type))throw new Exception("forbidden");
-            JSONObject result=command(identity,parsed);
+            JSONObject result=command(identity,parsed,socket);
             if("answer".equals(type))send(socket,new JSONObject().put("v",1).put("type","answer-result").put("questionId",parsed.getString("questionId"))
                 .put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
             publish();
@@ -174,7 +222,7 @@ final class QuizHost implements AutoCloseable {
         final javax.net.ssl.SSLContext tls=material==null?null:material.context;
         // Toutes les utilisations du pont et de SQLite se font sur ce même worker.
         worker.submit(()->{try{
-            engine=new EngineBridge(context);engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=new JSONArray(textAsset("mock-quiz.json"));
+            engine=new EngineBridge(context);engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=new JSONArray(textAsset("mock-quiz.json"));resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
             // Nouveau comportement métier : conserver les bases précédentes sans les réinterpréter.
             db=context.openOrCreateDatabase("kuikuiz-playable-v4.db",Context.MODE_PRIVATE,null);db.disableWriteAheadLogging();db.setForeignKeyConstraintsEnabled(true);
             try(Cursor journal=db.rawQuery("PRAGMA journal_mode=DELETE",null)){if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))throw new Exception("Mode de journal SQLite indisponible");}
@@ -204,7 +252,7 @@ final class QuizHost implements AutoCloseable {
                 worker.schedule(()->{if(!identities.containsKey(socket))socket.close(1008,"Identification requise");},10,TimeUnit.SECONDS);
             }
             @Override public void onMessage(WebSocket socket,String raw){if(!closing)worker.execute(()->message(socket,raw));}
-            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{identities.remove(socket);limits.remove(socket);publish();});}
+            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{identities.remove(socket);limits.remove(socket);prepared.remove(socket);pendingStarts.values().removeIf(peer->peer==socket);publish();});}
             @Override public void onError(WebSocket socket,Exception e){if(socket==null)socketReady.completeExceptionally(e);QuizService.write("Erreur réseau : "+e.getClass().getSimpleName());}
         };
         sockets.setReuseAddr(true);
@@ -222,9 +270,9 @@ final class QuizHost implements AutoCloseable {
                         JSONObject created=worker.submit(()->create()).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
-                        response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
+                        response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }
                     response.addHeader("Cache-Control","no-store");response.addHeader("X-Content-Type-Options","nosniff");response.addHeader("Referrer-Policy","no-referrer");
                     response.addHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' "+socketScheme+socketAuthority(host)+"; frame-ancestors 'none'; base-uri 'none'");return response;

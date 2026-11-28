@@ -56,7 +56,7 @@ export class MockRooms {
     return {role:'player',roomId:room.id,playerId:id,token:secret,code};
   }
   players(id) {return this.db.prepare('SELECT id,name FROM mock_players WHERE room_id=? ORDER BY rowid').all(id);}
-  command(identity,message) {
+  command(identity,message,preparation) {
     const id=identity.roomId;const frozenQuestion=JSON.parse(this.room(id).question_json);
     const command=this.project.command(identity,message,Boolean(this.state(id)));if(command.error)throw new Error(command.error);
     if(command.type==='sync')return;
@@ -67,6 +67,7 @@ export class MockRooms {
     }
     if(command.type==='start') {
       const roster=this.players(id);if(!roster.length)throw new Error('no-players');
+      if(!preparation?.allReady||!preparation.ready)throw new Error('preparation-incomplete');
       return this.store.create(id,frozenQuestion.map(q=>({id:q.id,options:q.choices.map(c=>c.id),correctOption:q.correctOption,
         durationMs:q.durationMs,maxPoints:q.maxPoints,scoring:q.scoring})),roster.map(p=>p.id),this.clock());
     }

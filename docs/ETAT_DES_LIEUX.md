@@ -1,4 +1,10 @@
-# État des lieux — 25 novembre 2026
+# État des lieux — actualisé le 28 novembre 2026
+
+## Cible fonctionnelle clarifiée le 28 novembre
+
+Préparation commune dans tous les modes : Internet, local autonome et connexion limitée. L'hôte peut préparer la session puis fournir l'interface et les ressources aux joueurs sur place, avant lancement et sans Internet. Pendant le jeu, les échanges restent limités mais le serveur doit demeurer accessible. Les corrections ne sont pas préchargées de manière révélable. Le lancement est bloqué tant que la préparation de l'hôte ou d'un joueur inscrit est incomplète, dans tous les modes. L'animateur peut exclure les joueurs non prêts avant lancement ; pas de forçage ni de téléchargement de secours en cours de jeu pour contourner cette règle. Voir les spécifications, section 4.2. Ces décisions ne sont pas encore entièrement implémentées.
+
+La prochaine expérience réseau doit couvrir à la fois préparation avec Internet puis coupure, et premier accès directement hors Internet depuis l'hôte préparé. Un domaine public seul ne garantit pas ce second cas ; ne pas demander un DNS manuel aux joueurs comme parcours final.
 
 ## Ce qui fonctionne
 
@@ -9,6 +15,10 @@ Le 25 novembre, l'utilisateur valide la 0.17 sur Pixel hôte/animateur et Redmi 
 ## Essai Raspberry du 28 novembre
 
 [P26](experiments/P26_RASPBERRY_JEU_DNS.md) : jeu Node/SQLite et DNS de sonde démarrés dans un dossier utilisateur séparé sur Quizcotte, sans installation système ni changement réseau. Parcours automatisé à 3 000 points et résolution explicite positifs ; recette utilisateur PC animateur/Redmi joueur positive, podium partagé compris. HTTP/ws seulement ; DNS sur port 53535, pas encore utilisé par les navigateurs. Domaine public et HTTPS/WSS hors laboratoire non résolus.
+
+## Préparation des ressources — premier lot du 28 novembre
+
+[P27](experiments/P27_PREPARATION_RESSOURCES.md), préparation Android 0.22 : illustration, manifeste de neuf ressources avec empreintes, état prêt et reprise dans la salle d'attente ; refus de lancement côté serveur si préparation incomplète, avec vérification finale par les clients. Adaptateurs Node/Android intégrés et tests PC positifs ; compilation Android réussie, installation et recette physique restantes. L'exclusion avant lancement reste à implémenter.
 
 ## Dernier ajustement
 

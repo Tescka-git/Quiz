@@ -1,6 +1,6 @@
 // Changer cette version à chaque modification des ressources de l'interface.
-const CACHE='kuikuiz-mock-shell-v12';
-const FILES=['/','/app.js','/offline.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v13';
+const FILES=['/','/app.js','/offline.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 const PAGES=['/','/animateur','/joueur'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'})))));
@@ -13,6 +13,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==self.location.origin)return;
+  if(request.headers.get('X-Kuikuiz-Preparation')==='1'){event.respondWith(fetch(request));return;}
   if(url.pathname==='/connection.json'){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE),controller=new AbortController();
@@ -28,7 +29,15 @@ self.addEventListener('fetch',event=>{
     })());return;
   }
   const path=request.mode==='navigate'&&PAGES.includes(url.pathname)?'/':url.pathname;
-  if(!FILES.includes(path)||path==='/connection.json')return;
+  if(!FILES.includes(path)||path==='/connection.json'){
+    if(path==='/media/preparation.svg')event.respondWith((async()=>{
+      for(const name of await caches.keys())if(name.startsWith('kuikuiz-session-resources-')){
+        const cached=await (await caches.open(name)).match(path);if(cached)return cached;
+      }
+      return fetch(request);
+    })());
+    return;
+  }
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE),cached=await cache.match(path);
     if(cached)return cached;

@@ -11,6 +11,10 @@
 
 [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) compare les options hors laboratoire. Domaine et certificat public propres à l'hôte avec résolution locale sont proposés à l'étude ; les permissions réseau local modernes méritent une sonde distincte mais ne chiffrent pas ws. Aucun achat, déploiement ni changement des certificats existants effectué.
 
+## Préparation et autonomie — cible du 28 novembre
+
+Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Moteur inchangé ; recette physique de 0.22 restante. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
+
 ## Composants actuels
 
 | Composant | Responsabilité |
@@ -38,7 +42,7 @@ Les numéros de sections ci-dessous sont conservés pour faciliter la continuit�
 - Android reste la cible hôte du premier prototype. L'hébergement local sur iOS/iPhone est une piste différée, sans solution sélectionnée ni faisabilité démontrée. Les joueurs sur iPhone restent visés par la PWA ; ils n'ont pas besoin de l'application hôte Android. Voir `QUESTIONS_OUVERTES.md`.
 - Trois configurations : (1) point d'accès Wi-Fi du téléphone Android animateur sans Internet ; (2) routeur Wi-Fi externe sans Internet avec téléphone Android hébergeur ; (3) LTE/Internet avec serveur distant.
 - Communication temps réel par **WebSocket** ; attention aux restrictions des navigateurs pour une PWA HTTPS vers une adresse locale ws:// et à l'exigence de contexte sécurisé pour les service workers.
-- Les joueurs acceptent de **charger Kuikuiz une première fois avec Internet** avant une partie locale hors ligne. **Installation PWA recommandée mais facultative** ; contrôle automatique de préparation hors ligne.
+- **Préparation commune, décision du 28 novembre :** les ressources sont préchargées dans tous les modes ; l'installation PWA reste recommandée et facultative. L'hôte local préparé doit aussi pouvoir fournir l'interface à un premier joueur sans Internet avant lancement. Cela remplace l'hypothèse d'un premier chargement Internet obligatoire ; cette capacité et son parcours HTTPS/DNS restent à démontrer.
 - Rejoindre une session locale via **QR code**, avec saisie manuelle en secours ; fonctionnement inter-navigateurs à valider.
 - En salle d'attente, préchargement des médias et contenus de la session depuis le serveur local ; état « prêt ».
 - Le diagnostic réseau est **non bloquant** : mesure de la latence, de la stabilité, des pertes/retards et des déconnexions, avant et pendant la partie ; avertissement explicite, suggestion d'un autre mode de connexion si pertinent, décision finale laissée à l'animateur.

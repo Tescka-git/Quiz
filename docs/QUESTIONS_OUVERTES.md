@@ -19,6 +19,8 @@ Le suivi détaillé des navigateurs reste dans [la checklist](experiments/CHECKL
 
 ## HTTPS/WSS et préparation hors ligne
 
+**Cible clarifiée le 28 novembre :** préparation commune aux modes Internet, local et connexion limitée ; premier chargement de l'interface depuis l'hôte préparé possible avant lancement sans Internet. Cette cible fonctionnelle n'est pas encore une preuve technique. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre un premier manifeste à empreintes, le contrôle du stockage et la réparation, avec invalidation par connexion et revalidation finale. Recetter sur téléphones puis étendre aux médias de question et aux limites de stockage ; corrections toujours non préchargées. La règle de lancement est décidée : blocage si préparation incomplète, tous modes confondus ; exclusion possible d'un joueur non prêt avant lancement, sans forçage pour les joueurs restants. Tester séparément préparation en ligne puis coupure et démarrage directement hors Internet, y compris navigateur neuf et reprise d'un joueur inscrit.
+
 Étude initiale et protocole comparatif dans [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md). Premier contrôle sur PC seulement : HTTP/IP privée permet ws mais pas une origine PWA sécurisée. Résolution locale d'un domaine certifié et permissions depuis une origine HTTPS restent à démontrer sur téléphones.
 
 - Choisir un parcours de confiance utilisable hors laboratoire : certificat reconnu, adressage, changement d'IP et renouvellement, sans installer manuellement une autorité sur chaque appareil joueur.

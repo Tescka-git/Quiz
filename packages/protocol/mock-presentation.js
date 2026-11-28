@@ -1,5 +1,6 @@
 /** Commandes et projection pures communes aux adaptateurs Node et Android. */
 function kuikuizCommand(identity,message,started) {
+  if(message.type==='prepared')return {type:'prepared'};
   if(message.type==='sync')return {type:'sync'};
   if(message.type==='answer'){
     if(identity.role!=='player')return {error:'forbidden'};
@@ -39,4 +40,12 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
     output.ranking=KuikuizEngine.quizRanking(quiz).map(row=>({...row,name:players.find(p=>p.id===row.playerId).name}));
   }
   return output;
+}
+
+/** Préparation : métadonnées de client, séparées des règles et scores. */
+function kuikuizPreparation(manifest,hostFilesReady,players,readyPlayers,hostPrepared,selfReady){
+  const states=players.map(player=>({id:player.id,ready:readyPlayers.includes(player.id)}));
+  const hostReady=hostFilesReady&&hostPrepared;
+  return {manifest,revision:manifest.version,ready:selfReady,hostReady,players:states,
+    allReady:hostReady&&states.length>0&&states.every(player=>player.ready)};
 }

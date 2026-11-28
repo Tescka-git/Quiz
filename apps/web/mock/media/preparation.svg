@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" role="img" aria-labelledby="title">
+  <title id="title">Illustration de préparation du quiz</title>
+  <rect width="640" height="240" rx="24" fill="#e4f3f0"/>
+  <circle cx="150" cy="120" r="64" fill="#087f82"/>
+  <path d="M122 120l20 20 38-42" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="260" y="68" width="260" height="20" rx="10" fill="#153b50"/>
+  <rect x="260" y="110" width="210" height="16" rx="8" fill="#7e9ca4"/>
+  <rect x="260" y="148" width="160" height="16" rx="8" fill="#7e9ca4"/>
+</svg>

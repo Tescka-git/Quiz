@@ -44,3 +44,5 @@ L'ancien registre des questions ouvertes est aussi conservé dans [une archive d
 - [P25 — HTTPS/WSS hors laboratoire](P25_HTTPS_WSS_HORS_LABORATOIRE.md)
 
 - [P26 — Jeu et DNS de sonde sur Raspberry](P26_RASPBERRY_JEU_DNS.md)
+
+- [P27 — Préparation vérifiée des ressources, premier lot isolé](P27_PREPARATION_RESSOURCES.md)

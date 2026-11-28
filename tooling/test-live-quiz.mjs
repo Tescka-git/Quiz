@@ -19,8 +19,8 @@ const sockets=[];
 let endpoint;
 async function client(hello){
   const socket=new WebSocket(endpoint,{origin,ca});sockets.push(socket);
-  const queue=[],waiters=[];
-  socket.on('message',raw=>{const message=JSON.parse(raw);const i=waiters.findIndex(w=>w.match(message));
+  const queue=[],waiters=[];let preparedRevision='';
+  socket.on('message',raw=>{const message=JSON.parse(raw);if(message.phase==='lobby'&&`${message.preparation?.revision}:${message.preparation?.check}`!==preparedRevision){preparedRevision=`${message.preparation.revision}:${message.preparation.check}`;socket.send(JSON.stringify({v:1,type:'prepared',roomId:message.roomId,revision:message.preparation.revision,check:message.preparation.check,ready:true}));}const i=waiters.findIndex(w=>w.match(message));
     if(i<0)queue.push(message);else{const w=waiters.splice(i,1)[0];clearTimeout(w.timer);w.resolve(message);}});
   socket.on('error',()=>{});await once(socket,'open');
   const result={send:message=>socket.send(JSON.stringify({v:1,...message})),socket,next(match){

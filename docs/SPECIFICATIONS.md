@@ -1,6 +1,6 @@
 # Kuikuiz — Cahier des charges et décisions de conception (v0.2)
 
-**Dernière mise à jour : 25 novembre 2026**
+**Dernière mise à jour : 28 novembre 2026**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.
 
@@ -59,6 +59,28 @@
 - En cas de coupure Internet ou du relais, la partie locale continue ; la page signale un affichage non actualisé. Au rétablissement, elle récupère le dernier état de projection autorisé.
 - Cette variante nécessite Internet pour la projection distante, mais conserve le jeu local autonome. La page ne commande pas la session ; le pilotage depuis le PC via le relais reste hors du périmètre validé.
 - Aucun contournement des règles réseau de l'entreprise, aucune installation de serveur sur le PC. Le choix et le déploiement du relais nécessitent un accord explicite distinct.
+
+### 4.2. Préparation commune et modes de connexion — validé le 28 novembre 2026
+
+Une phase de préparation des ressources est prévue dans tous les modes. Elle réduit les téléchargements pendant le quiz et permet de contrôler la disponibilité des contenus avant le lancement. Cette organisation est une cible fonctionnelle, pas une capacité entièrement démontrée par le prototype.
+
+| Mode | Préparation | Échanges pendant le jeu |
+|---|---|---|
+| Internet | Ressources de la session préchargées | Commandes, réponses, confirmations et résultats via un serveur Internet joignable |
+| Local autonome | Hôte préparé à l'avance ; interface et ressources distribuables aux joueurs depuis cet hôte, même sans Internet | Réseau local entre clients et serveur hôte, sans dépendance au service Internet |
+| Connexion limitée | Ressources préchargées avant le lancement | Échanges de faible volume via un serveur accessible en Wi-Fi ou réseau mobile ; pas de téléchargement de médias à la demande comme fonctionnement nominal |
+
+La préparation comporte la disponibilité de la version complète du quiz sur l'hôte, la récupération par chaque client de ce dont son écran aura besoin, une vérification locale et un état « Prêt » visible par l'animateur. Le contrôle effectif de la présence des ressources doit être distingué du seul indicateur de connexion.
+
+Pour le premier accès entièrement hors Internet avant lancement, l'hôte doit pouvoir servir l'interface Kuikuiz elle-même et les ressources nécessaires. Avoir ouvert le site public auparavant n'est donc pas une condition obligatoire du mode local cible. Cette exigence complète les hypothèses initiales de PWA préchargée avec Internet ; son parcours HTTPS/DNS reste à éprouver. Les données sensibles, notamment corrections, bonnes réponses et résultats non révélés, restent sous le contrôle du serveur jusqu'à leur publication autorisée ; le préchargement ne doit pas les dévoiler.
+
+Les échanges pendant le jeu restent nécessaires : préchargement ne signifie pas jeu sans serveur accessible. La connexion mobile ne rend pas directement accessible un serveur privé du téléphone hôte ; un serveur Internet ou un relais approprié serait nécessaire, avec ses droits et sa responsabilité métier à définir. Aucun relais supplémentaire n'est sélectionné ou déployé par cette décision.
+
+Hôte technique, fournisseur du point d'accès et animateur sont des rôles distincts ; l'hôte peut appartenir à un joueur. Un PC personnel peut être étudié comme hôte, sans réintroduire d'installation serveur sur les PC professionnels verrouillés. Le PC qui anime ou projette doit disposer d'un chemin réseau vers le service correspondant ; la projection distante déjà prévue garde sa dépendance à Internet sans imposer celle-ci au jeu local.
+
+Après démarrage de la partie, aucune nouvelle inscription n'est admise. Un joueur déjà inscrit peut reprendre sa session : dans le mode Internet, il doit retrouver l'accès au serveur Internet ; dans le mode local, il doit retrouver l'hôte local, avec ressources préparées ou récupérables sur place. La continuité hors réseau n'est pas promise pour une session Internet dont le client n'a pas préparé ses ressources.
+
+**Lancement bloqué si la préparation est incomplète — validé le 28 novembre :** la session ne peut démarrer que lorsque les ressources nécessaires à son déroulement sont disponibles sur l'hôte et que chaque joueur inscrit est déclaré prêt après vérification effective de sa préparation. Cette règle vaut pour tous les modes. L'animateur voit les préparations incomplètes et peut attendre, faire reprendre la préparation ou exclure les joueurs non prêts avant lancement. Après exclusion, la préparation des joueurs restants doit être complète ; aucun forçage du lancement ne contourne ce contrôle. Un cache incomplet doit être complété avant le jeu, pas compensé par un téléchargement de secours pendant la partie. Les modalités techniques de vérification, d'invalidation et de réparation restent à concevoir.
 
 ## 5. Robustesse et contrôle de session
 - Sur déconnexion : avertissement visible côté joueur, tentatives de reconnexion, chronomètre continuant sauf pause ; côté animateur : notification avec identité et durée, nombre de connectés et notification de retour.
