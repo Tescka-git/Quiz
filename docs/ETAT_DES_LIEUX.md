@@ -1,10 +1,10 @@
-# État des lieux — 28 novembre 2026
+# État des lieux — 29 novembre 2026
 
 Ce document présente l’état actuel et les prochaines tâches. Les règles sont dans [les spécifications](SPECIFICATIONS.md), les contraintes dans [l’architecture](ARCHITECTURE.md) et les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). L’ancien suivi chronologique est conservé dans [l’archive du 28 novembre](archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md), les preuves dans [les expériences](experiments/README.md).
 
 ## Prototype disponible
 
-**Version Android installée : 0.27-experiment ; cache d’interface v18.** La recette physique des ajouts 0.27 est reportée à la prochaine séance. Une compilation ou un test PC ne vaut pas validation sur téléphone.
+**Version Android installée : 0.28-experiment ; cache v19, mode Buzzer intégré.** Sonde HTTPS/WSS sur le Pixel positive avec clients simulés ; recette tactile Pixel/Redmi restante. La recette physique des ajouts 0.27 est reportée à la prochaine séance. Une compilation ou un test PC ne vaut pas validation sur téléphone.
 
 Le même moteur TypeScript autonome fonctionne dans les adaptateurs Node et Android, sans Node.js embarqué. Le parcours jouable comporte trois questions à choix unique, chronomètre autoritaire, pause, clôture automatique lorsque tous les joueurs initiaux ont répondu ou à l’échéance, scores cumulés, correction et podium partagé. L’animateur garde la main sur le classement et la question suivante.
 
@@ -31,10 +31,10 @@ L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes do
 
 ## Prochaines tâches
 
-1. **Recetter la 0.27 sur Pixel/Redmi** : fiche enregistrée, contexte appareil et journal serveur dans l’export, refus des droits non autorisés. Activer le laboratoire avant les manipulations à observer et exporter avant arrêt.
+1. **Recetter les ajouts de diagnostic sur Pixel/Redmi en 0.28** : fiche enregistrée, contexte appareil et journal serveur dans l’export, refus des droits non autorisés. Activer le laboratoire avant les manipulations à observer et exporter avant arrêt.
 2. **Première recette iPhone joueur** : appareil annoncé disponible environ une heure le 29 novembre, sous réserve de disponibilité. Priorité Safari : confiance HTTPS de laboratoire avec accord du propriétaire, préparation, quiz, score/podium et export ; puis coupure/retour Wi-Fi et veille courte. Cache et point d’accès sans Internet si le temps le permet. Retirer l’autorité après les essais. Aucune compatibilité iPhone n’est encore acquise ; hébergement iOS hors de cet essai.
 3. **Compléter préparation et distribution** : exclusion des joueurs non prêts ; médias et stockage ; parcours de confiance HTTPS/WSS et résolution locale utilisables hors laboratoire. Tout achat, modification de secret ou déploiement garde son accord distinct.
-4. **Expérimenter le buzzer autonome**, puis son intégration au quiz et aux médias, selon les [règles validées](SPECIFICATIONS.md#mode-buzzer--règles-validées-le-25-novembre-2026). Réarmement manuel, sans délai automatique. Lot non commencé.
+4. **Recetter le mode Buzzer**, puis son intégration au quiz et aux médias, selon les [règles validées](SPECIFICATIONS.md#mode-buzzer--règles-validées-le-25-novembre-2026). Réarmement manuel, sans délai automatique. Premier mode Buzzer intégré aux mêmes salles et préparé en 0.28 ; recette physique restante, intégration aux questions non commencée.
 5. **Élargir les essais physiques** vers quelques téléphones puis environ dix, avant trente à maturité suffisante. Mesurer performances et surcoût des journaux avant de fixer des objectifs. Garder la veille prolongée de l’hôte au programme, sans en faire le prochain blocage.
 
 L’ordre des lots techniques indépendants pourra être ajusté après les recettes. Les invariants de conservation et de dédoublonnage des réponses confirmées demeurent prioritaires.
@@ -49,4 +49,10 @@ Les synthèses sont rangées par rôle : exigences, architecture, état actuel, 
 
 Renommer les chemins, classer tout tooling ou séparer les sondes de l’écran Android reste un rangement facultatif distinct. Aucun nettoyage de .tools, artifacts, des certificats ou des bases ; aucun déplacement de code.
 
-Vérifications du rangement documentaire et des commentaires : 66 tests existants réussis, parcours navigateur et cache hors ligne positifs, compilation Android réussie. Contrôle d’identité du code hors commentaires et de l’empreinte moteur effectué. Manifeste public régénéré pour les nouveaux octets commentés, sans changement de version applicative ni installation sur les téléphones. Les recettes physiques 0.27 et iPhone restent à faire. Voir [le guide de lecture](LIRE_LE_CODE.md).
+Vérifications du rangement documentaire et des commentaires : 66 tests existants réussis, parcours navigateur et cache hors ligne positifs, compilation Android réussie. Contrôle d’identité du code hors commentaires et de l’empreinte moteur effectué. Manifeste public régénéré pour les nouveaux octets commentés, sans changement de version applicative ni installation sur les téléphones. La recette physique des ajouts de diagnostic (désormais en 0.28) et l’essai iPhone restent à faire. Voir [le guide de lecture](LIRE_LE_CODE.md).
+
+## Mode Buzzer — préparation 0.28
+
+Choix Quiz/Buzzer dans la création existante, même accueil et code, panneau Buzzer, premier et ordre des suivants, réarmement manuel, doublons/reconnexions et état SQLite durable intégrés. Le moteur TypeScript buzzer est distinct mais partagé exactement entre Node et Android ; le moteur quiz et les anciennes salles sont conservés. [P32](experiments/P32_BUZZER_INTEGRE.md) suit les preuves et limites, notamment le réglage de collecte à 1,5 seconde et les essais sur téléphones encore nécessaires.
+
+Première recette tactile 0.28 Pixel animateur/hôte et Redmi joueur positive : premier armement/buzz, confirmation affichée, désactivation du bouton, réarmement manuel et nouveau buzz unique. Reconnexion physique Redmi sans recharge également confirmée : statut connecté, buzz et position conservés sans doublon. Délai non mesuré ; buzz rapprochés de plusieurs téléphones, redémarrage natif et fonctionnement sans Internet restent à tester séparément.

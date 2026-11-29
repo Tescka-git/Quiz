@@ -5,8 +5,8 @@
  */
 import {journal} from '/diagnostic.js';
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
-const CACHE='kuikuiz-mock-shell-v18';
-const FILES=['/','/app.js','/offline.js','/journal.js','/diagnostic.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v19';
+const FILES=['/','/app.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 async function check(){
   try{
     if(!isSecureContext||!('serviceWorker' in navigator)||!('caches' in globalThis)){

@@ -16,25 +16,52 @@ export const questions=[question,
   {id:'ocean',text:'Quel est le plus grand océan ?',choices:[{id:'pacifique',text:'Pacifique'},{id:'atlantique',text:'Atlantique'},{id:'indien',text:'Indien'},{id:'arctique',text:'Arctique'}],correctOption:'pacifique',durationMs:30000,maxPoints:1000,scoring:'fixed'},
   {id:'hexagone',text:'Combien de côtés possède un hexagone ?',choices:[{id:'six',text:'Six'},{id:'cinq',text:'Cinq'},{id:'huit',text:'Huit'},{id:'dix',text:'Dix'}],correctOption:'six',durationMs:30000,maxPoints:1000,scoring:'fixed'}];
 export class MockRooms {
-  constructor(filename, store, engine, engineHash, clock,project) {
+  constructor(filename, store, engine, engineHash, clock,project,buzzer,buzzerHash) {
     this.store=store;this.engine=engine;this.clock=clock;this.engineHash=engineHash;
-    this.project=project;
+    this.project=project;this.buzzer=buzzer;this.buzzerHash=buzzerHash;
     this.reveals=new Map();
     this.db=new DatabaseSync(filename);
     this.db.exec(`PRAGMA foreign_keys=ON; PRAGMA synchronous=EXTRA;
       CREATE TABLE IF NOT EXISTS mock_rooms(id TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL,host_hash TEXT NOT NULL,engine_hash TEXT NOT NULL,question_json TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS mock_buzzer(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id),state_json TEXT NOT NULL,engine_hash TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS mock_podium(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id));
       CREATE TABLE IF NOT EXISTS mock_players(id TEXT PRIMARY KEY,room_id TEXT NOT NULL REFERENCES mock_rooms(id),name TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL);`);
     try {
       for(const room of this.db.prepare('SELECT * FROM mock_rooms').all()) {
         if(room.engine_hash!==engineHash) throw new Error('Base de maquette liée à un autre moteur ; migration non prise en charge');
         if(this.state(room.id)) store.recover(room.id,clock());
+        const buzzerRow=this.db.prepare('SELECT * FROM mock_buzzer WHERE room_id=?').get(room.id);
+        if(buzzerRow){if(buzzerRow.engine_hash!==buzzerHash)throw Error('Buzzer engine migration required');this.saveBuzzer(room.id,buzzer.recover(JSON.parse(buzzerRow.state_json)));}
       }
     } catch(error) {this.db.close();throw error;}
   }
   state(id) {try{return this.store.read(id);}catch(error){if(error.message==='Unknown session')return null;throw error;}}
   room(id) {const row=this.db.prepare('SELECT * FROM mock_rooms WHERE id=?').get(id);if(!row)throw new Error('unknown-room');return row;}
-  create() {
+  // La transaction utilise la connexion qui écrit ces tables, pas celle du registre quiz.
+  transaction(operation){this.db.exec('BEGIN IMMEDIATE');try{const result=operation();this.db.exec('COMMIT');return result;}catch(error){if(this.db.isTransaction)this.db.exec('ROLLBACK');throw error;}}
+  buzzerState(id){const row=this.db.prepare('SELECT state_json FROM mock_buzzer WHERE room_id=?').get(id);return row?JSON.parse(row.state_json):null;}
+  saveBuzzer(id,state){this.db.prepare('UPDATE mock_buzzer SET state_json=? WHERE room_id=?').run(JSON.stringify(state),id);}
+  dispatchBuzzer(identity,message,preparation){
+    const id=identity.roomId;
+    if(message.type==='sync')return;
+    if(!['start','buzz','buzzer-arm','buzzer-close'].includes(message.type))throw Error('forbidden');
+    if(message.type==='buzz'?identity.role!=='player':identity.role!=='host')throw Error('forbidden');
+    if(message.type==='buzzer-arm'&&!this.buzzerState(id).round)throw Error('preparation-incomplete');
+    const command={...message,playerId:identity.playerId};
+    if(message.type==='start'){
+      if(this.buzzerState(id).round)throw Error('already-started');
+      if(!preparation?.allReady||!preparation.ready)throw Error('preparation-incomplete');
+      command.type='buzzer-arm';command.round=0;
+    }
+    return this.transaction(()=>{
+      const result=this.buzzer.apply(this.buzzerState(id),command,this.players(id).map(p=>p.id),this.clock());
+      if(result.status==='no-players')throw Error('no-players');
+      this.saveBuzzer(id,result.state);
+      return {...result,confirmed:['accepted-in-memory','duplicate'].includes(result.status)};
+    });
+  }
+  create(mode='quiz') {
+    if(!['quiz','buzzer'].includes(mode))throw Error('invalid-message');
     // Maquette de laboratoire seulement : codes courts distincts, jamais réattribués.
     let code;
     for(let attempt=0;attempt<10000;attempt++){
@@ -43,7 +70,10 @@ export class MockRooms {
     }
     if(!code)throw new Error('Laboratory room codes exhausted');
     const id=token(),secret=token();
-    this.db.prepare('INSERT INTO mock_rooms VALUES (?,?,?,?,?)').run(id,code,hash(secret),this.engineHash,JSON.stringify(questions));
+    this.transaction(()=>{
+      this.db.prepare('INSERT INTO mock_rooms VALUES (?,?,?,?,?)').run(id,code,hash(secret),this.engineHash,JSON.stringify(questions));
+      if(mode==='buzzer')this.db.prepare('INSERT INTO mock_buzzer VALUES (?,?,?)').run(id,JSON.stringify(this.buzzer.create()),this.buzzerHash);
+    });
     return {role:'host',roomId:id,token:secret,code};
   }
   authenticate(role,id,secret) {
@@ -55,14 +85,16 @@ export class MockRooms {
   join(code,name) {
     const room=this.db.prepare('SELECT * FROM mock_rooms WHERE code=?').get(code);
     if(!room)throw new Error('unknown-room');
-    const admission=this.project.admission(Boolean(this.state(room.id)));if(admission.error)throw new Error(admission.error);
+    const admission=this.project.admission(Boolean(this.state(room.id)||this.buzzerState(room.id)?.round));if(admission.error)throw new Error(admission.error);
     const id=token(),secret=token();
     this.db.prepare('INSERT INTO mock_players VALUES (?,?,?,?)').run(id,room.id,name,hash(secret));
     return {role:'player',roomId:room.id,playerId:id,token:secret,code};
   }
   players(id) {return this.db.prepare('SELECT id,name FROM mock_players WHERE room_id=? ORDER BY rowid').all(id);}
   command(identity,message,preparation) {
-    const id=identity.roomId;const frozenQuestion=JSON.parse(this.room(id).question_json);
+    const id=identity.roomId;if(this.buzzerState(id))return this.dispatchBuzzer(identity,message,preparation);
+    if(['buzz','buzzer-arm','buzzer-close'].includes(message.type))throw Error('forbidden');
+    const frozenQuestion=JSON.parse(this.room(id).question_json);
     const command=this.project.command(identity,message,Boolean(this.state(id)));if(command.error)throw new Error(command.error);
     if(command.type==='sync')return;
     if(command.type==='podium'){
@@ -86,6 +118,8 @@ export class MockRooms {
   }
   snapshot(identity,presence={}) {
     const room=this.room(identity.roomId);
+    const buzzer=this.buzzerState(room.id);
+    if(buzzer){const next=this.buzzer.apply(buzzer,{type:'buzzer-tick',round:buzzer.round},[],this.clock()).state;if(next.phase!==buzzer.phase)this.transaction(()=>this.saveBuzzer(room.id,next));return this.project.buzzerSnapshot(next,room,this.players(room.id),identity,presence);}
     const state=this.state(room.id);
     return this.project.snapshot(state,{id:room.id,code:room.code,questions:JSON.parse(room.question_json)},
       this.players(room.id),identity,this.clock(),presence,this.reveals.get(`${room.id}:${state?.current.question.id}`)??null,Boolean(this.db.prepare('SELECT room_id FROM mock_podium WHERE room_id=?').get(room.id)));

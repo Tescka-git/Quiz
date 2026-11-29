@@ -50,7 +50,7 @@ export function createCollectionUI({send,role,generation,available}){
     $('lab-mode').checked=Boolean(lab?.enabled);$('lab-mode').disabled=!available()||downloading;
     $('trial-fields').disabled=!available()||!lab?.enabled||downloading;
     for(const key of ['label','scenario','network']){const input=$('trial-'+key);if(document.activeElement!==input&&!input.dataset.dirty)input.value=lab?.session?.[key]||'';}
-    $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired'].includes(state?.phase)||downloading||['label','scenario','network'].some(key=>$('trial-'+key).dataset.dirty);
+    $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired','armed','collecting'].includes(state?.phase)||downloading||['label','scenario','network'].some(key=>$('trial-'+key).dataset.dirty);
     $('export-collection').disabled=!available()||!lab?.enabled||!lab?.collectionId||downloading;
     $('collection-status').textContent=role==='host'&&lab?.enabled?(lab.players||[]).map(p=>p.name+' — '+p.status+' ('+p.count+' événements)').join('\n'):'';
     $('lab-notice').hidden=!lab?.enabled;

@@ -9,13 +9,13 @@ import {createMockServer} from '../apps/server-node/mock-server.mjs';
 
 await buildEngine();
 const directory=await mkdtemp(join(tmpdir(),'kuikuiz-offline-'));
-const cacheName='kuikuiz-mock-shell-v18';
+const cacheName='kuikuiz-mock-shell-v19';
 let app,browser,port=0,badStyle=false,badUpdate=false;
 async function start(){
   app=await createMockServer({filename:join(directory,'game.sqlite'),assetReader:async url=>{
     if(badStyle&&url.pathname.endsWith('/style.css'))throw new Error('Ressource indisponible injectée');
     const bytes=await readFile(url);
-    if(badUpdate&&url.pathname.endsWith('/sw.js'))return Buffer.from(bytes.toString().replace('kuikuiz-mock-shell-v18','kuikuiz-mock-shell-v19').replace("'/icon.svg'","'/absent.svg'"));
+    if(badUpdate&&url.pathname.endsWith('/sw.js'))return Buffer.from(bytes.toString().replace('kuikuiz-mock-shell-v19','kuikuiz-mock-shell-v20').replace("'/icon.svg'","'/absent.svg'"));
     return bytes;
   }});
   app.server.listen(port,'127.0.0.1');await once(app.server,'listening');port=app.server.address().port;
@@ -39,7 +39,7 @@ try{
   trace('start');await host.locator('#start').click();await player.getByRole('radio',{name:'Mars',exact:true}).check();
   await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
   const cached=await player.evaluate(async name=>(await (await caches.open(name)).keys()).map(request=>new URL(request.url).pathname).sort(),cacheName);
-  assert.deepEqual(cached,['/','/app.js','/collection.js','/connection.json','/diagnostic.js','/icon.svg','/journal.js','/log-collection.js','/manifest.webmanifest','/offline.js','/preparation.js','/style.css']);
+  assert.deepEqual(cached,['/','/app.js','/buzzer-ui.js','/collection.js','/connection.json','/diagnostic.js','/icon.svg','/journal.js','/log-collection.js','/manifest.webmanifest','/offline.js','/preparation.js','/style.css']);
   checks.push('Interface préparée ; aucun état, réponse ou accès API dans le cache');
 
   trace('stop-server');await app.stop();app=null;trace('server-stopped');

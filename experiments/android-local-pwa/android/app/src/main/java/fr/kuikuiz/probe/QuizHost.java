@@ -42,6 +42,7 @@ final class QuizHost implements AutoCloseable {
     private final long diagnosticStart=SystemClock.elapsedRealtime();
     private final String diagnosticId=java.util.UUID.randomUUID().toString();
     private final Map<String,JSONObject> labRooms = new HashMap<>();
+    private String buzzerHash;
     private JSONObject resourceManifest;
     private boolean hostFilesReady;
     private final SecureRandom random = new SecureRandom();
@@ -81,7 +82,22 @@ final class QuizHost implements AutoCloseable {
         JSONObject player=row("SELECT id FROM mock_players WHERE room_id=? AND token_hash=?",id,hash(secret));
         if(player==null)throw new Exception("unauthorized");return identity.put("playerId",player.getString("id"));
     }
-    private JSONObject create() throws Exception {
+    private JSONObject buzzerState(String id) throws Exception {JSONObject row=row("SELECT state_json FROM mock_buzzer WHERE room_id=?",id);return row==null?null:object(row.getString("state_json"));}
+    private void saveBuzzer(String id,JSONObject value){db.execSQL("UPDATE mock_buzzer SET state_json=? WHERE room_id=?",new Object[]{value.toString(),id});}
+    private JSONObject dispatchBuzzer(JSONObject identity,JSONObject message,boolean launchVerified) throws Exception {
+        String type=message.getString("type"),id=identity.getString("roomId");
+        if("buzz".equals(type)?!"player".equals(identity.getString("role")):!"host".equals(identity.getString("role")))throw new Exception("forbidden");
+        if("buzzer-arm".equals(type)&&buzzerState(id).getInt("round")==0&&!launchVerified)throw new Exception("preparation-incomplete");
+        JSONObject command=new JSONObject(message.toString());command.put("playerId",identity.optString("playerId",""));
+        JSONArray roster=players(id),ids=new JSONArray();for(int i=0;i<roster.length();i++)ids.put(roster.getJSONObject(i).getString("id"));
+        JSONObject result;db.beginTransaction();try{
+            result=engine.json("KuikuizBuzzer.apply("+buzzerState(id)+","+command+","+ids+","+now()+")");
+            if("no-players".equals(result.getString("status")))throw new Exception("no-players");
+            saveBuzzer(id,result.getJSONObject("state"));String status=result.getString("status");result.put("confirmed","accepted-in-memory".equals(status)||"duplicate".equals(status));db.setTransactionSuccessful();
+        }finally{db.endTransaction();}return result;
+    }
+    private void beginBuzzer(String id) throws Exception {dispatchBuzzer(new JSONObject().put("role","host").put("roomId",id),new JSONObject().put("type","buzzer-arm").put("round",0),true);}
+    private JSONObject create(String mode) throws Exception {
         // Maquette de laboratoire : conserver l'unicité même pour les anciennes salles.
         String code=null;
         for(int attempt=0;attempt<10000;attempt++){
@@ -90,12 +106,16 @@ final class QuizHost implements AutoCloseable {
         }
         if(code==null)throw new Exception("Laboratory room codes exhausted");
         String id=token(24),secret=token(24);
-        db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,questions.toString()});
+        db.beginTransaction();try{
+            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,questions.toString()});
+            if("buzzer".equals(mode))db.execSQL("INSERT INTO mock_buzzer VALUES (?,?,?)",new Object[]{id,engine.json("KuikuizBuzzer.create()").toString(),buzzerHash});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
         return new JSONObject().put("role","host").put("roomId",id).put("token",secret).put("code",code);
     }
     private JSONObject join(JSONObject message) throws Exception {
         JSONObject room=row("SELECT * FROM mock_rooms WHERE code=?",message.getString("code"));if(room==null)throw new Exception("unknown-room");
-        String roomId=room.getString("id");JSONObject admission=engine.json("kuikuizAdmission("+(state(roomId)!=null)+")");if(admission.has("error"))throw new Exception(admission.getString("error"));
+        String roomId=room.getString("id");JSONObject admission=engine.json("kuikuizAdmission("+(state(roomId)!=null||buzzerState(roomId)!=null&&buzzerState(roomId).getInt("round")>0)+")");if(admission.has("error"))throw new Exception(admission.getString("error"));
         String id=token(24),secret=token(24);db.execSQL("INSERT INTO mock_players VALUES (?,?,?,?)",new Object[]{id,roomId,message.getString("name"),hash(secret)});
         return new JSONObject().put("v",1).put("type","credentials").put("role","player").put("roomId",roomId).put("playerId",id).put("token",secret).put("code",room.getString("code"));
     }
@@ -152,7 +172,7 @@ final class QuizHost implements AutoCloseable {
             JSONObject outcome=engine.json("(function(){try{var lab="+lab+";var reply=KuikuizLogs.command(lab,"+identity+","+message+","+players(id)+","+onlinePlayers(id)+","+JSONObject.quote(snapshot(identity,socket).getString("phase"))+","+JSONObject.quote(token(12))+");return {state:lab,reply:reply};}catch(e){return {error:e.message};}})()");
             if(outcome.has("error"))throw new Exception(outcome.getString("error"));
             JSONObject updated=outcome.getJSONObject("state");if(updated.getBoolean("enabled")){
-                JSONObject metadata=new JSONObject().put("version","0.27-experiment").put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
+                JSONObject metadata=new JSONObject().put("version","0.28-experiment").put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
                 updated=engine.json("(function(){var lab="+updated+";KuikuizLogs.configure(lab,"+metadata+");return lab;})()");labRooms.put(id,updated);
                 if("lab-mode".equals(type))record(identity,"laboratory.enabled",new JSONObject());
             }else labRooms.remove(id);
@@ -167,6 +187,13 @@ final class QuizHost implements AutoCloseable {
         for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet()){
             JSONObject peer=entry.getValue();
             if(entry.getKey().isOpen()&&"player".equals(peer.optString("role"))&&id.equals(peer.optString("roomId")))presence.put(peer.getString("playerId"),"connected");
+        }
+        JSONObject buzzer=buzzerState(id);
+        if(buzzer!=null){
+            JSONObject next=engine.json("KuikuizBuzzer.apply("+buzzer+",{type:'buzzer-tick',round:"+buzzer.getInt("round")+"},[],"+now()+").state");
+            if(!next.getString("phase").equals(buzzer.getString("phase"))){db.beginTransaction();try{saveBuzzer(id,next);db.setTransactionSuccessful();}finally{db.endTransaction();}}
+            JSONObject result=engine.json("kuikuizBuzzerSnapshot("+next+","+view+","+players(id)+","+identity+","+presence+")");
+            result.put("preparation",preparation(identity,requester));result.put("lab",labView(identity,requester));return result;
         }
         Double revealedAt=quiz==null?null:reveals.get(id+":"+quiz.getJSONObject("current").getJSONObject("question").getString("id"));
         JSONObject result=engine.json("kuikuizSnapshot("+(quiz==null?"null":EngineBridge.value(quiz))+","+EngineBridge.value(view)+","+players(id).toString()+","+EngineBridge.value(identity)+","+now()+","+presence+","+(revealedAt==null?"null":revealedAt)+","+podiumShown(id)+")");
@@ -208,8 +235,12 @@ final class QuizHost implements AutoCloseable {
             db.execSQL("INSERT INTO quiz_sessions VALUES (?,?)",new Object[]{id,initial.toString()});
     }
     private JSONObject command(JSONObject identity,JSONObject message,WebSocket socket) throws Exception {
-        String id=identity.getString("roomId");
-        JSONObject command=engine.json("kuikuizCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(state(id)!=null)+")");
+        String id=identity.getString("roomId");JSONObject buzzer=buzzerState(id);
+        String incoming=message.getString("type");
+        if(buzzer!=null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))return dispatchBuzzer(identity,message,false);
+        if(buzzer==null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))throw new Exception("forbidden");
+        if(buzzer!=null&&!java.util.Arrays.asList("prepared","start","sync").contains(incoming))throw new Exception("forbidden");
+        JSONObject command=engine.json("kuikuizCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(state(id)!=null||buzzer!=null&&buzzer.getInt("round")>0)+")");
         if(command.has("error"))throw new Exception(command.getString("error"));
         String type=command.getString("type");
         if("sync".equals(type))return null;
@@ -220,7 +251,7 @@ final class QuizHost implements AutoCloseable {
             WebSocket host=pendingStarts.get(id);
             if(host!=null&&host.isOpen()){
                 JSONObject ready=preparation(identities.get(host),host);
-                if(ready.getBoolean("allReady")&&ready.getBoolean("ready")){pendingStarts.remove(id);try{beginQuiz(id);record(identities.get(host),"command.completed",new JSONObject().put("type","start"));}catch(Exception e){error(host,e);}}
+                if(ready.getBoolean("allReady")&&ready.getBoolean("ready")){pendingStarts.remove(id);try{if(buzzerState(id)!=null)beginBuzzer(id);else beginQuiz(id);record(identities.get(host),"command.completed",new JSONObject().put("type","start"));}catch(Exception e){error(host,e);}}
             }
             return null;
         }
@@ -265,6 +296,7 @@ final class QuizHost implements AutoCloseable {
             if(!"sync".equals(type))record(identity,"command.received",parsed);
             JSONObject result=command(identity,parsed,socket);
             if(!"sync".equals(type)){JSONObject detail=new JSONObject(parsed.toString());if(result!=null&&result.has("confirmed")){detail.put("confirmed",result.getBoolean("confirmed")).put("status",result.optString("status",""));}record(identity,"command.completed",detail);}
+            if("buzz".equals(type))send(socket,new JSONObject().put("v",1).put("type","buzz-result").put("round",parsed.getInt("round")).put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
             if("answer".equals(type))send(socket,new JSONObject().put("v",1).put("type","answer-result").put("questionId",parsed.getString("questionId"))
                 .put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
             if("answer".equals(type))record(identity,"answer.confirmation-sent",new JSONObject().put("questionId",parsed.getString("questionId")).put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
@@ -276,12 +308,16 @@ final class QuizHost implements AutoCloseable {
         final javax.net.ssl.SSLContext tls=material==null?null:material.context;
         // Toutes les utilisations du pont et de SQLite se font sur ce même worker.
         worker.submit(()->{try{
-            engine=new EngineBridge(context);engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=new JSONArray(textAsset("mock-quiz.json"));resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
+            engine=new EngineBridge(context);
+            String buzzerCode=textAsset("buzzer.js");StringBuilder buzzerDigest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(buzzerCode.getBytes(StandardCharsets.UTF_8)))buzzerDigest.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+            buzzerHash=object(textAsset("buzzer-manifest.json")).getString("sha256");if(!buzzerHash.equals(buzzerDigest.toString()))throw new Exception("Invalid buzzer hash");engine.evaluate(buzzerCode);
+            engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=new JSONArray(textAsset("mock-quiz.json"));resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
             // Nouveau comportement métier : conserver les bases précédentes sans les réinterpréter.
             db=context.openOrCreateDatabase("kuikuiz-playable-v4.db",Context.MODE_PRIVATE,null);db.disableWriteAheadLogging();db.setForeignKeyConstraintsEnabled(true);
             try(Cursor journal=db.rawQuery("PRAGMA journal_mode=DELETE",null)){if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))throw new Exception("Mode de journal SQLite indisponible");}
             if(android.os.Build.VERSION.SDK_INT>=30)db.execPerConnectionSQL("PRAGMA synchronous=EXTRA",null);else db.execSQL("PRAGMA synchronous=EXTRA");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_rooms(id TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL,host_hash TEXT NOT NULL,engine_hash TEXT NOT NULL,question_json TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS mock_buzzer(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id),state_json TEXT NOT NULL,engine_hash TEXT NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_podium(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id))");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_players(id TEXT PRIMARY KEY,room_id TEXT NOT NULL REFERENCES mock_rooms(id),name TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS quiz_sessions(id TEXT PRIMARY KEY,state_json TEXT NOT NULL)");
@@ -289,6 +325,8 @@ final class QuizHost implements AutoCloseable {
             db.beginTransaction();try(Cursor c=db.rawQuery("SELECT id,engine_hash FROM mock_rooms",null)){
                 while(c.moveToNext()){
                     if(!engine.sha256.equals(c.getString(1)))throw new Exception("Base liée à un autre moteur : migration requise");
+                    JSONObject buzzerRow=row("SELECT * FROM mock_buzzer WHERE room_id=?",c.getString(0));
+                    if(buzzerRow!=null){if(!buzzerHash.equals(buzzerRow.getString("engine_hash")))throw new Exception("Buzzer migration required");saveBuzzer(c.getString(0),engine.json("KuikuizBuzzer.recover("+buzzerRow.getString("state_json")+")"));}
                     JSONObject previous=state(c.getString(0));if(previous!=null)save(c.getString(0),engine.json("KuikuizEngine.recoverQuiz("+EngineBridge.value(previous)+","+now()+")"));
                 }db.setTransactionSuccessful();
             }finally{db.endTransaction();}
@@ -321,10 +359,12 @@ final class QuizHost implements AutoCloseable {
                         response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").toString());
                     }else if("/api/rooms".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
-                        JSONObject created=worker.submit(()->create()).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
+                        String mode=request.getParms().get("mode");final String selectedMode=mode==null?"quiz":mode;
+                        if(!"quiz".equals(selectedMode)&&!"buzzer".equals(selectedMode))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Mode inconnu");
+                        JSONObject created=worker.submit(()->create(selectedMode)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/buzzer-ui.js","/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }

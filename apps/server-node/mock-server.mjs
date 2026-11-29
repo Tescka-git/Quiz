@@ -20,7 +20,10 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
   if(createHash('sha256').update(bytes).digest('hex')!==manifest.sha256)throw new Error('Invalid engine hash');
-  const context=createContext(Object.create(null));runInContext(bytes.toString(),context);
+  const buzzerBytes=await readFile(new URL('../../artifacts/buzzer/buzzer.js',import.meta.url));
+  const buzzerHash=JSON.parse(await readFile(new URL('../../artifacts/buzzer/manifest.json',import.meta.url),'utf8')).sha256;
+  if(createHash('sha256').update(buzzerBytes).digest('hex')!==buzzerHash)throw Error('Invalid buzzer hash');
+  const context=createContext(Object.create(null));runInContext(bytes.toString(),context);runInContext(buzzerBytes.toString(),context);
   runInContext(await readFile(new URL('../../packages/protocol/mock-presentation.js',import.meta.url),'utf8'),context);
   runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
   // Le protocole de collecte est servi depuis sa source canonique, pas depuis une copie divergente.
@@ -40,10 +43,10 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const store=new SqliteQuizStore(filename,context.KuikuizEngine);
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
-    {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission});}catch(error){store.close();throw error;}
+    {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
   const routes=new Map([['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/app.js','app.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
-    ['/collection.js','collection.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
+    ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
   const trustedOrigin=request=>request.headers.origin===`${tls?'https':'http'}://${request.headers.host}`;
   const handler=async(request,response)=>{
     try {
@@ -53,7 +56,8 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
       }
       if(path==='/api/rooms'&&request.method==='POST') {
         if(!trustedOrigin(request)){response.writeHead(403).end();return;}
-        const created=rooms.create();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
+        const mode=new URL(request.url,'http://localhost').searchParams.get('mode')||'quiz';if(!['quiz','buzzer'].includes(mode)){response.writeHead(400).end();return;}
+        const created=rooms.create(mode);response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
       const name=routes.get(path);const body=await assetReader(assetPath('/'+name));
@@ -133,14 +137,14 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
             if(['logs-begin','logs-item','logs-end'].includes(message.type)&&peers.find(peer=>peer.identity.playerId===socket.identity.playerId)!==socket)throw Error('logs-forbidden');
             const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,message.type==='logs-request'?randomBytes(12).toString('hex'):'');
             if(lab.enabled)labRooms.set(id,lab);else labRooms.delete(id);
-            context.KuikuizLogs.configure(lab,{version:'0.27-experiment',clientId:diagnosticId,platform:'Node.js '+process.version});
+            context.KuikuizLogs.configure(lab,{version:'0.28-experiment',clientId:diagnosticId,platform:'Node.js '+process.version});
             if(message.type==='lab-mode')record(socket.identity,'laboratory.enabled');
             if(reply)send(socket,{v:1,...reply});
             if(!['logs-item','logs-read','logs-summary','logs-server-read'].includes(message.type))publish();
           }catch(error){send(socket,{v:1,type:'logs-error',collectionId:message.collectionId||null,code:/^logs-/.test(error.message)?error.message:'logs-invalid'});}
           return;
         }
-        if(message.type!=='sync')record(socket.identity,'command.received',{type:message.type,questionId:message.questionId,submissionId:message.submissionId});
+        if(message.type!=='sync')record(socket.identity,'command.received',{type:message.type,round:message.round,questionId:message.questionId,submissionId:message.submissionId});
         if(message.type==='prepared'){
           socket.prepared=null;
           if(message.roomId!==socket.identity.roomId||message.revision!==preparationManifest.version||message.check!==(checks.get(socket.identity.roomId)||0))throw Error('preparation-incomplete');
@@ -162,7 +166,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
           if(readiness.allReady&&readiness.ready){
             const id=socket.identity.roomId;
             if(socket.identity.role!=='host')throw Error('forbidden');
-            if(rooms.state(id))throw Error('already-started');
+            if(rooms.state(id)||rooms.buzzerState(id)?.round)throw Error('already-started');
             // Invalider les prêts puis demander une relecture : un ancien accusé ne lance pas la partie.
             const check=(checks.get(id)||0)+1;checks.set(id,check);
             for(const peer of wss.clients)if(peer.identity?.roomId===id)peer.prepared=null;
@@ -172,10 +176,11 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
           }
         }
         const result=rooms.command(socket.identity,message,view(socket).preparation);
-        if(message.type!=='sync')record(socket.identity,'command.completed',{type:message.type,questionId:message.questionId,submissionId:message.submissionId,confirmed:result?.confirmed,status:result?.status});
-        if(message.type==='answer')send(socket,{v:1,type:'answer-result',questionId:message.questionId,submissionId:message.submissionId,
+        if(message.type!=='sync')record(socket.identity,'command.completed',{type:message.type,round:message.round,questionId:message.questionId,submissionId:message.submissionId,confirmed:result?.confirmed,status:result?.status});
+        if(message.type==='buzz')send(socket,{v:1,type:'buzz-result',round:message.round,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
+        if(message.type==='answer')send(socket,{v:1,type:'answer-result',round:message.round,questionId:message.questionId,submissionId:message.submissionId,
           confirmed:result.confirmed,status:result.status});
-        if(message.type==='answer')record(socket.identity,'answer.confirmation-sent',{questionId:message.questionId,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
+        if(message.type==='answer')record(socket.identity,'answer.confirmation-sent',{round:message.round,questionId:message.questionId,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
         publish();
       }catch(error){const code=knownErrors.has(error.message)?error.message:'storage-failed';record(socket.identity,'command.failed',{code,type:diagnosticMessage?.type,questionId:diagnosticMessage?.questionId,submissionId:diagnosticMessage?.submissionId});send(socket,{v:1,type:'error',code});}
     }).catch(()=>send(socket,{v:1,type:'error',code:'storage-failed'}));});

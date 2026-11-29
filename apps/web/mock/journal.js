@@ -10,7 +10,7 @@ export function journalFilename(role,name='',date=new Date()){
   const safe=role==='player'?String(name).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40):'';
   return `kuikuiz-journal-${label}${safe?'-'+safe:''}-${date.toISOString().replace(/[:.]/g,'-')}.json`;
 }
-const fields=['roomId','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
+const fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
 const clean=value=>Object.fromEntries(fields.filter(key=>['string','number','boolean'].includes(typeof value?.[key])).map(key=>[key,typeof value[key]==='string'?value[key].slice(0,128):value[key]]));
 export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed=()=>performance.now()}={}){
   const started=elapsed(),events=[];let sequence=0,dropped=0,persistent=true,timer;

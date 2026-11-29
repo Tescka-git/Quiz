@@ -36,11 +36,11 @@ Le suivi détaillé des navigateurs reste dans [la checklist](experiments/CHECKL
 - Trente clients simulés ne prouvent pas trente téléphones. Progresser vers quelques appareils, environ dix accessibles, puis trente physiques lorsque le prototype et la disponibilité le permettent. Mesurer notamment la limite réelle du point d'accès Android.
 - Conventions de score à finaliser pour les futurs types : arrondi et frontière d'expiration (prototype : t >= T refusé), crédit partiel QCM et cas sans mauvaise option.
 
-## Buzzer — règles décidées, conception à préparer
+## Buzzer — premier lot intégré, suites à concevoir
 
-Le mode est validé dans [les spécifications](SPECIFICATIONS.md#mode-buzzer--règles-validées-le-25-novembre-2026), mais non implémenté. Le réarmement ne comporte aucun délai automatique ; ce choix n'est plus ouvert.
+Les règles sont validées dans [les spécifications](SPECIFICATIONS.md#mode-buzzer--règles-validées-le-25-novembre-2026). Le mode Buzzer des mêmes salles est intégré en préparation 0.28 ([P32](experiments/P32_BUZZER_INTEGRE.md)), avec réarmement exclusivement manuel. Recette physique et mesure à plusieurs téléphones restent à faire.
 
-Restent à concevoir : commandes et états, collecte des buzz suivants en mode autonome, signal explicite de proposition orale, conservation des exclusions après reconnexion, points des quiz buzzer, pause/reprise des médias et signal sonore configurable. Commencer par une expérience autonome, puis relier le mécanisme au quiz. L'ordre retenu est la réception serveur, sans promesse d'égalité parfaite de latence.
+À éprouver : collecte des suivants réglée à 1,5 seconde, ergonomie, reprise native et coût sur plusieurs téléphones. À développer pour le quiz : commandes de jugement/proposition orale, exclusions après erreur et leur conservation, points, pause/reprise des médias et signal sonore. Le mode intégré aux questions reste distinct du premier mode Buzzer sans quiz. L’ordre est celui de l’hôte, sans promesse d’égalité parfaite de latence.
 
 ## Relais de projection et hébergement distant — différés
 

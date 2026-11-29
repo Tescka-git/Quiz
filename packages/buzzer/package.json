@@ -1,0 +1,6 @@
+{
+  "name": "@kuikuiz/buzzer",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Règles pures du buzzer, sans dépendance d'exécution"
+}

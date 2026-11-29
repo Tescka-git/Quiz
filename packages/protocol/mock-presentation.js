@@ -54,3 +54,12 @@ function kuikuizPreparation(manifest,hostFilesReady,players,readyPlayers,hostPre
   return {manifest,revision:manifest.version,ready:selfReady,hostReady,players:states,
     allReady:hostReady&&states.length>0&&states.every(player=>player.ready)};
 }
+
+/** Projection buzzer : même salle, mêmes identités, aucun score ou règle de quiz simulé. */
+function kuikuizBuzzerSnapshot(buzzer,room,players,identity,presence={}){
+  const view=KuikuizBuzzer.view(buzzer,players,identity);
+  return {v:1,type:'state',mode:'buzzer',role:identity.role,roomId:room.id,code:room.code,
+    phase:buzzer.phase,players:players.map(p=>identity.role==='host'?{...p,connection:presence[p.id]||'disconnected'}:{...p}),
+    total:players.length,answered:buzzer.entries.length,questionId:null,remainingMs:0,final:false,ownAnswer:null,
+    playerName:identity.role==='player'?players.find(p=>p.id===identity.playerId)?.name||'':'',buzzer:view};
+}

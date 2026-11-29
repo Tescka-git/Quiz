@@ -14,7 +14,7 @@ let app,context,port=0,version='v1';
 async function start(){
   app=await createMockServer({filename:join(directory,'game.sqlite'),assetReader:async url=>{
     let body=(await readFile(url)).toString();
-    if(version==='v2')body=body.replaceAll('kuikuiz-mock-shell-v18','kuikuiz-mock-shell-v19');
+    if(version==='v2')body=body.replaceAll('kuikuiz-mock-shell-v19','kuikuiz-mock-shell-v20');
     if(url.pathname.endsWith('/index.html'))body=body.replace('<body>',`<body data-shell-version="${version}">`);
     return Buffer.from(body);
   }});
@@ -51,7 +51,7 @@ try{
   assert.equal(await page.locator('body').getAttribute('data-shell-version'),'v1');
   await page.reload();await ready(page);
   assert.equal(await page.locator('body').getAttribute('data-shell-version'),'v1');
-  assert.ok(await page.evaluate(async()=>Boolean(await caches.has('kuikuiz-mock-shell-v18'))));
+  assert.ok(await page.evaluate(async()=>Boolean(await caches.has('kuikuiz-mock-shell-v19'))));
   checks.push('Mise à jour complète en attente : onglet existant et rechargement restent sur v1');
 
   // Tous les clients contrôlés sont fermés, sans commande skipWaiting.
@@ -59,7 +59,7 @@ try{
   let activated=false;const deadline=Date.now()+15000;
   while(Date.now()<deadline&&!activated){
     for(const worker of context.serviceWorkers())try{
-      activated=await worker.evaluate(async()=>CACHE==='kuikuiz-mock-shell-v19'&&!(await caches.has('kuikuiz-mock-shell-v18'))&&await caches.has('kuikuiz-mock-shell-v19'));
+      activated=await worker.evaluate(async()=>CACHE==='kuikuiz-mock-shell-v20'&&!(await caches.has('kuikuiz-mock-shell-v19'))&&await caches.has('kuikuiz-mock-shell-v20'));
       if(activated)break;
     }catch{}
     if(!activated)await new Promise(resolve=>setTimeout(resolve,100));
@@ -70,7 +70,7 @@ try{
   assert.equal(await page.locator('body').getAttribute('data-shell-version'),'v2');
   assert.equal(await page.locator('#code').inputValue(),'ABCDEF12');
   const cacheNames=await page.evaluate(async()=>(await caches.keys()).sort());
-  assert.deepEqual(cacheNames.filter(name=>!name.startsWith('kuikuiz-session-resources-')),['kuikuiz-diagnostic-keep','kuikuiz-mock-shell-v19']);
+  assert.deepEqual(cacheNames.filter(name=>!name.startsWith('kuikuiz-session-resources-')),['kuikuiz-diagnostic-keep','kuikuiz-mock-shell-v20']);
   assert.ok(cacheNames.some(name=>name.startsWith('kuikuiz-session-resources-')));
   assert.equal(await page.evaluate(async()=>await (await (await caches.open('kuikuiz-diagnostic-keep')).match('/keep')).text()),'conserver');
   checks.push('Après fermeture des onglets : v2 activée, v1 supprimée, cache étranger conservé ; nouvelle page v2 disponible serveur arrêté');

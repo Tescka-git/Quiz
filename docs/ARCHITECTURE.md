@@ -1,6 +1,6 @@
 # Kuikuiz — Architecture technique
 
-État de référence : 28 novembre 2026. Ce document décrit les orientations et contraintes actuelles, pas le journal des essais.
+État de référence : 29 novembre 2026. Ce document décrit les orientations et contraintes actuelles, pas le journal des essais.
 
 - [État des lieux et reste à faire](ETAT_DES_LIEUX.md)
 - [Cahier des charges](SPECIFICATIONS.md) : règles fonctionnelles validées, dont le buzzer à développer.
@@ -42,7 +42,7 @@ Les adaptateurs contrôlent les sockets silencieuses (intervalle serveur 5 s) et
 
 Le prototype joue trois questions à choix unique. SQLite conserve les scores et réponses ; les confirmations suivent le commit. La reprise se fait au dernier checkpoint durable, en pause. Le cache PWA ne remplace pas le serveur et ne confirme aucune réponse.
 
-La présence provient des connexions authentifiées, avec un retard possible de détection. Le podium partagé est un état de présentation durable dans une table additive, sans changement des règles de score. HTTPS/WSS et certificats restent une solution de laboratoire. Aucun relais distant ni buzzer n'est encore implémenté.
+La présence provient des connexions authentifiées, avec un retard possible de détection. Le podium partagé est un état de présentation durable dans une table additive, sans changement des règles de score. HTTPS/WSS et certificats restent une solution de laboratoire. Le premier mode Buzzer est intégré aux salles en 0.28 ; l’intégration aux questions et le relais distant restent à développer.
 
 Les numéros de sections ci-dessous sont conservés pour faciliter la continuité avec les références existantes.
 
@@ -148,3 +148,7 @@ Ce jalon démontre l'exécution des règles testées, leur déterminisme et le p
 ### Risques de portabilité encore ouverts
 
 Les essais sur Pixel valident le runtime et le pont retenus pour les scénarios exécutés. Le support sur d'autres appareils et les dépendances implicitement ajoutées lors de futures évolutions restent à vérifier. Transformer la syntaxe ne fournit pas les API standard manquantes. Deux compilations différentes ne prouvent pas l'exécution du même artefact. Une réussite dans une WebView au premier plan ne prouve pas la continuité en arrière-plan. Tout futur ajout de dépendance d'exécution impose une révision explicite de cette contrainte et une nouvelle vérification.
+
+## Mode Buzzer intégré — préparation 0.28
+
+Le choix Quiz/Buzzer réutilise salles, accès, préparation et interfaces web. Un moteur TypeScript pur distinct, packages/buzzer, conserve le moteur quiz et son empreinte. L’artefact buzzer est vérifié et chargé à l’identique sur Node/Android ; ses API d’environnement et dépendances externes sont refusées au build. Table additive mock_buzzer avec état et empreinte ; les anciennes salles sans ligne restent des quiz. Les buzz sont confirmés après commit, un par joueur et séquence, avec retransmission idempotente ; une reprise ferme la séquence active sans perdre l’ordre enregistré et attend le réarmement manuel. Projection partagée et ordre hôte, sans horloge client. [P32](experiments/P32_BUZZER_INTEGRE.md) décrit le réglage expérimental de collecte et les recettes restantes.

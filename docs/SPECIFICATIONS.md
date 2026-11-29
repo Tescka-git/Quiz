@@ -1,6 +1,6 @@
 # Kuikuiz — Cahier des charges et décisions de conception (v0.3)
 
-**Dernière mise à jour : 28 novembre 2026**
+**Dernière mise à jour : 29 novembre 2026**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.
 
@@ -141,7 +141,7 @@ Premier lot : fiche de session d’essai (nom, scénario, réseau déclaré, ide
 
 ## Mode buzzer — règles validées le 25 novembre 2026
 
-Statut : exigences validées, non implémentées dans le prototype actuel.
+Statut : premier mode Buzzer intégré aux salles en préparation 0.28 ; recette physique restante. Buzzer dans les questions, correction orale, points et médias encore à développer.
 
 ### Buzzer intégré au quiz
 
@@ -158,10 +158,10 @@ Statut : exigences validées, non implémentées dans le prototype actuel.
 
 ### Buzzer autonome hors quiz
 
-- Une salle avec animateur et joueurs, sans questions ni scores obligatoires.
+- Une salle avec animateur et joueurs, sans questions ni scores obligatoires. Choix « Quiz » ou « Buzzer » à la création ; mêmes accueil, code, préparation et parcours pour rejoindre. Dans l’interface, le libellé est simplement « Buzzer » ; panneau Buzzer à la place de Question et pas de classement de scores.
 - Affichage côté animateur du premier buzz et de l'ordre des buzz arrivés dans la foulée, pendant une courte séquence de collecte.
 - Réarmement par l'animateur pour la séquence suivante. La collecte des buzz suivants n'accorde pas plusieurs prises de parole simultanées dans le mode quiz.
 
 ### Développement progressif et points techniques ouverts
 
-Commencer par le buzzer autonome pour éprouver l'ordre des réceptions, les buzz rapprochés, le réarmement et les reconnexions ; intégrer ensuite questions, scores et médias. Le format des commandes, la durée de collecte des buzz suivants, le signal explicite de proposition orale, les règles de points propres aux quiz buzzer et les mécanismes de synchronisation des médias restent à concevoir. Aucune nouvelle technologie n'est sélectionnée par ces exigences.
+Le premier lot partage un moteur TypeScript de buzzer entre Node et Android, avec stockage dans les salles existantes. La collecte des suivants dure expérimentalement 1,5 seconde après le premier buzz ; ce réglage n’est pas un délai de réarmement et sera confronté aux essais. Le réarmement reste manuel. Voir [P32](experiments/P32_BUZZER_INTEGRE.md). Restent à concevoir : intégration aux questions, signal explicite de proposition orale, points propres aux quiz buzzer, exclusions après mauvaise réponse, signal sonore et synchronisation des médias. Aucune nouvelle infrastructure n’est choisie.

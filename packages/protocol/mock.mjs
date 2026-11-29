@@ -13,6 +13,10 @@ export function parseClientMessage(raw) {
     return {v:1,type,code:message.code.toUpperCase(),name:message.name.trim()};
   if ((type === 'host' || type === 'player') && text(message.roomId) && text(message.token))
     return {v:1,type,roomId:message.roomId,token:message.token};
+  if(['buzz','buzzer-arm','buzzer-close'].includes(type)&&Number.isSafeInteger(message.round)&&message.round>=0){
+    if(type!=='buzz')return {v:1,type,round:message.round};
+    if(text(message.submissionId,64))return {v:1,type,round:message.round,submissionId:message.submissionId};
+  }
   if(type==='lab-mode'&&typeof message.enabled==='boolean')return {v:1,type,enabled:message.enabled};
   if(type==='logs-request')return {v:1,type};
   if(type==='logs-session'&&message.session&&typeof message.session==='object'&&!Array.isArray(message.session))return {v:1,type,session:message.session};

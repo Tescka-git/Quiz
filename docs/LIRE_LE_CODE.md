@@ -52,3 +52,9 @@ Modifier les sources canoniques, pas les copies de compilation. `npm.cmd run pre
 ## Vérifications usuelles
 
 `npm.cmd test` couvre moteur, protocole, stockage et intégration Node. Les scripts `test:mock:browser`, `test:mock:offline` et `test:mock:offline-lifecycle` vérifient le parcours et le cache sur PC. Le build Gradle vérifie la compilation Android. Aucun de ces contrôles ne remplace la recette tactile Safari/iPhone, le point d’accès sans Internet ou les essais de charge sur téléphones physiques.
+
+## Mode Buzzer
+
+Le module packages/buzzer/src/buzzer.ts porte les règles pures compilées par tooling/buzzer-build.mjs. Les adaptateurs enregistrent son état dans mock_buzzer et utilisent kuikuizBuzzerSnapshot pour la projection. apps/web/mock/buzzer-ui.js présente le panneau Buzzer, dans les mêmes salles et le même accueil que le quiz. Le moteur quiz garde son artefact et son empreinte ; le buzzer dans les questions reste à développer. Voir [P32](experiments/P32_BUZZER_INTEGRE.md).
+
+La sonde reproductible `npm.cmd run test:buzzer:live` vise un hôte déjà démarré (par défaut le Pixel HTTPS). Elle crée sa propre salle avec deux joueurs simulés, contrôle les droits et la reprise, puis ferme sa séquence. Elle ne remplace pas la recette au toucher.

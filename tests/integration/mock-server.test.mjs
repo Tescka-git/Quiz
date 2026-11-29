@@ -141,8 +141,8 @@ test('préparation : ressource hôte absente bloque la commande start jusqu’à
   assert.equal(app.rooms.state(credentials.roomId),null);
   missing=false;host.send({type:'start'});await host.next(state('open'));
 });
-async function room(t,app){
-  const response=await fetch(app.origin+'/api/rooms',{method:'POST',headers:{Origin:app.origin}});assert.equal(response.status,201);
+async function room(t,app,mode='quiz'){
+  const response=await fetch(app.origin+'/api/rooms?mode='+mode,{method:'POST',headers:{Origin:app.origin}});assert.equal(response.status,201);
   const credentials=await response.json();const host=await client(t,app,{type:'host',...credentials});
   await host.next(state('lobby'));return{credentials,host};
 }
@@ -151,6 +151,39 @@ async function joinPlayer(t,app,code,name='Camille'){
   const credentials=await connection.next(m=>m.type==='credentials');await connection.next(state('lobby'));
   return{connection,credentials};
 }
+
+test('buzzer réseau : même salle, préparation, droits, ordre, doublon et réarmement manuel',async t=>{
+  const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app,'buzzer');
+  const {connection:a}=await joinPlayer(t,app,credentials.code,'Camille'),{connection:b,credentials:access}=await joinPlayer(t,app,credentials.code,'Alex');
+  host.send({type:'buzzer-arm',round:0});assert.equal((await host.next(m=>m.type==='error')).code,'preparation-incomplete');
+  a.send({type:'buzzer-arm',round:0});assert.equal((await a.next(m=>m.type==='error')).code,'forbidden');
+  host.send({type:'start'});const armed=await a.next(state('armed'));assert.equal(armed.mode,'buzzer');
+  b.send({type:'buzz',round:1,submissionId:'alex'});assert.equal((await b.next(m=>m.type==='buzz-result')).confirmed,true);
+  env.setNow(1050);a.send({type:'buzz',round:1,submissionId:'camille'});assert.equal((await a.next(m=>m.type==='buzz-result')).confirmed,true);
+  const order=await host.next(m=>m.type==='state'&&m.buzzer?.entries.length===2);assert.deepEqual(order.buzzer.entries.map(e=>e.name),['Alex','Camille']);assert.equal(order.buzzer.entries[1].offsetMs,50);
+  b.send({type:'buzz',round:1,submissionId:'alex'});assert.equal((await b.next(m=>m.type==='buzz-result')).status,'duplicate');
+  const late=await client(t,app,{type:'join',code:credentials.code,name:'Tardif'});assert.equal((await late.next(m=>m.type==='error')).code,'already-started');
+  b.ws.terminate();const returning=await client(t,app,{type:'player',roomId:access.roomId,token:access.token});const restored=await returning.next(m=>m.type==='state'&&m.buzzer?.ownBuzz);assert.equal(restored.buzzer.ownBuzz.position,1);assert.equal(restored.buzzer.entries.length,0);
+  env.setNow(2500);a.send({type:'sync'});await host.next(state('closed'));
+  host.send({type:'buzzer-arm',round:1});await a.next(m=>m.type==='state'&&m.buzzer?.round===2);
+  a.send({type:'buzz',round:1,submissionId:'old'});assert.equal((await a.next(m=>m.type==='buzz-result')).status,'stale-round');
+  host.send({type:'buzzer-close',round:2});await a.next(state('closed'));
+});
+
+test('buzzer durable : rollback sans accusé puis reprise fermée sans perdre les buzz',async t=>{
+  const env=await environment(t);let app=await env.start();const {host,credentials}=await room(t,app,'buzzer'),{connection:player,credentials:access}=await joinPlayer(t,app,credentials.code);
+  host.send({type:'start'});await player.next(state('armed'));
+  const db=new DatabaseSync(env.filename);try{
+    db.exec("CREATE TRIGGER fail_buzz BEFORE UPDATE ON mock_buzzer BEGIN SELECT RAISE(ABORT,'injected'); END");
+    player.send({type:'buzz',round:1,submissionId:'stable'});assert.equal((await player.next(m=>m.type==='error')).code,'storage-failed');
+    assert.equal(JSON.parse(db.prepare('SELECT state_json FROM mock_buzzer').get().state_json).entries.length,0);
+    db.exec('DROP TRIGGER fail_buzz');player.send({type:'buzz',round:1,submissionId:'stable'});assert.equal((await player.next(m=>m.type==='buzz-result')).confirmed,true);
+  }finally{db.close();}
+  await app.stop();env.setNow(0);app=await env.start();
+  const returning=await client(t,app,{type:'player',roomId:access.roomId,token:access.token});const restored=await returning.next(state('closed'));assert.equal(restored.buzzer.ownBuzz.position,1);
+  returning.send({type:'buzz',round:1,submissionId:'stable'});assert.equal((await returning.next(m=>m.type==='buzz-result')).status,'duplicate');
+  assert.equal(restored.ranking,undefined);
+});
 
 test('codes laboratoire : 1234 puis 1235, accès distincts et anciennes salles conservées',async t=>{
   const env=await environment(t);let app=await env.start();

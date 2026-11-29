@@ -5,7 +5,7 @@
  */
 /* Protocole de diagnostic pur partagé : aucune API Node, DOM ou Android. */
 (function(root){
-  var fields=['roomId','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
+  var fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
   function size(value){var text=JSON.stringify(value),bytes=0;for(var i=0;i<text.length;i++){var n=text.charCodeAt(i);if(n<128)bytes++;else if(n<2048)bytes+=2;else if(n>=55296&&n<=56319&&i+1<text.length&&text.charCodeAt(i+1)>=56320&&text.charCodeAt(i+1)<=57343){bytes+=4;i++;}else bytes+=3;}return bytes;}
   // Double filtrage : à l’export client et à réception serveur ; aucune confiance dans le JSON reçu.
   function event(value,roomId){
@@ -41,7 +41,7 @@
       if(identity.role!=='host')fail('logs-forbidden');state.session=session(message.session);return {type:'logs-session-saved',session:state.session};
     }
     if(message.type==='logs-request'){
-      if(identity.role!=='host')fail('logs-forbidden');if(phase==='open'||phase==='expired')fail('logs-busy');if(roster.length>30)fail('logs-limit');
+      if(identity.role!=='host')fail('logs-forbidden');if(['open','expired','armed','collecting'].includes(phase))fail('logs-busy');if(roster.length>30)fail('logs-limit');
       // Copier le journal serveur et la fiche : les lectures paginées doivent rester cohérentes.
       state.collection={id:id,session:Object.assign({id:id,roomId:identity.roomId,expectedPlayers:roster.length},state.session),server:JSON.parse(JSON.stringify(state.server)),players:roster.map(function(p){return {id:p.id,name:p.name,events:[],bytes:0,transferId:null,count:0,done:false,truncated:false,metadata:{}};})};return null;
     }
