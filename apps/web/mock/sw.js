@@ -5,7 +5,7 @@
  */
 // Changer cette version à chaque modification des ressources de l'interface.
 const CACHE='kuikuiz-mock-shell-v40';
-const FILES=['/','/app.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const FILES=['/','/app.js','/local-preparation.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 const PAGES=['/','/animateur','/joueur'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'})))));

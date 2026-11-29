@@ -94,6 +94,16 @@ Après démarrage de la partie, aucune nouvelle inscription n'est admise. Un jou
 
 **Lancement bloqué si la préparation est incomplète — validé le 28 novembre :** la session ne peut démarrer que lorsque les ressources nécessaires à son déroulement sont disponibles sur l'hôte et que chaque joueur inscrit est déclaré prêt après vérification effective de sa préparation. Cette règle vaut pour tous les modes. L'animateur voit les préparations incomplètes et peut attendre, faire reprendre la préparation ou exclure les joueurs non prêts avant lancement. Après exclusion, la préparation des joueurs restants doit être complète ; aucun forçage du lancement ne contourne ce contrôle. Un cache incomplet doit être complété avant le jeu, pas compensé par un téléchargement de secours pendant la partie. Le premier mécanisme de vérification et de réparation est intégré au prototype ; l’exclusion avant lancement et l’extension aux médias restent à réaliser. Voir [P27](experiments/P27_PREPARATION_RESSOURCES.md) pour les preuves et limites.
 
+### 4.3. Transport local — décision du 29 novembre 2026
+
+HTTPS/WSS reste la piste prioritaire pour le montage « Pixel seul », afin de conserver autant que possible les mêmes mécanismes de préparation et de communication que le mode Internet. Cette priorité n’est pas une exigence absolue de chiffrement pour le réseau local.
+
+Si l’investigation ne trouve pas de solution praticable avec une application Android ordinaire et les navigateurs joueurs, HTTP/ws est accepté comme repli explicite pour le mode local. Ce choix demande une validation de fonctionnement et l’adaptation de la préparation des ressources ; il ne doit pas désactiver silencieusement TLS sur une connexion qui échoue. Le mode Internet conserve HTTPS/WSS.
+
+Le montage Pixel seul ne doit nécessiter ni routeur/Raspberry supplémentaire, ni root, ni autorité de laboratoire installée chez les joueurs, ni réglage DNS manuel de chaque joueur. Une préparation de l’hôte avec Internet est permise ; le fonctionnement doit ensuite être éprouvé sans Internet, y compris après réouverture du navigateur. La capacité de premier chargement depuis l’hôte préparé reste une cible distincte à vérifier.
+
+Quel que soit le transport, garder le moteur, les règles, le protocole métier et les invariants de confirmation durable et de dédoublonnage partagés. Adapter réseau et préparation sans créer deux implémentations du jeu.
+
 ## 5. Robustesse et contrôle de session
 - Sur déconnexion : avertissement visible côté joueur, tentatives de reconnexion, chronomètre continuant sauf pause ; côté animateur : notification avec identité et durée, nombre de connectés et notification de retour.
 - Identifiant de session conservé localement, réponses acceptées et scores préservés.

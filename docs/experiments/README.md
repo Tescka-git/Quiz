@@ -66,3 +66,6 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P36 — Archivage privé des collectes sur Raspberry](P36_ARCHIVAGE_JOURNAUX_RASPBERRY.md) : sauvegarde directe par l’animateur, droits et quotas.
 - [P37 — Traces de connexion et de visibilité](P37_JOURNAL_CONNEXION_VISIBILITE.md) : horloges, réidentification et événements conservés dans la collecte.
 - [P38 — Redémarrage Raspberry en Ethernet](P38_REDEMARRAGE_RASPBERRY_ETHERNET.md) : démarrage automatique et comparaison des données/archives avant-après.
+- [P39 — Pixel local hors laboratoire](P39_PIXEL_LOCAL_HORS_LABORATOIRE.md) : audit des API hotspot/DNS, sondes et protocole de validation.
+- [P40 — Revue HTTPS Pixel seul](P40_REVUE_HTTPS_PIXEL_SEUL.md) : comparaison des pistes et expérience HTTP locale proposée en repli.
+- [P41 — Préparation HTTP locale](P41_PREPARATION_HTTP_LOCALE.md) : mémoire et intégrité compatibles HTTP, recette PC et variante Android.

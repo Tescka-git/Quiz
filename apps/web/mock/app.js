@@ -13,7 +13,7 @@ const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
 let credentials;try{credentials=key?JSON.parse(localStorage.getItem(key)):null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
-let archiveAvailable=false;
+let archiveAvailable=false,localHttpPreparation=false;
 const resumeOnLoad=Boolean(credentials);
 let identifiedOnce=false,disconnectSince=null;
 function connectionEvent(name,details={}){journal.record(name,{roomId:snapshot?.roomId||credentials?.roomId,phase:snapshot?.phase,visibility:document.visibilityState,online:navigator.onLine,...details});if(['connection.closed','connection.restored','connection.identified','network.offline','network.online','session.restored'].includes(name))journal.flush();}
@@ -61,7 +61,7 @@ async function connect(){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
     const response=await fetch('/connection.json',{signal:controller.signal});if(!response.ok)throw Error();
-    const config=await response.json();archiveAvailable=config.journalArchive===true;if(typeof config.socketPath!=='string')throw Error();
+    const config=await response.json();archiveAvailable=config.journalArchive===true;localHttpPreparation=location.protocol==='http:'&&config.preparationMode==='local-http';if(typeof config.socketPath!=='string')throw Error();
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
     if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
@@ -154,9 +154,10 @@ async function prepareSession(){
   send({type:'prepared',roomId,revision,check,ready:false});render();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   try{
-    if(!isSecureContext||!('caches' in globalThis)||!crypto.subtle)throw Error('secure-context-required');
-    const cache=await caches.open('kuikuiz-session-resources-'+revision);
-    await verifyResources(manifest,{cache,signal:controller.signal,fetcher:(path,options)=>fetch(path,{...options,headers:{'X-Kuikuiz-Preparation':'1'}})});
+    let cache,digest;
+    if(localHttpPreparation){const local=await import('/local-preparation.js');cache=local.localResources;digest=local.sha256;}
+    else{if(!isSecureContext||!('caches' in globalThis)||!crypto.subtle)throw Error('secure-context-required');cache=await caches.open('kuikuiz-session-resources-'+revision);}
+    await verifyResources(manifest,{cache,digest,signal:controller.signal,fetcher:(path,options)=>fetch(path,{...options,headers:{'X-Kuikuiz-Preparation':'1'}})});
     journal.record('preparation.verified',{roomId,revision,check,count:manifest.resources.length});
     if(attempt===generation&&snapshot?.roomId===roomId)send({type:'prepared',roomId,revision,check,ready:true});
   }catch(error){
