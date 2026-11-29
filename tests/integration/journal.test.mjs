@@ -15,6 +15,14 @@ test('journal : nom export animateur ou pseudo joueur nettoyé, sans chemin',()=
 });
 function storage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};}
 
+test('journal : heure civile, temps monotone et détails réseau filtrés',()=>{
+  let wall=10000,mono=100;const log=createJournal({id:'network',now:()=>wall,elapsed:()=>mono});
+  mono=160;log.record('connection.closed',{roomId:'room',closeCode:1006,clean:false,online:true,visibility:'hidden',cause:'transport',token:'SECRET'});
+  wall=9000;mono=260;log.record('connection.restored',{roomId:'room',durationMs:100});
+  const events=log.snapshot().events;assert.equal(events[0].at,10000);assert.equal(events[1].at,9000);
+  assert.ok(events[1].elapsedMs>events[0].elapsedMs);assert.equal(events[0].details.closeCode,1006);assert.equal(events[1].details.durationMs,100);assert.equal(events[0].details.token,undefined);
+});
+
 test('journal : contexte appareil borné conservé entre chargements, libellé modifiable',()=>{
   const store=storage(),first=createJournal({storage:store,id:'device',metadata:{platform:'Android',browser:'Chrome',language:'fr-FR',deviceLabel:'Ancien',token:'SECRET'}});
   first.setDeviceLabel('Redmi Note 11');first.record('page.loaded');first.flush();

@@ -1,5 +1,9 @@
 # État des lieux — 29 novembre 2026
 
+**Redémarrage propre en Ethernet vérifié — [P38](experiments/P38_REDEMARRAGE_RASPBERRY_ETHERNET.md).** Nouveau démarrage constaté, jeu et HTTPS/WSS publics revenus automatiquement à .33. Dix-neuf salles, quarante-trois réponses et cinq archives strictement conservées ; quinze sessions comparées hors repère monotone de démarrage. Confirmation visuelle animateur/joueur positive : reconnexion, question en pause et données conservées sans rechargement.
+
+**Passage de Quizcotte en Ethernet en cours :** eth0 à 192.168.1.33, trafic PC via Ethernet, Wi-Fi inactif au relevé. Les écoutes HTTPS/HTTP-01 ont été adaptées de .34 à .33 et HTTPS/WSS locaux sont positifs. Réservation DHCP Ethernet et destination des règles Livebox à confirmer avant reprise publique ; le changement d’interface correspond à une autre adresse MAC. Archives préservées. Le redémarrage contrôlé reste à terminer après stabilisation de ce montage.
+
 ## HTTPS public : premier jalon validé
 
 **Jeu public désormais déployé — P35.** https://jeu.ddns.net sert le quiz complet. Quiz automatisé public positif (3 000 points, confirmations, doublons, reconnexion), 79 tests réussis. Recette manuelle déclarée positive : Pixel animateur, Raspberry hôte, PC/iPhone/Redmi joueurs. Codes publics aléatoires à six chiffres et limites d’essai ; nouvelle base Raspberry distincte. Collecte publique d’essai autorisée par configuration depuis web31, à activer explicitement par l’animateur de chaque salle ; recette physique restante. Reconnexion et hors ligne iPhone restent à tester séparément. Voir [P35](experiments/P35_JEU_HTTPS_PUBLIC_RASPBERRY.md) ; les résultats de sonde ci-dessous décrivent le jalon précédent.
@@ -11,6 +15,10 @@
 [P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md) : HTTPS et pong WSS initialement validés avec la sonde, certificat public Let’s Encrypt, DynDNS Livebox et renouvellement planifié. Reprise de la sonde après redémarrage validée ; reprise du nouveau serveur de jeu après redémarrage restant à recetter.
 
 Ce document présente l’état actuel et les prochaines tâches. Les règles sont dans [les spécifications](SPECIFICATIONS.md), les contraintes dans [l’architecture](ARCHITECTURE.md) et les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). L’ancien suivi chronologique est conservé dans [l’archive du 28 novembre](archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md), les preuves dans [les expériences](experiments/README.md).
+
+## Journalisation réseau enrichie
+
+Web38/cache v38 : transitions réseau, fermeture/réidentification, visibilité et reprise de session rattachées à la salle, horodatage et durées locales conservés dans la collecte. Pas de détection directe du verrouillage. Tests Node et navigateur positifs ; recette physique des nouvelles traces restante. Voir [P37](experiments/P37_JOURNAL_CONNEXION_VISIBILITE.md).
 
 ## Archivage des journaux
 

@@ -138,7 +138,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
     let count=0,windowStart=clock();
     const authenticationTimeout=setTimeout(()=>{if(!socket.identity)socket.close(1008,'Identification requise');},10000);
-    socket.on('close',()=>{record(socket.identity,'connection.closed');clearTimeout(authenticationTimeout);for(const [id,pending] of pendingStarts)if(pending.socket===socket){clearTimeout(pending.timer);pendingStarts.delete(id);}publish();});
+    socket.on('close',code=>{record(socket.identity,'connection.closed',{closeCode:code,cause:socket.disconnectCause||'peer-closed'});clearTimeout(authenticationTimeout);for(const [id,pending] of pendingStarts)if(pending.socket===socket){clearTimeout(pending.timer);pendingStarts.delete(id);}publish();});
     socket.on('error',()=>{});
     socket.on('message',raw=>{commands=commands.then(async()=>{
       let diagnosticMessage;
@@ -218,7 +218,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   });
   const intervals=[];
   if(timers) {
-    intervals.push(setInterval(()=>{for(const socket of wss.clients)if(socket.readyState===WebSocket.OPEN){if(!socket.alive)socket.terminate();else{socket.alive=false;socket.ping();}}},heartbeatMs));
+    intervals.push(setInterval(()=>{for(const socket of wss.clients)if(socket.readyState===WebSocket.OPEN){if(!socket.alive){socket.disconnectCause='heartbeat-timeout';socket.terminate();}else{socket.alive=false;socket.ping();}}},heartbeatMs));
     intervals.push(setInterval(publish,500));
     intervals.push(setInterval(()=>{try{rooms.checkpoint();}catch{for(const socket of wss.clients)send(socket,{v:1,type:'error',code:'storage-failed'});}},1000));
   }

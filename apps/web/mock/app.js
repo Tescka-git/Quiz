@@ -14,6 +14,10 @@ const params=new URLSearchParams(location.search),requestedCode=params.get('code
 let credentials;try{credentials=key?JSON.parse(localStorage.getItem(key)):null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
 let archiveAvailable=false;
+const resumeOnLoad=Boolean(credentials);
+let identifiedOnce=false,disconnectSince=null;
+function connectionEvent(name,details={}){journal.record(name,{roomId:snapshot?.roomId||credentials?.roomId,phase:snapshot?.phase,visibility:document.visibilityState,online:navigator.onLine,...details});if(['connection.closed','connection.restored','connection.identified','network.offline','network.online','session.restored'].includes(name))journal.flush();}
+function markDisconnect(){if(credentials?.roomId&&disconnectSince===null)disconnectSince=performance.now();}
 let socket,connected=false,identified=false,retry,stopped=false,generation=0,snapshot,selected='',pending=null,accepted=null,anchor=0,joinDetails=null,ackTimeout;
 let connectionError=false,closedKey='',revealUntil=0,animateCorrection=false,presentationReady=false,podiumMode='ready',podiumStart=0,podiumStep=-1;
 let preparationKey='',preparationRunning=false,preparationError='';
@@ -52,7 +56,7 @@ function navigate(panel){
 function resetPresentation(){closedKey='';revealUntil=0;animateCorrection=false;presentationReady=false;podiumMode='ready';podiumStep=-1;}
 // Chaque génération invalide les callbacks de l’ancienne socket, même si sa fermeture arrive tard.
 async function connect(){
-  clearTimeout(retry);clearTimeout(socketDeadline);stopped=false;const attempt=++generation;identified=false;journal.record('connection.attempt',{attempt,role,roomId:credentials?.roomId});
+  if(identifiedOnce)markDisconnect();clearTimeout(retry);clearTimeout(socketDeadline);stopped=false;const attempt=++generation;identified=false;journal.record('connection.attempt',{attempt,role,roomId:credentials?.roomId});
   const previous=socket;socket=null;previous?.close();connected=false;collection.disconnect();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
@@ -61,10 +65,10 @@ async function connect(){
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
     if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
-    socketDeadline=setTimeout(()=>{if(attempt===generation&&!stopped&&socket?.readyState===WebSocket.CONNECTING){journal.record('connection.timeout',{attempt});connect();}},5000);
+    socketDeadline=setTimeout(()=>{if(attempt===generation&&!stopped&&socket?.readyState===WebSocket.CONNECTING){connectionEvent('connection.timeout',{attempt});markDisconnect();connect();}},5000);
   }catch{
     if(attempt!==generation)return;
-    journal.record('connection.unreachable',{attempt});
+    connectionEvent('connection.unreachable',{attempt});markDisconnect();
     $('host-status').textContent='Hôte injoignable, déconnecté. La partie attend sa connexion.';
     error('Impossible de joindre l’hôte. Vérifiez le réseau et que la maquette est démarrée.',true);
     $('join-form').querySelector('button').disabled=false;
@@ -72,7 +76,7 @@ async function connect(){
   }finally{clearTimeout(timeout);}
   if(stopped||attempt!==generation)return;
   socket.onopen=()=>{
-    if(attempt!==generation)return;clearTimeout(socketDeadline);connected=true;lastReceived=performance.now();journal.record('connection.opened',{attempt});
+    if(attempt!==generation)return;clearTimeout(socketDeadline);connected=true;lastReceived=performance.now();connectionEvent('connection.opened',{attempt});
     $('host-status').textContent='Hôte joint — identification en cours…';
     if(credentials)send({...credentials,type:role});else if(joinDetails)send({type:'join',...joinDetails});
     if(snapshot)render();
@@ -84,6 +88,7 @@ async function connect(){
     if(message.type.startsWith('logs-')){collection.message(message);return;}
     if(message.type==='credentials'){journal.record('access.received',{roomId:message.roomId,role});save(message);joinDetails=null;}
     if(message.type==='state'){
+      if(!identified){connectionEvent(identifiedOnce?'connection.restored':'connection.identified',{roomId:message.roomId,phase:message.phase,attempt,durationMs:disconnectSince===null?0:Math.max(0,performance.now()-disconnectSince)});if(!identifiedOnce&&resumeOnLoad)connectionEvent('session.restored',{roomId:message.roomId,phase:message.phase});identifiedOnce=true;disconnectSince=null;}
       identified=true;$('host-status').textContent='Connecté à la partie.';if(connectionError)error('');
       if(!snapshot||snapshot.phase!==message.phase||snapshot.questionId!==message.questionId||snapshot.roomId!==message.roomId)journal.record('state.changed',{roomId:message.roomId,round:message.round,questionId:message.questionId,phase:message.phase});
       if(role==='host')for(const player of message.players){
@@ -127,18 +132,18 @@ async function connect(){
     if(message.type==='error'){
       if(snapshot?.mode==='buzzer')buzzerUI.failure();
       journal.record('server.error',{code:message.code,roomId:snapshot?.roomId});
-      error(messages[message.code]||'Impossible de terminer cette action.');
-      if(['unauthorized','unknown-room','already-started'].includes(message.code)){stopped=true;socket.close();if(credentials)setHidden('reset-access',false);if(!snapshot){setHidden('restoring',true);setHidden('setup',false);}}
+      error(message.code==='unknown-room'&&!credentials&&joinDetails?'Cette partie n’existe pas. Vérifiez le code et réessayez.':messages[message.code]||'Impossible de terminer cette action.');
+      if(['unauthorized','unknown-room','already-started'].includes(message.code)){stopped=true;if(!credentials)joinDetails=null;socket.close();if(credentials)setHidden('reset-access',false);if(!snapshot){setHidden('restoring',true);setHidden('setup',false);}}
       if(pending)pending.sending=false;clearTimeout(ackTimeout);$('join-form').querySelector('button').disabled=false;if(snapshot)render();
     }
   };
-  socket.onclose=()=>{
-    if(attempt!==generation)return;clearTimeout(socketDeadline);connected=false;identified=false;journal.record('connection.closed',{attempt,roomId:snapshot?.roomId});collection.disconnect();
+  socket.onclose=event=>{
+    if(attempt!==generation)return;clearTimeout(socketDeadline);connected=false;identified=false;connectionEvent('connection.closed',{attempt,closeCode:event.code,clean:event.wasClean,cause:stopped?'intentional':'transport'});if(!stopped)markDisconnect();collection.disconnect();
     $('host-status').textContent='Hôte déconnecté. Les commandes sont indisponibles jusqu’à la reconnexion.';
     if(pending)pending.sending=false;clearTimeout(ackTimeout);if(snapshot)render();else $('join-form').querySelector('button').disabled=false;
-    if(!stopped&&credentials)retry=setTimeout(connect,2000);else if(!credentials&&joinDetails)error('Connexion interrompue. Réessayez de rejoindre la salle.',true);
+    if(!stopped&&credentials)retry=setTimeout(connect,2000);else if(!stopped&&!credentials&&joinDetails)error('Connexion interrompue. Réessayez de rejoindre la salle.',true);
   };
-  socket.onerror=()=>{if(attempt===generation){journal.record('connection.error',{attempt});error('Connexion interrompue. Vérifiez le serveur et le réseau.',true);}};
+  socket.onerror=()=>{if(attempt===generation&&!stopped){connectionEvent('connection.error',{attempt});markDisconnect();error('Connexion interrompue. Vérifiez le serveur et le réseau.',true);}};
 }
 // La révision et le numéro de contrôle rattachent le prêt à cette connexion et à ce lancement.
 async function prepareSession(){
@@ -321,7 +326,7 @@ function submitAnswer(){
 }
 // Ne pas interpréter la suspension des timers d’un onglet caché comme un délai réseau mesuré.
 function tick(){
-  if(connected&&credentials&&!stopped&&!document.hidden&&performance.now()-lastReceived>8000){journal.record('connection.silent',{roomId:snapshot?.roomId});connect();return;}
+  if(connected&&credentials&&!stopped&&!document.hidden&&performance.now()-lastReceived>8000){connectionEvent('connection.silent');markDisconnect();connect();return;}
   if(!snapshot||snapshot.mode==='buzzer')return;
   const left=remaining();$('timer').textContent=`${Math.ceil(left/1000)} s`;$('time-progress').value=left;
   if(snapshot.phase==='closed'&&!presentationReady&&performance.now()>=revealUntil){renderPresentation();if(snapshot.podium&&podiumMode==='ready')startPodium();}
@@ -357,9 +362,12 @@ const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(
 for(const panel of document.querySelectorAll('.scene'))observer.observe(panel);
 setInterval(tick,200);
 
-function recoverConnection(){if(credentials&&!stopped&&(!connected||!identified||performance.now()-lastReceived>2000)){journal.record('connection.recovery',{roomId:snapshot?.roomId});connect();}}
-addEventListener('online',recoverConnection);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverConnection();});
+function recoverConnection(){if(credentials&&!stopped&&(!connected||!identified||performance.now()-lastReceived>2000)){connectionEvent('connection.recovery');connect();}}
+addEventListener('online',()=>{connectionEvent('network.online');recoverConnection();});
+addEventListener('offline',()=>{connectionEvent('network.offline');markDisconnect();});
+addEventListener('pageshow',event=>connectionEvent('page.shown',{ready:event.persisted}));
+addEventListener('pagehide',event=>{connectionEvent('page.hidden',{ready:event.persisted});journal.flush();});
+document.addEventListener('visibilitychange',()=>{connectionEvent('page.visibility',{status:document.hidden?'hidden':'visible'});journal.flush();if(!document.hidden)recoverConnection();});
 
 // Un accès local est seulement un candidat : le serveur confirme sa validité sans inscription.
 async function checkSavedGame(access,savedRole){

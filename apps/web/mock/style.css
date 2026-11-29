@@ -65,3 +65,8 @@ body{min-height:100dvh}.device.live-device{position:relative;width:min(1360px,10
 
 /* Le nom facultatif de l’appareil reste sur sa propre ligne dans le dialogue mobile. */
 #journal-dialog>label{display:block}#journal-dialog #device-label{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:8px 0 16px}
+
+/* Actions de collecte et journal individuel clairement séparés. */
+#journal-dialog .journal-local{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}#journal-dialog #lab-controls>button,#journal-dialog .journal-actions>button{display:block;width:100%;margin-top:10px}#journal-dialog .journal-actions{position:static;display:grid;grid-template-columns:1fr;gap:8px}#journal-dialog #collection-status{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 16px}#journal-dialog #trial-fields{min-width:0}#journal-dialog #trial-fields label{display:block}#journal-dialog #trial-fields input{display:block;width:100%;max-width:100%;min-width:0;margin:6px 0 12px}
+
+#journal-dialog #trial-network{display:block;width:100%;max-width:100%;min-width:0;padding:10px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;background:white}

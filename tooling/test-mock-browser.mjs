@@ -168,7 +168,7 @@ try{
   await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#open-journal').click();
   if(process.env.KUIKUIZ_PUBLIC_TLS!=='1'||process.env.KUIKUIZ_PUBLIC_COLLECTION==='1'){
   await host.locator('#lab-mode').check();
-  await host.locator('#trial-label').fill('Essai navigateur');await host.locator('#trial-scenario').fill('Collecte après quiz');await host.locator('#trial-network').fill('Boucle locale');
+  await host.locator('#trial-label').fill('Essai navigateur');await host.locator('#trial-scenario').fill('Collecte après quiz');await host.locator('#trial-network').selectOption({label:'Wi-Fi local du serveur'});
   await host.locator('#save-trial').click();await host.waitForFunction(()=>document.getElementById('trial-status').textContent.includes('Fiche enregistrée'));
   await player.locator('#diagnostics').evaluate(el=>el.open=true);await player.locator('#open-journal').click();await player.locator('#device-label').fill('Téléphone simulé');await player.locator('#device-label').dispatchEvent('change');await player.locator('#close-journal').click();
   await host.locator('#collect-logs').click();

@@ -85,6 +85,10 @@ L’iPhone utilisé est l’iPhone 15 Pro sous iOS 26.6.2 déclaré, Safari, dé
 
 ### Reprise Safari après le quiz
 
+Essai final de verrouillage iPhone déclaré positif par l’utilisateur après les autres manipulations. Durée exacte et instant du verrouillage non identifiables indépendamment dans l’archive reçue ; ne pas présenter les événements comme une mesure de suspension/reconnexion.
+
+Anomalie signalée après saisie d’un code inconnu : message de connexion interrompue au lieu de partie inexistante. Web37 précise le refus « Cette partie n’existe pas. Vérifiez le code et réessayez. » et exclut les fermetures/erreurs de socket volontaires après refus des alertes réseau. Nouvelle tentative possible sans recharge. Test navigateur ciblé positif : message conservé après fermeture et délai, panne réseau distincte, correction du code et inscription réussie ; reprise des accès et migration de cache vérifiées avant publication.
+
 Trois essais manuels supplémentaires confirmés positifs par l’utilisateur sur le classement final :
 
 - Rechargement Safari : même partie, 3 000 points et statut connecté, sans ressaisir code ni pseudo.

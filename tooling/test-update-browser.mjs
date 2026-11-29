@@ -9,7 +9,7 @@ import {createMockServer} from '../apps/server-node/mock-server.mjs';
 const dir=await mkdtemp(join(tmpdir(),'kuikuiz-update-'));let old=true,browser;
 const app=await createMockServer({filename:join(dir,'game.sqlite'),assetReader:async path=>{
   const body=await readFile(path);
-  if(old&&String(path).endsWith('/sw.js'))return Buffer.from(body.toString().replace('kuikuiz-mock-shell-v36','kuikuiz-mock-shell-v20').replace(/^self.addEventListener\('message'.*$/gm,''));
+  if(old&&String(path).endsWith('/sw.js'))return Buffer.from(body.toString().replace('kuikuiz-mock-shell-v40','kuikuiz-mock-shell-v20').replace(/^self.addEventListener\('message'.*$/gm,''));
   return body;
 }});
 try{
@@ -22,13 +22,13 @@ try{
   old=false;await page.goto(origin+'/mise-a-jour');
   await page.waitForURL(origin+'/',{timeout:70000});
   assert.equal(await page.evaluate(()=>localStorage.getItem('kuikuiz.mock.player')),'saved-access-marker');
-  assert.deepEqual(await page.evaluate(()=>caches.keys()),['kuikuiz-mock-shell-v36']);
+  assert.deepEqual(await page.evaluate(()=>caches.keys()),['kuikuiz-mock-shell-v40']);
   await page.locator('#welcome').waitFor({state:'visible'});
-  assert.equal(await page.evaluate(async()=>{const text=await(await fetch('/diagnostic.js')).text();return text.includes('0.29-experiment-web36');}),true);
+  assert.equal(await page.evaluate(async()=>{const text=await(await fetch('/diagnostic.js')).text();return text.includes('0.29-experiment-web40');}),true);
   await page.locator('#diagnostics').evaluate(e=>e.open=true);
-  await page.waitForFunction(()=>document.getElementById('interface-version').textContent.includes('web36')&&document.getElementById('cache-version').textContent.includes('v36'));
+  await page.waitForFunction(()=>document.getElementById('interface-version').textContent.includes('web40')&&document.getElementById('cache-version').textContent.includes('v40'));
   await page.getByRole('button',{name:'Mettre à jour l’interface',exact:true}).click();
   await page.waitForURL(origin+'/mise-a-jour?auto=1');
   await page.waitForURL(origin+'/',{timeout:70000});
-  console.log('PASS : ancien cache v20 remplacé par v36 sur action explicite, accès local conservé.');
+  console.log('PASS : ancien cache v20 remplacé par v40 sur action explicite, accès local conservé.');
 }finally{await browser?.close();await app.stop();await rm(dir,{recursive:true,force:true});}

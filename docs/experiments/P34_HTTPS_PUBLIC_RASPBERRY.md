@@ -1,5 +1,9 @@
 # P34 — Accès HTTPS/WSS public sur Raspberry
 
+**Adresse locale actuelle après passage en Ethernet : 192.168.1.33.** Les valeurs .34 ci-dessous décrivent le montage Wi-Fi initial. Les deux configurations d’écoute ont été sauvegardées puis adaptées à .33 ; HTTPS 200 et ouverture WSS testés depuis le LAN avec nom public et validation TLS standard. Redirections Livebox et réservation DHCP Ethernet à faire confirmer. Cinq archives privées conservées avec empreintes conformes. Clé SSH de la machine vérifiée contre l’identité déjà connue, sans accepter une nouvelle clé aveuglément.
+
+Après confirmation utilisateur des réglages Livebox : HTTPS public 200 avec TLS standard et ouverture WSS publics positifs. Route vers le PC par eth0, source .33. Relevé avant redémarrage enregistré en privé sur la Raspberry dans reboot-before-ethernet.json (0600) : dix-neuf salles, quinze sessions, quarante-trois réponses, cinq archives et empreintes, identités de salles/joueurs sans jetons, état du moteur et identifiant de boot. Le compte sudo réclame une authentification ; redémarrage à lancer par l’utilisateur dans son terminal, sans transmission de mot de passe à l’agent. Essai contrôlé pas encore réalisé à ce stade.
+
 **Suite :** le jeu remplace désormais la sonde à cette adresse selon [P35](P35_JEU_HTTPS_PUBLIC_RASPBERRY.md). Les résultats ci-dessous décrivent la validation initiale de la sonde.
 
 29 novembre 2026. **HTTPS et pong WSS validés sur https://jeu.ddns.net depuis le PC puis Chrome du Pixel en données mobiles, sans avertissement de certificat.** Seule une sonde est publiée ; le quiz reste distinct.
@@ -49,6 +53,12 @@ Suite complète : 77 succès sur 78 ; le scénario existant à trente joueurs ex
 Restent à démontrer : Safari, Firefox sur cet accès public, reprise après redémarrage, publication sécurisée du jeu et exploitation durable. La sonde ne démontre ni HTTPS local sans Internet, ni distribution depuis le Pixel, ni hébergement iOS. Ce certificat ne certifie pas automatiquement un serveur Android à une autre adresse.
 
 ## Incident réseau récurrent — 29 novembre 2026
+
+Nouvelle vérification à la demande de l’utilisateur : SSH et HTTPS reviennent sans redémarrage commandé par l’agent. Uptime observé 2 h 15 ; wlan1 toujours à 192.168.1.34, Ethernet eth0 DOWN. Signal Wi-Fi instantané -59 dBm, sans conclusion sur sa stabilité pendant la coupure. Hypothèse utilisateur de couverture liée à l’emplacement ; essai Ethernet envisagé, pas encore réalisé. En cas de raccordement filaire, contrôler l’adresse attribuée à eth0 et adapter réservation, adresse d’écoute et destination NAT/PAT si nécessaire ; ne pas présumer que la réservation Wi-Fi s’applique à Ethernet.
+
+Les journaux encore disponibles apportent cette fois des traces concrètes : à 15:02:39 (Paris), wlan1 passe en échec avec reason ssid-not-found et annule son bail ; les tentatives suivantes subissent des refus temporaires d’association puis une expiration. Authentification et association réussissent de nouveau vers 15:02:57–58. Cela établit un incident de liaison/association Wi-Fi pendant cet épisode, sans prouver qu’une couverture insuffisante en est la cause racine (point d’accès, pilote, adaptateur ou environnement radio restent à départager). Pas de redémarrage de la machine nécessaire pour ce retour.
+
+Lors de la préparation de la recette de redémarrage du jeu public, nouvel épisode d’injoignabilité avant toute commande de redémarrage : SSH vers 192.168.1.34 expire après deux contrôles, HTTPS public expire et le ping de la Raspberry ne répond pas, alors que la Livebox 192.168.1.1 répond depuis le PC. Aucun reboot déclenché par l’agent ; relevé durable avant reboot non obtenu. Nouvelle perte réseau suspectée, sans diagnostic de cause. Le retour demandé à l’utilisateur permettra de vérifier reprise et archives ; ne pas présenter cette situation comme un redémarrage propre commandé et mesuré.
 
 Lors de la préparation de la recette iPhone, deuxième perte de connexion réseau signalée par l’utilisateur : Raspberry toujours allumée, mais apparemment absente du réseau. Depuis le PC, SSH vers 192.168.1.34 et HTTPS public expirent ; le DNS public continue de résoudre. Cela ne permet pas de conclure à une mise en veille, à une panne Wi-Fi ou à un blocage système. La recette iPhone est suspendue en attendant le retour réseau.
 
