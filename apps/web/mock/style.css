@@ -42,3 +42,26 @@ body{min-height:100dvh}.device.live-device{position:relative;width:min(1360px,10
 
 /* Buzzer : même palette et panneaux que le quiz, grande cible tactile. */
 .buzzer-content{display:flex;flex-direction:column;gap:12px;min-height:0}.buzzer-content .question,.buzzer-content p{margin:0}.buzz-button{border-radius:50%;width:min(60vw,220px);aspect-ratio:1;min-height:120px;align-self:center;font-size:32px;font-weight:800;margin:12px 0;box-shadow:0 8px 0 #a73d2c}.buzz-button:active:not(:disabled){transform:translateY(4px);box-shadow:0 4px 0 #a73d2c}.buzzer-order{margin:0;padding:0;list-style:none;overflow:auto;max-height:35dvh}.buzzer-order li{padding:10px 0;border-bottom:1px solid var(--line)}#room-mode{display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0 16px;background:white}
+
+/* Restauration sans flash d’accueil ; pause superposée sans déplacer les réponses. */
+.restoring{text-align:center;margin:auto;padding:32px 20px}.restoring>span{font-size:44px}.restoring h1{font-size:24px}.restoring p{color:var(--muted)}
+.answer-area{position:relative}.player-pause{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(245,248,250,.92);border:2px solid #d4a94c;border-radius:14px;text-align:center;padding:12px}.player-pause span{display:block;font-size:48px;line-height:1.2}.player-pause strong{display:block;font-size:22px;color:#684a13}.player-pause p{margin:8px 0 0;font-size:13px;color:#684a13}
+
+.answer-area+#submit-answer{margin-top:10px}
+
+/* Pendant la discussion, seule la liste de réponses est floutée ; la question reste lisible. */
+.device #game[data-phase=paused] #choices{filter:blur(7px);user-select:none;pointer-events:none}
+.device[data-role=player] #game[data-phase=paused] .player-pause{background:rgba(245,248,250,.4)}
+.player-pause>div{background:rgba(255,255,255,.96);padding:12px 18px;border-radius:14px;box-shadow:0 4px 18px #182d381a}
+
+.saved-games{text-align:left;margin:18px 0}.resume-entry{margin:14px 0;background:#e8eff9;color:var(--ink)}.resume-entry p{color:#4a617a}.resume-entry[aria-disabled=true]{cursor:default}.resume-action{display:block;margin-top:10px;font-size:13px;font-weight:650}
+
+/* Accueil en trois blocs successifs : reprise, animation, nouvelle inscription. */
+.welcome .entry-grid{grid-template-columns:1fr;gap:14px}.welcome .entry-card{padding:18px 20px}.welcome .entry-card h2{margin-top:0}
+
+.diagnostic-card>button{display:block;width:100%;text-align:left}.diagnostic-info{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.diagnostic-info p{margin:8px 0}.preparation-card #lobby-progress{width:100%;height:6px}.preparation-card #lobby-readiness{font-weight:650}
+
+.preparation-card #lobby-readiness[data-ready=true]{font-size:clamp(22px,5vw,28px);line-height:1.25;font-weight:750;margin:12px 0}
+
+/* Le nom facultatif de l’appareil reste sur sa propre ligne dans le dialogue mobile. */
+#journal-dialog>label{display:block}#journal-dialog #device-label{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:8px 0 16px}

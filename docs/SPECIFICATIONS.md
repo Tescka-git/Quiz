@@ -1,5 +1,7 @@
 # Kuikuiz — Cahier des charges et décisions de conception (v0.3)
 
+Décision complémentaire du 29 novembre 2026 pour les essais terrain : la collecte groupée des journaux doit aussi fonctionner sur l’hébergement Internet d’essai, après autorisation de l’hôte et activation explicite par l’animateur de la salle. Les participants répondent automatiquement à sa demande de collecte. Export réservé à l’animateur ; mêmes filtrage, plafonds et limites mémoire que le laboratoire local. Cette autorisation d’essai ne définit pas le partage du produit public final.
+
 **Dernière mise à jour : 29 novembre 2026**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.

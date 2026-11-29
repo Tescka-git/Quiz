@@ -4,13 +4,14 @@
  * Trente clients simulés ne prouvent pas trente téléphones physiques.
  */
 import {before,test} from 'node:test';
+import {request as httpRequest} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
 import {DatabaseSync} from 'node:sqlite';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import WebSocket from 'ws';
 import {createConnection} from 'node:net';
 import {buildEngine} from '../../tooling/engine-build.mjs';
@@ -40,7 +41,7 @@ async function client(t,app,hello,autoPrepare=true,socketOptions={}){
   const result={ws,send:message=>ws.send(JSON.stringify({v:1,...message})),next(predicate){
     const index=queue.findIndex(predicate);if(index>=0)return Promise.resolve(queue.splice(index,1)[0]);
     return new Promise((resolve,reject)=>{const listener={predicate,resolve};listener.timeout=setTimeout(()=>{
-      const index=listeners.indexOf(listener);if(index>=0)listeners.splice(index,1);reject(new Error('Message attendu absent'));},2000);listeners.push(listener);});
+      const index=listeners.indexOf(listener);if(index>=0)listeners.splice(index,1);reject(new Error('Message attendu absent'));},app.messageTimeoutMs??2000);listeners.push(listener);});
   }};
   if(hello)result.send(hello);return result;
 }
@@ -386,7 +387,10 @@ test('échéance : clôture et résultats durables sans réponse de tous, rollba
 });
 
 test('30 joueurs simulés : trois questions et 90 réponses confirmées sans doublon',async t=>{
-  const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app);
+  const env=await environment(t),app=await env.start();
+  // Budget du harnais pour le fan-out et les commits disque ; aucun seuil produit.
+  app.messageTimeoutMs=15000;
+  const {host,credentials}=await room(t,app);
   const players=[];for(let i=0;i<30;i++)players.push((await joinPlayer(t,app,credentials.code,`Joueur ${i+1}`)).connection);
   host.send({type:'start'});await players[0].next(state('open'));
   const durations=[];
@@ -439,3 +443,56 @@ test('podium : réservé à l’animateur, final seulement, durable et idempoten
   const returning=await client(t,app,{type:'player',roomId:identity.roomId,token:identity.token});
   assert.equal((await returning.next(m=>m.type==='state')).podium,true);
 });
+
+ test('collecte publique autorisée : activation animateur, transfert et droits',async t=>{
+ const env=await environment(t),app=await env.start({publicOrigin:'https://jeu.ddns.net',allowPublicCollection:true,archiveDirectory:env.filename+'-archives'});
+ const access=app.rooms.create('quiz',true),options={origin:'https://jeu.ddns.net',headers:{Host:'jeu.ddns.net'}};
+ const host=await client(t,app,{type:'host',roomId:access.roomId,token:access.token},true,options);
+ await host.next(m=>m.type==='state');host.send({type:'logs-request'});
+ assert.equal((await host.next(m=>m.type==='logs-error')).code,'logs-disabled');
+ const player=await client(t,app,{type:'join',code:access.code,name:'Public'},true,options);
+ const playerAccess=await player.next(m=>m.type==='credentials');await player.next(m=>m.type==='state');
+ player.send({type:'lab-mode',enabled:true});assert.equal((await player.next(m=>m.type==='logs-error')).code,'logs-forbidden');
+ host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);
+ host.send({type:'logs-request'});const request=await player.next(m=>m.type==='state'&&m.lab.requested);
+ const transfer={collectionId:request.lab.collectionId,transferId:'public-test'};
+ player.send({type:'logs-begin',...transfer,count:0});await player.next(m=>m.type==='logs-ack');
+ player.send({type:'logs-end',...transfer});assert.equal((await player.next(m=>m.type==='logs-ack')).received,true);
+ const received=await host.next(m=>m.type==='state'&&m.lab.players?.some(p=>p.received));assert.equal(received.lab.players[0].received,true);
+ player.send({type:'logs-summary',collectionId:transfer.collectionId});assert.equal((await player.next(m=>m.type==='logs-error')).code,'logs-forbidden');
+ host.send({type:'logs-summary',collectionId:transfer.collectionId});assert.equal((await host.next(m=>m.type==='logs-summary')).collectionId,transfer.collectionId);
+ const postArchive=(token,body,origin='https://jeu.ddns.net')=>new Promise((resolve,reject)=>{const req=httpRequest(app.origin+'/api/collections/archive',{method:'POST',headers:{Host:'jeu.ddns.net',Origin:origin,Authorization:'Bearer '+token,'X-Kuikuiz-Room':access.roomId,'Content-Type':'application/json'}},res=>{let text='';res.on('data',b=>text+=b);res.on('end',()=>resolve({status:res.statusCode,text}));});req.on('error',reject);req.end(JSON.stringify(body));});
+ const payload={collectionId:transfer.collectionId,animateur:{metadata:{version:'test',password:'SECRET'},events:[{seq:1,at:1,elapsedMs:1,event:'archive.test',runId:'run',details:{roomId:access.roomId,token:'SECRET',option:'mars'}}]}};
+ assert.equal((await postArchive(playerAccess.token,payload)).status,403);
+ assert.equal((await postArchive(access.token,payload,'https://evil.invalid')).status,403);
+ assert.equal((await postArchive(access.token,{collectionId:'stale'})).status,409);
+ assert.equal((await postArchive(access.token,{...payload,padding:'x'.repeat(170000)})).status,413);
+ const saved=await postArchive(access.token,payload);assert.equal(saved.status,201);const result=JSON.parse(saved.text);assert.match(result.name,/^collection-[a-f0-9]{24}\.json$/);
+ const archived=await readFile(env.filename+'-archives/'+result.name,'utf8');assert.equal(archived.includes('SECRET'),false);assert.equal(archived.includes('"option"'),false);
+ const parsed=JSON.parse(archived);assert.equal(parsed.participants[0].received,true);assert.equal(parsed.animateur.events[0].runId,'run');
+ const again=await postArchive(access.token,payload);assert.equal(JSON.parse(again.text).duplicate,true);assert.equal((await readdir(env.filename+'-archives')).length,1);
+ assert.equal((await fetch(app.origin+'/'+result.name)).status,421);
+
+ });
+
+ test('profil public : Host canonique, codes aléatoires et création bornée',async t=>{
+ const env=await environment(t),app=await env.start({publicOrigin:'https://jeu.ddns.net'});
+ assert.equal((await fetch(app.origin+'/connection.json')).status,421);
+ const headers={Host:'jeu.ddns.net',Origin:'https://jeu.ddns.net'};
+ const post=headers=>new Promise((resolve,reject)=>{const req=httpRequest(app.origin+'/api/rooms',{method:'POST',headers},res=>{let body='';res.on('data',b=>body+=b);res.on('end',()=>resolve({status:res.statusCode,json:async()=>JSON.parse(body)}));});req.on('error',reject);req.end();});
+ const first=await post(headers);assert.equal(first.status,201);
+ const access=await first.json();assert.match(access.code,/^[0-9]{6}$/);
+ const host=await client(t,app,{type:'host',roomId:access.roomId,token:access.token},true,{origin:'https://jeu.ddns.net',headers:{Host:'jeu.ddns.net'}});
+ await host.next(m=>m.type==='state');host.send({type:'lab-mode',enabled:true});
+ assert.equal((await host.next(m=>m.type==='logs-error')).code,'logs-disabled');
+ assert.equal((await post(headers)).status,429);
+ assert.equal((await post({...headers,Origin:'https://evil.invalid'})).status,403);
+ });
+
+ test('profil public : quota configurable, erreur explicite et salles conservées',async t=>{
+ const env=await environment(t),app=await env.start({publicOrigin:'https://jeu.ddns.net',publicRoomLimit:1});
+ const access=app.rooms.create('quiz',true);
+ const reply=await new Promise((resolve,reject)=>{const req=httpRequest(app.origin+'/api/rooms',{method:'POST',headers:{Host:'jeu.ddns.net',Origin:'https://jeu.ddns.net'}},res=>{let text='';res.on('data',b=>text+=b);res.on('end',()=>resolve({status:res.statusCode,body:JSON.parse(text)}));});req.on('error',reject);req.end();});
+ assert.equal(reply.status,409);assert.equal(reply.body.code,'room-limit');
+ assert.equal(app.rooms.room(access.roomId).code,access.code);assert.equal(app.rooms.db.prepare('SELECT count(*) AS n FROM mock_rooms').get().n,1);
+ });

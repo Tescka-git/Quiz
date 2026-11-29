@@ -10,7 +10,7 @@
 
 ## Étude de distribution sécurisée
 
-[P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) compare les options hors laboratoire. Domaine et certificat public propres à l'hôte avec résolution locale sont proposés à l'étude ; les permissions réseau local modernes méritent une sonde distincte mais ne chiffrent pas ws. Une sonde publique HTTPS/WSS distincte du jeu est validée sur la Raspberry avec jeu.ddns.net et Let’s Encrypt : voir [P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md). La distribution locale sans Internet reste à démontrer ; certificats de laboratoire conservés séparément.
+[P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) compare les options hors laboratoire. Domaine et certificat public propres à l'hôte avec résolution locale sont proposés à l'étude ; les permissions réseau local modernes méritent une sonde distincte mais ne chiffrent pas ws. Une sonde publique HTTPS/WSS distincte du jeu est validée sur la Raspberry avec jeu.ddns.net et Let’s Encrypt : voir [P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md). Le jeu expérimental est ensuite publié selon [P35](experiments/P35_JEU_HTTPS_PUBLIC_RASPBERRY.md), avec profil public optionnel dans l’adaptateur Node, limites d’essai et collecte laboratoire refusée. La distribution locale sans Internet reste à démontrer ; certificats de laboratoire conservés séparément.
 
 ## Préparation et autonomie — cible du 28 novembre
 
@@ -18,11 +18,13 @@ Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-conn
 
 ## Diagnostic et collecte laboratoire
 
-Le journal client local borné et son export individuel sont intégrés ([P28](experiments/P28_JOURNAL_DIAGNOSTIC.md)). La collecte groupée, activée explicitement par l’animateur en laboratoire, provoque une réponse automatique des participants à sa demande ([P29](experiments/P29_COLLECTE_LABORATOIRE.md)). Aucune collecte au chargement ou en continu ; fonction refusée hors laboratoire.
+Le journal client local borné et son export individuel sont intégrés ([P28](experiments/P28_JOURNAL_DIAGNOSTIC.md)). La collecte groupée, activée explicitement par l’animateur pour une salle d’essai, provoque une réponse automatique des participants à sa demande ([P29](experiments/P29_COLLECTE_LABORATOIRE.md)). Aucune collecte au chargement ou en continu. À la demande de l’utilisateur le 29 novembre, le serveur Internet d’essai peut aussi l’autoriser par configuration explicite allowPublicCollection ; le profil public la refuse par défaut. Les droits, plafonds et limites mémoire restent identiques ; ce n’est pas une activation générale pour le produit public.
 
 L’export schéma 2 ajoute une fiche d’essai, le contexte des appareils et un journal serveur borné à 300 événements par salle ([P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)). Le protocole pur partagé filtre et fige les données ; les adaptateurs injectent horloge et environnement. Les événements serveur, la fiche et les journaux reçus sont en mémoire et purgés à l’arrêt ou à la désactivation du laboratoire. Export réservé à l’animateur, transferts bornés sous la limite de messages existante de 4 Kio. Une émission n’est pas une réception prouvée et le journal ne remplace jamais le registre transactionnel des réponses.
 
 La 0.27 est compilée et installée ; les nouveaux ajouts P31 restent à recetter sur téléphone. Les acquis manuels P28–P30 et les limites de chaque essai sont résumés dans l’état des lieux, sans être reportés ici comme tâches non commencées.
+
+Le 29 novembre, l’utilisateur demande aussi un archivage direct des collectes sur la Raspberry : [P36](experiments/P36_ARCHIVAGE_JOURNAUX_RASPBERRY.md). Option de l’adaptateur Node, hors moteur et hors routes statiques, avec droits animateur, quotas et confirmation après synchronisation des fichiers. Cet archivage privé persiste au redémarrage, contrairement à la collecte en mémoire ; le téléchargement reste disponible. Pas d’équivalent Android ajouté dans ce lot.
 
 ## Surveillance des connexions
 

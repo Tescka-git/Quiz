@@ -1,0 +1,45 @@
+/** Recette de l’accueil : accès confirmé, accès invalide, réseau absent et nouvelle partie explicite. */
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createMockServer} from '../apps/server-node/mock-server.mjs';
+const directory=await mkdtemp(join(tmpdir(),'kuikuiz-resume-'));
+const app=await createMockServer({filename:join(directory,'game.sqlite')});
+let browser;
+try{
+  app.server.listen(0,'127.0.0.1');await once(app.server,'listening');
+  const origin=`http://127.0.0.1:${app.server.address().port}`;
+  const response=await fetch(origin+'/api/rooms',{method:'POST',headers:{Origin:origin}});
+  assert.equal(response.status,201);const access=await response.json();
+  browser=await chromium.launch({executablePath:process.env.KUIKUIZ_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();
+  await page.goto(origin);assert.equal(await page.locator('#saved-games').isHidden(),true);
+  await page.evaluate(access=>localStorage.setItem('kuikuiz.mock.host',JSON.stringify(access)),access);
+  await page.reload();await page.getByRole('link',{name:'Reprendre l’animation',exact:true}).waitFor();
+  assert.equal(await page.locator('.resume-entry a').count(),0);
+  await page.getByRole('heading',{name:'Retrouver votre partie',exact:true}).click();await page.locator('#game').waitFor({state:'visible'});
+  assert.equal(await page.locator('#room-code').textContent(),access.code);
+  await page.goto(origin);await page.getByRole('heading',{name:'J’anime la partie'}).click();
+  await page.locator('#create-panel').waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('kuikuiz.mock.host')).roomId),access.roomId);
+  await page.route('**/api/rooms?mode=quiz',route=>route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({code:'room-limit'})}));
+  await page.locator('#create').click();await page.waitForFunction(()=>document.getElementById('error').textContent.includes('limite de parties'));
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('kuikuiz.mock.host')).token),access.token);
+  await page.unroute('**/api/rooms?mode=quiz');
+  await page.route('**/connection.json',route=>route.abort());await page.goto(origin);
+  await page.getByText('Serveur injoignable. Votre accès est conservé.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('kuikuiz.mock.host')).token),access.token);
+  await page.unroute('**/connection.json');await page.getByRole('button',{name:'Réessayer la vérification'}).click();
+  await page.getByRole('link',{name:'Reprendre l’animation',exact:true}).waitFor();
+  await page.evaluate(()=>localStorage.setItem('kuikuiz.mock.host',JSON.stringify({roomId:'missing',token:'invalid'})));await page.reload();
+  await page.getByText('Cet accès n’est plus valide. Vous pouvez rejoindre une autre partie.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Reprendre l’animation',exact:true}).count(),0);
+  await page.goto(origin+'/joueur?new=1');await page.locator('#code').fill(access.code);await page.locator('#name').fill('Reprise');
+  await page.getByRole('button',{name:'Rejoindre la salle'}).click();await page.locator('#game').waitFor({state:'visible'});
+  await page.goto(origin);await page.getByRole('link',{name:'Reprendre ma partie',exact:true}).focus();await page.keyboard.press('Enter');
+  await page.locator('#game').waitFor({state:'visible'});assert.equal(await page.locator('#room-code').textContent(),access.code);
+  console.log('PASS : reprise vérifiée, nouvelle partie explicite, accès conservé sans réseau, accès invalide signalé.');
+}finally{await browser?.close();await app.stop();await rm(directory,{recursive:true,force:true});}

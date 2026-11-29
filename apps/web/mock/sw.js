@@ -4,7 +4,7 @@
  * La préparation de session doit accéder directement aux octets fournis par l’hôte.
  */
 // Changer cette version à chaque modification des ressources de l'interface.
-const CACHE='kuikuiz-mock-shell-v20';
+const CACHE='kuikuiz-mock-shell-v36';
 const FILES=['/','/app.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 const PAGES=['/','/animateur','/joueur'];
 self.addEventListener('install',event=>{
@@ -50,3 +50,7 @@ self.addEventListener('fetch',event=>{
     if(response.ok)await cache.put(path,response.clone());return response;
   })());
 });
+
+// L’activation immédiate est réservée au bouton explicite de récupération.
+self.addEventListener('message',event=>{if(event.data?.type==='activate-update')event.waitUntil(self.skipWaiting());});
+self.addEventListener('message',event=>{if(event.data?.type==='query-version')event.ports[0]?.postMessage({cache:CACHE});});

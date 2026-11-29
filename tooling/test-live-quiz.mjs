@@ -7,7 +7,7 @@ import {once} from 'node:events';
 
 const origin=process.env.KUIKUIZ_ORIGIN||'http://192.168.1.21:8080';
 const secure=origin.startsWith('https:');
-const ca=secure?await readFile(new URL('../.tools/tls/ca.pem',import.meta.url)):undefined;
+const ca=secure&&process.env.KUIKUIZ_PUBLIC_TLS!=='1'?await readFile(new URL('../.tools/tls/ca.pem',import.meta.url)):undefined;
 async function http(path,method='GET',headers={}){
   return new Promise((resolve,reject)=>{
     const req=(secure?httpsRequest:httpRequest)(new URL(path,origin),{method,headers,ca,timeout:15000},res=>{
@@ -36,7 +36,7 @@ try{
   const url=new URL(config.socketPath,origin);if(url.protocol==='http:')url.protocol='ws:';if(url.protocol==='https:')url.protocol='wss:';endpoint=url.href;
   const response=await http('/api/rooms','POST',{Origin:origin});assert.equal(response.status,201);
   const credentials=JSON.parse(response.text);
-  assert.match(credentials.code,/^[0-9]{4}$/,'Code court de laboratoire attendu');
+  assert.match(credentials.code,process.env.KUIKUIZ_PUBLIC_TLS==='1'?/^[0-9]{6}$/:/^[0-9]{4}$/,'Format du code attendu');
   const host=await client({type:'host',...credentials});await host.next(m=>m.type==='state'&&m.phase==='lobby');
   const player=await client({type:'join',code:credentials.code,name:'Test réseau'});
   const access=await player.next(m=>m.type==='credentials');await player.next(m=>m.type==='state'&&m.phase==='lobby');

@@ -12,14 +12,19 @@ const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
 let credentials;try{credentials=key?JSON.parse(localStorage.getItem(key)):null;}catch{}
-if(role==='player'&&(params.get('new')==='1'||requestedCode&&credentials?.code!==requestedCode))credentials=null;
+if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
+let archiveAvailable=false;
 let socket,connected=false,identified=false,retry,stopped=false,generation=0,snapshot,selected='',pending=null,accepted=null,anchor=0,joinDetails=null,ackTimeout;
 let connectionError=false,closedKey='',revealUntil=0,animateCorrection=false,presentationReady=false,podiumMode='ready',podiumStart=0,podiumStep=-1;
 let preparationKey='',preparationRunning=false,preparationError='';
-const messages={'preparation-incomplete':'La préparation est incomplète. Tous les inscrits doivent être prêts avant le lancement.','invalid-message':'Message non reconnu. Rechargez la page.','unknown-room':'Cette partie est introuvable. Rejoignez une autre salle.',unauthorized:'Cet accès à la partie n’est plus valide.',forbidden:'Cette action est réservée à l’animateur.','already-started':'La partie a déjà commencé. Seuls les joueurs inscrits peuvent revenir.','no-players':'Un joueur doit rejoindre avant le lancement.','not-started':'La question n’a pas encore commencé.','storage-failed':'La sauvegarde n’a pas abouti. Aucune nouvelle réponse n’est confirmée. Réessayez ou reconnectez-vous.'};
+const messages={'room-limit':'Ce serveur a atteint sa limite de parties conservées. Contactez l’hôte pour poursuivre.','create-rate-limit':'Veuillez patienter deux secondes avant de créer une autre partie.','preparation-incomplete':'La préparation est incomplète. Tous les inscrits doivent être prêts avant le lancement.','invalid-message':'Message non reconnu. Rechargez la page.','unknown-room':'Cette partie est introuvable. Rejoignez une autre salle.',unauthorized:'Cet accès à la partie n’est plus valide.',forbidden:'Cette action est réservée à l’animateur.','already-started':'La partie a déjà commencé. Seuls les joueurs inscrits peuvent revenir.','no-players':'Un joueur doit rejoindre avant le lancement.','not-started':'La question n’a pas encore commencé.','storage-failed':'La sauvegarde n’a pas abouti. Aucune nouvelle réponse n’est confirmée. Réessayez ou reconnectez-vous.'};
 let socketDeadline,networkNoticeTimer,lastReceived=performance.now();
 const buzzerUI=createBuzzerUI({send,role,journal,notice:error});
-const collection=createCollectionUI({send,role,generation:()=>generation,available:()=>connected&&identified});
+const collection=createCollectionUI({send,role,generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
+  if(!archiveAvailable||role!=='host'||!credentials)throw Error();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{const response=await fetch('/api/collections/archive',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+credentials.token,'X-Kuikuiz-Room':credentials.roomId},body:JSON.stringify(data)});if(!response.ok)throw Error();return await response.json();}finally{clearTimeout(timer);}
+}});
 function error(message,network=false){
   if(message)journal.record('ui.error',{source:network?'network':'application'});
   if(network&&connectionError)return;
@@ -28,7 +33,7 @@ function error(message,network=false){
   if(network){setHidden('connection',false);renderConnection();networkNoticeTimer=setTimeout(()=>{if(connectionError)$('error').hidden=true;},4000);}
 }
 function save(value){credentials=value;try{localStorage.setItem(key,JSON.stringify(value));}catch{error('Cet onglet ne peut pas conserver votre accès après fermeture.');}
-  if(role==='player'){const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(null,'',url.pathname+url.search+url.hash);}}
+  if(role){const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(null,'',url.pathname+url.search+url.hash);}}
 function remember(key,value){try{sessionStorage.setItem(key,value);}catch{}}
 function remembered(key){try{return sessionStorage.getItem(key);}catch{return null;}}
 function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journal.record('command.unsent',{type:message.type,roomId:snapshot?.roomId});return false;}socket.send(JSON.stringify({v:1,...message}));if(!['host','player','join'].includes(message.type)&&!message.type.startsWith('logs-'))journal.record('command.sent',{type:message.type,roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,ready:message.ready,check:message.check});return true;}
@@ -52,7 +57,7 @@ async function connect(){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
     const response=await fetch('/connection.json',{signal:controller.signal});if(!response.ok)throw Error();
-    const config=await response.json();if(typeof config.socketPath!=='string')throw Error();
+    const config=await response.json();archiveAvailable=config.journalArchive===true;if(typeof config.socketPath!=='string')throw Error();
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
     if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
@@ -123,7 +128,7 @@ async function connect(){
       if(snapshot?.mode==='buzzer')buzzerUI.failure();
       journal.record('server.error',{code:message.code,roomId:snapshot?.roomId});
       error(messages[message.code]||'Impossible de terminer cette action.');
-      if(['unauthorized','unknown-room','already-started'].includes(message.code)){stopped=true;socket.close();if(credentials)setHidden('reset-access',false);}
+      if(['unauthorized','unknown-room','already-started'].includes(message.code)){stopped=true;socket.close();if(credentials)setHidden('reset-access',false);if(!snapshot){setHidden('restoring',true);setHidden('setup',false);}}
       if(pending)pending.sending=false;clearTimeout(ackTimeout);$('join-form').querySelector('button').disabled=false;if(snapshot)render();
     }
   };
@@ -238,7 +243,7 @@ function renderPresentation(){
 }
 function render(){
   if(!snapshot)return;
-  setHidden('welcome',true);setHidden('setup',true);setHidden('game',false);setHidden('panel-nav',false);setHidden('connection',false);setHidden('forget',false);
+  setHidden('restoring',true);setHidden('welcome',true);setHidden('setup',true);setHidden('game',false);setHidden('panel-nav',false);setHidden('connection',false);setHidden('forget',false);
   $('game').dataset.phase=snapshot.phase;$('room-code').textContent=snapshot.code;
   $('role-label').textContent=role==='host'?'Espace animateur':snapshot.playerName||'Joueur';
   $('device').dataset.role=role;
@@ -251,10 +256,15 @@ function render(){
   const lobby=snapshot.phase==='lobby';setHidden('lobby-content',!lobby);setHidden('question-content',lobby);setHidden('lobby-code',role!=='host');
   $('start').textContent=snapshot.preparation?.launchPending?'Vérification avant lancement…':'Lancer la question';
   $('preparation-state').textContent=snapshot.preparation?.ready?'Préparation vérifiée : prêt.':preparationRunning?'Préparation en cours…':preparationError||'Préparation nécessaire avant le lancement.';
+  $('lobby-readiness').textContent=preparationRunning?'Chargement des ressources…':snapshot.preparation?.launchPending?'Vérification avant lancement…':snapshot.preparation?.ready?(role==='host'?'Prêt à accueillir les joueurs':'Prêt à jouer'):preparationError?'Chargement interrompu. Réessayez.':'Chargement des ressources en attente de connexion…';
+  setHidden('lobby-progress',!preparationRunning&&!snapshot.preparation?.launchPending);
+  setHidden('prepare-resources',!preparationError||preparationRunning||snapshot.preparation?.ready);
+  setHidden('preparation-summary',role!=='host');
   $('prepare-resources').disabled=preparationRunning||!connected||!identified;
-  $('preparation-summary').textContent=role==='host'?`${snapshot.preparation?.players.filter(p=>p.ready).length||0} / ${snapshot.total} joueurs prêts · ${snapshot.preparation?.hostReady?'hôte prêt':'préparation hôte à vérifier'}`:'';
-  if(snapshot.preparation?.ready){if($('preparation-image').getAttribute('src')!=='/media/preparation.svg')$('preparation-image').src='/media/preparation.svg';$('preparation-image').hidden=false;}else $('preparation-image').hidden=true;
+  $('preparation-summary').textContent=role==='host'?`${snapshot.preparation?.players.filter(p=>p.ready).length||0} / ${snapshot.total} joueurs prêts`:'';
   $('quiz-source').textContent=snapshot.mode==='buzzer'?'':snapshot.preparation?.origin||'Quiz embarqué';
+  setHidden('lobby-instruction',role==='player'&&!snapshot.preparation?.ready);
+  $('lobby-readiness').dataset.ready=String(Boolean(snapshot.preparation?.ready&&!preparationRunning));
   $('lobby-instruction').textContent=role==='host'?'Partagez le code. Lancez la première question quand tout le monde est prêt.':'Vous êtes inscrit. La question apparaîtra ici dès son lancement.';
   if(isBuzzer){
     $('start').textContent=snapshot.preparation?.launchPending?'Vérification avant lancement…':'Armer le buzzer';
@@ -263,13 +273,14 @@ function render(){
     for(const id of ['pause','resume','reveal','show-ranking'])setHidden(id,true);
     $('lobby-instruction').textContent=role==='host'?'Partagez le code. Armez le buzzer quand tout le monde est prêt.':'Vous êtes inscrit. Le buzzer apparaîtra dès que l’animateur l’aura armé.';
     $('prepare-resources').textContent='Préparer / vérifier les ressources';
-    $('preparation-image').hidden=true;
+
     renderConnection();if(role==='host')renderPlayers();setHidden('empty-players',snapshot.total>0);$('player-link').href='/joueur?code='+encodeURIComponent(snapshot.code);
     buzzerUI.update(snapshot,connected&&identified);return;
   }
   $('answer-count').textContent=lobby?`${snapshot.total} participant${snapshot.total>1?'s':''}`:`${snapshot.answered} / ${snapshot.total} réponses confirmées`;
   $('question-number').textContent=`Question ${snapshot.questionNumber} / ${snapshot.questionCount}`;
   $('phase-title').textContent=snapshot.final?'Partie terminée':snapshot.phase==='paused'?'⌛ Jeu en pause':'Question en cours';
+  setHidden('player-pause',role!=='player'||snapshot.phase!=='paused');
   $('phase-title').dataset.active=String(snapshot.phase==='paused');$('phase-title').setAttribute('aria-hidden',String(snapshot.phase!=='paused'));
   for(const id of ['start','pause','resume','reveal']){
     setHidden(id,id==='start'?!lobby:id==='pause'?snapshot.phase!=='open':id==='resume'?snapshot.phase!=='paused':['lobby','closed'].includes(snapshot.phase));
@@ -320,7 +331,7 @@ function tick(){
 function leave(){clearTimeout(socketDeadline);stopped=true;++generation;clearTimeout(retry);clearTimeout(ackTimeout);socket?.close();}
 $('join-form').onsubmit=event=>{event.preventDefault();journal.record('join.requested');error('');joinDetails={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim()};if(!joinDetails.name)return;event.submitter.disabled=true;connect();};
 $('room-mode').onchange=()=>{$('mode-description').textContent=$('room-mode').value==='buzzer'?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';};
-$('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value),{method:'POST'});if(!response.ok)throw Error();save(await response.json());connect();}catch{error('Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
+$('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value),{method:'POST'});if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}save(await response.json());connect();}catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
 $('submit-answer').onclick=submitAnswer;
 $('prepare-resources').onclick=()=>prepareSession();
@@ -330,7 +341,7 @@ $('full-ranking').onclick=()=>{podiumMode='full';remember(podiumKey(),'full');re
 $('players-summary').onclick=()=>navigate('room-panel');
 $('forget').onclick=()=>{leave();location.href='/';};
 $('join-another').onclick=()=>{leave();location.href='/joueur?new=1';};
-$('new-room').onclick=()=>{leave();localStorage.removeItem(key);location.reload();};
+$('new-room').onclick=()=>{leave();location.href='/animateur?new=1';};
 $('reset-access').onclick=()=>{leave();if(role==='player'){location.href='/joueur?new=1';return;}localStorage.removeItem(key);location.reload();};
 function layout(){const desktop=matchMedia('(min-width:1000px)').matches;$('device').dataset.layout=desktop?'desktop':'phone';$('device').classList.toggle('compact',!desktop);}
 layout();matchMedia('(min-width:1000px)').addEventListener('change',layout);
@@ -340,8 +351,8 @@ if(role){
   setHidden('create-panel',role!=='host');setHidden('join-form',role!=='player');if(role==='player')$('reset-access').textContent='Rejoindre une autre partie';$('code').value=requestedCode||'';
   const tabs=role==='host'?[['play-panel','Pilotage'],['ranking-panel','Classement'],['room-panel','Participants']]:[['play-panel','Question'],['ranking-panel','Classement']];
   for(const [panel,title] of tabs){const button=document.createElement('button');button.dataset.panel=panel;button.textContent=title;button.setAttribute('aria-current',String(panel==='play-panel'));button.onclick=()=>navigate(panel);$('panel-nav').append(button);}
-  if(credentials)connect();
-}
+  if(credentials){setHidden('setup',true);connect();}else setHidden('restoring',true);
+}else{setHidden('restoring',true);setHidden('welcome',false);}
 const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&entry.intersectionRatio>.6)for(const button of $('panel-nav').querySelectorAll('button'))button.setAttribute('aria-current',String(button.dataset.panel===entry.target.id));},{root:$('game'),threshold:.65});
 for(const panel of document.querySelectorAll('.scene'))observer.observe(panel);
 setInterval(tick,200);
@@ -349,3 +360,41 @@ setInterval(tick,200);
 function recoverConnection(){if(credentials&&!stopped&&(!connected||!identified||performance.now()-lastReceived>2000)){journal.record('connection.recovery',{roomId:snapshot?.roomId});connect();}}
 addEventListener('online',recoverConnection);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recoverConnection();});
+
+// Un accès local est seulement un candidat : le serveur confirme sa validité sans inscription.
+async function checkSavedGame(access,savedRole){
+  const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),4000);
+  try{
+    const response=await fetch('/connection.json',{signal:controller.signal,cache:'no-store'});if(!response.ok)throw Error();
+    const config=await response.json(),endpoint=new URL(config.socketPath,location.origin);
+    endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
+    if(endpoint.hostname!==location.hostname||!['ws:','wss:'].includes(endpoint.protocol)||location.protocol==='https:'&&endpoint.protocol!=='wss:')throw Error();
+    return await new Promise(resolve=>{
+      let peer,done=false;
+      const finish=result=>{if(done)return;done=true;clearTimeout(timer);peer?.close();resolve(result);};
+      const timer=setTimeout(()=>finish({status:'unavailable'}),4000);
+      try{peer=new WebSocket(endpoint);peer.onopen=()=>peer.send(JSON.stringify({v:1,type:savedRole,roomId:access.roomId,token:access.token}));
+        peer.onmessage=event=>{try{const state=JSON.parse(event.data);if(state.type==='state'&&state.roomId===access.roomId)finish({status:'valid',final:state.final});else if(state.type==='error')finish({status:['unauthorized','unknown-room'].includes(state.code)?'invalid':'unavailable'});}catch{finish({status:'unavailable'});}};
+        peer.onerror=peer.onclose=()=>finish({status:'unavailable'});
+      }catch{finish({status:'unavailable'});}
+    });
+  }catch{return {status:'unavailable'};}finally{clearTimeout(deadline);}
+}
+async function showSavedGames(){
+  const saved=[];
+  for(const savedRole of ['host','player']){try{const access=JSON.parse(localStorage.getItem('kuikuiz.mock.'+savedRole));if(typeof access?.roomId==='string'&&typeof access?.token==='string')saved.push({savedRole,access});}catch{}}
+  if(!saved.length)return;
+  setHidden('saved-games',false);setHidden('retry-saved-games',true);$('saved-games-list').replaceChildren();
+  for(const {savedRole,access} of saved){
+    const card=$('saved-game-template').content.firstElementChild.cloneNode(true);
+    card.querySelector('[data-resume-title]').textContent=savedRole==='host'?'Retrouver votre partie':'Retrouver une partie';
+    const status=card.querySelector('[data-resume-status]'),link=card.querySelector('[data-resume-action]');$('saved-games-list').append(card);
+    if(savedRole==='host')document.querySelector('.host-entry').href='/animateur?new=1';
+    checkSavedGame(access,savedRole).then(result=>{
+      if(result.status==='valid'){status.textContent=result.final?'Partie terminée':'Accès à la partie retrouvé';link.textContent=result.final?'Revoir les résultats':savedRole==='host'?'Reprendre l’animation':'Reprendre ma partie';link.hidden=false;card.href=savedRole==='host'?'/animateur':'/joueur';card.setAttribute('aria-label',link.textContent);card.removeAttribute('aria-disabled');card.removeAttribute('tabindex');}
+      else{status.textContent=result.status==='invalid'?'Cet accès n’est plus valide. Vous pouvez rejoindre une autre partie.':'Serveur injoignable. Votre accès est conservé.';if(result.status==='unavailable')setHidden('retry-saved-games',false);}
+    });
+  }
+}
+$('retry-saved-games').onclick=showSavedGames;
+if(!role)showSavedGames();

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { mkdtemp,rm,mkdir,writeFile } from 'node:fs/promises';
+import { mkdtemp,rm,mkdir,writeFile,readFile,readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join,resolve } from 'node:path';
 import { once } from 'node:events';
@@ -10,7 +10,7 @@ import { createMockServer } from '../apps/server-node/mock-server.mjs';
 await buildEngine();
 let clockOffset=0;
 const directory=await mkdtemp(join(tmpdir(),'kuikuiz-browser-'));
-const app=process.env.KUIKUIZ_ORIGIN?null:await createMockServer({filename:join(directory,'game.sqlite'),clock:()=>performance.now()+clockOffset});
+const app=process.env.KUIKUIZ_ORIGIN?null:await createMockServer({filename:join(directory,'game.sqlite'),archiveDirectory:join(directory,'archives'),clock:()=>performance.now()+clockOffset});
 let browser;
 try{
   if(app){app.server.listen(0,'127.0.0.1');await once(app.server,'listening');}
@@ -37,7 +37,7 @@ try{
   });
   await host.goto(origin+'/animateur');await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
   await host.locator('#room-code').waitFor({state:'visible'});const code=await host.locator('#room-code').innerText();
-  assert.match(code,/^[0-9]{4}$/);
+  assert.match(code,process.env.KUIKUIZ_PUBLIC_TLS==='1'?/^[0-9]{6}$/:/^[0-9]{4}$/);
   let missingPreparation=true;
   await playerContext.route('**/media/preparation.svg',route=>missingPreparation?route.fulfill({status:404,body:'missing'}):route.continue());
   for(const [page,name] of [[player,'Camille'],[other,'Alex']]){
@@ -47,12 +47,17 @@ try{
   await host.waitForFunction(()=>document.getElementById('participant-count').textContent==='(2)');
   await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('incomplète'));
   assert.equal(await host.locator('#start').isDisabled(),true);
+  assert.equal(await player.locator('#lobby-instruction').isHidden(),true);
   assert.equal(await player.evaluate(async()=>{const {journal}=await import('/diagnostic.js');return journal.snapshot().events.some(event=>event.event==='preparation.failed');}),true);
   await host.evaluate(()=>window.testSocket.send(JSON.stringify({v:1,type:'start'})));
   await host.waitForFunction(()=>document.getElementById('error').textContent.includes('préparation'));
   missingPreparation=false;await player.locator('#prepare-resources').click();
   await player.waitForFunction(()=>document.getElementById('preparation-state').textContent.includes('prêt'));
-  assert.equal(await player.locator('#preparation-image').isVisible(),true);
+  assert.equal(await player.locator('#preparation-image').count(),0);
+  assert.equal(await player.locator('#lobby-readiness').textContent(),'Prêt à jouer');
+  assert.equal(await player.locator('#lobby-instruction').isVisible(),true);
+  assert.ok(await player.locator('#lobby-readiness').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))>=22);
+  assert.equal(await host.locator('#lobby-readiness').textContent(),'Prêt à accueillir les joueurs');
   assert.match(await host.locator('#players-summary').innerText(),/Tous les joueurs sont connectés/);
   await player.evaluate(async()=>{for(const name of await caches.keys())if(name.startsWith('kuikuiz-session-resources-'))await (await caches.open(name)).delete('/media/preparation.svg');});
   missingPreparation=true;
@@ -77,8 +82,11 @@ try{
   assert.equal(await player.locator('#answer-count').isHidden(),true);
   assert.equal(await host.locator('#answer-count').isVisible(),true);
   assert.equal(await player.locator('#results').isHidden(),true);
+  const beforePause=await player.locator('#choices').boundingBox();
   await host.getByRole('button',{name:'Mettre en pause'}).click();
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause');
+  assert.equal(await player.locator('#player-pause').isVisible(),true);
+  assert.deepEqual(await player.locator('#choices').boundingBox(),beforePause);
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isDisabled(),true);
   await host.getByRole('button',{name:'Reprendre',exact:true}).click();
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
@@ -158,6 +166,7 @@ try{
   await host.locator('#full-ranking').click();
   await host.setViewportSize({width:1280,height:900});
   await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#open-journal').click();
+  if(process.env.KUIKUIZ_PUBLIC_TLS!=='1'||process.env.KUIKUIZ_PUBLIC_COLLECTION==='1'){
   await host.locator('#lab-mode').check();
   await host.locator('#trial-label').fill('Essai navigateur');await host.locator('#trial-scenario').fill('Collecte après quiz');await host.locator('#trial-network').fill('Boucle locale');
   await host.locator('#save-trial').click();await host.waitForFunction(()=>document.getElementById('trial-status').textContent.includes('Fiche enregistrée'));
@@ -174,6 +183,9 @@ try{
   assert.ok(group.participants.every(p=>p.events.every(e=>e.details.roomId===group.roomId)));
   assert.equal(/"token"|"password"|"option"|"correctOption"/.test(groupText),false);
   assert.match(grouped.suggestedFilename(),/^kuikuiz-journaux-animateur-/);
+  if(app){await host.locator('#archive-collection').click();await host.waitForFunction(()=>document.getElementById('collection-notice').textContent.includes('Collecte enregistrée sur la Raspberry'));
+    const files=await readdir(join(directory,'archives'));assert.equal(files.length,1);const saved=JSON.parse(await readFile(join(directory,'archives',files[0]),'utf8'));assert.equal(saved.participants.length,2);assert.ok(saved.participants.every(p=>p.received));assert.ok(saved.animateur.events.length>0);}
+  }else{await host.locator('#lab-mode').check();await host.waitForTimeout(500);assert.equal(await host.locator('#trial-label').isDisabled(),true);}
   await host.locator('#close-journal').click();await host.locator('#diagnostics').evaluate(el=>el.open=false);
   await host.getByRole('button',{name:'Créer une nouvelle partie'}).click();
   await host.getByRole('button',{name:'Créer une partie',exact:true}).click();

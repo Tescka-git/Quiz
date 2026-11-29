@@ -6,7 +6,7 @@
 import {journal} from '/diagnostic.js';
 const $=id=>document.getElementById(id),pause=()=>new Promise(resolve=>setTimeout(resolve,70));
 function id(){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
-export function createCollectionUI({send,role,generation,available}){
+export function createCollectionUI({send,role,generation,available,canArchive=()=>false,archive}){
   let state,pending,lastUpload='',downloading=false;
   // Une requête en vol, avec réponse corrélée ; une coupure la rejette sans annoncer de réception.
   function rpc(message,match){return new Promise((resolve,reject)=>{
@@ -51,6 +51,8 @@ export function createCollectionUI({send,role,generation,available}){
     $('trial-fields').disabled=!available()||!lab?.enabled||downloading;
     for(const key of ['label','scenario','network']){const input=$('trial-'+key);if(document.activeElement!==input&&!input.dataset.dirty)input.value=lab?.session?.[key]||'';}
     $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired','armed','collecting'].includes(state?.phase)||downloading||['label','scenario','network'].some(key=>$('trial-'+key).dataset.dirty);
+    $('archive-collection').hidden=role!=='host'||!canArchive();
+    $('archive-collection').disabled=!available()||!lab?.enabled||!lab?.collectionId||downloading;
     $('export-collection').disabled=!available()||!lab?.enabled||!lab?.collectionId||downloading;
     $('collection-status').textContent=role==='host'&&lab?.enabled?(lab.players||[]).map(p=>p.name+' — '+p.status+' ('+p.count+' événements)').join('\n'):'';
     $('lab-notice').hidden=!lab?.enabled;
@@ -87,6 +89,13 @@ export function createCollectionUI({send,role,generation,available}){
       const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kuikuiz-journaux-animateur-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
       $('collection-notice').textContent='Export groupé téléchargé ; les participants manquants figurent dans le fichier.';
     }catch{$('collection-notice').textContent='Export groupé interrompu. Réessayez avec la même collecte.';}
+    finally{downloading=false;update(state);}
+  };
+  $('archive-collection').onclick=async()=>{
+    if(!state?.lab?.collectionId||downloading||!canArchive())return;
+    downloading=true;update(state);$('collection-notice').textContent='Enregistrement de la collecte sur le serveur…';
+    try{const result=await archive({collectionId:state.lab.collectionId,animateur:globalThis.KuikuizLogs.pack(journal.reports(),state.roomId)});$('collection-notice').textContent='Collecte enregistrée sur le serveur : '+result.name+' · '+result.received+' / '+result.total+' journaux participants reçus.';}
+    catch{$('collection-notice').textContent='Enregistrement non confirmé. Réessayez ou téléchargez l’export JSON.';}
     finally{downloading=false;update(state);}
   };
   update(null);

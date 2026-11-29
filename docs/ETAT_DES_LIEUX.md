@@ -2,11 +2,23 @@
 
 ## HTTPS public : premier jalon validé
 
-[P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md) : HTTPS et pong WSS sur https://jeu.ddns.net validés depuis le PC et Chrome du Pixel en données mobiles, sans avertissement. Certificat public Let’s Encrypt, DynDNS Livebox et renouvellement planifié. Redémarrage réel restant à recetter ; seule la sonde est publiée, pas le quiz.
+**Jeu public désormais déployé — P35.** https://jeu.ddns.net sert le quiz complet. Quiz automatisé public positif (3 000 points, confirmations, doublons, reconnexion), 79 tests réussis. Recette manuelle déclarée positive : Pixel animateur, Raspberry hôte, PC/iPhone/Redmi joueurs. Codes publics aléatoires à six chiffres et limites d’essai ; nouvelle base Raspberry distincte. Collecte publique d’essai autorisée par configuration depuis web31, à activer explicitement par l’animateur de chaque salle ; recette physique restante. Reconnexion et hors ligne iPhone restent à tester séparément. Voir [P35](experiments/P35_JEU_HTTPS_PUBLIC_RASPBERRY.md) ; les résultats de sonde ci-dessous décrivent le jalon précédent.
+
+**Safari iPhone : première sonde positive le 29 novembre.** Sur iPhone 15 Pro, iOS 26.6.2 déclaré, en données mobiles uniquement (sans Wi-Fi local), l’utilisateur confirme l’ouverture de https://jeu.ddns.net sans erreur et un pong WSS. Le quiz complet est ensuite déclaré positif dans P35 ; préparation hors ligne restant à tester. Voir [P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md#première-recette-safari-iphone--29-novembre-2026).
+
+**Reprise Safari après quiz validée manuellement :** rechargement, retour après changement d’application et coupure/retour des données mobiles sans rechargement, avec accès et 3 000 points conservés. Essais sur classement final ; question en cours, verrouillage et hors ligne restent distincts : [P35](experiments/P35_JEU_HTTPS_PUBLIC_RASPBERRY.md#reprise-safari-après-le-quiz).
+
+[P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md) : HTTPS et pong WSS initialement validés avec la sonde, certificat public Let’s Encrypt, DynDNS Livebox et renouvellement planifié. Reprise de la sonde après redémarrage validée ; reprise du nouveau serveur de jeu après redémarrage restant à recetter.
 
 Ce document présente l’état actuel et les prochaines tâches. Les règles sont dans [les spécifications](SPECIFICATIONS.md), les contraintes dans [l’architecture](ARCHITECTURE.md) et les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). L’ancien suivi chronologique est conservé dans [l’archive du 28 novembre](archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md), les preuves dans [les expériences](experiments/README.md).
 
+## Archivage des journaux
+
+Le bouton « Enregistrer la collecte sur la Raspberry » est déployé en web32/cache v32 sur le serveur public d’essai. Archives privées hors routes web, droits animateur et quotas, accusé après synchronisation. 81 tests et parcours navigateur positifs ; recette physique restante. Voir [P36](experiments/P36_ARCHIVAGE_JOURNAUX_RASPBERRY.md).
+
 ## Prototype disponible
+
+**À surveiller : disponibilité réseau de Quizcotte.** Deuxième perte de connexion signalée le 29 novembre malgré une Raspberry allumée, cause non établie. Retour après redémarrage : adresse 192.168.1.34, réservation DHCP déclarée dans la Livebox, démarrage automatique des écoutes et HTTPS/pong WSS publics positifs. Recette iPhone à reprendre ; stabilité à surveiller. Journaux du démarrage précédent non disponibles par journalctl : [incident P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md#incident-réseau-récurrent--29-novembre-2026).
 
 **Version Android installée : 0.29-experiment ; cache v20.** Buzzer recetté sur Pixel/Redmi ; préparation du Pixel depuis la Raspberry en cours de recette. La recette physique des ajouts 0.27 est reportée à la prochaine séance. Une compilation ou un test PC ne vaut pas validation sur téléphone.
 
@@ -31,7 +43,7 @@ Des parcours HTTPS/WSS sans Internet ont réussi en laboratoire sur le point d�
 
 La préparation est une règle commune aux modes Internet, local autonome et connexion limitée. La cible prévoit aussi un premier accès depuis l’hôte préparé sans Internet. Le certificat, la résolution DNS et l’accès réseau permettant ce parcours pour de vrais utilisateurs restent à résoudre. Un domaine acheté ne garantit pas la résolution hors Internet ; une configuration DNS manuelle n’est pas le parcours produit retenu.
 
-L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes donnent des résultats partiels : transport Chrome Redmi positif dans le montage local étudié, échec Firefox de cette sonde distinct des quiz HTTPS déjà réussis. La distribution locale universelle reste à démontrer ; seule la sonde publique P34 est validée.
+L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes donnent des résultats partiels : transport Chrome Redmi positif dans le montage local étudié, échec Firefox de cette sonde distinct des quiz HTTPS déjà réussis. La distribution locale universelle reste à démontrer ; la sonde P34 puis le quiz automatisé public P35 sont validés.
 
 ## Prochaines tâches
 
@@ -45,7 +57,7 @@ L’ordre des lots techniques indépendants pourra être ajusté après les rece
 
 ## Fonctions encore absentes ou partielles
 
-Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, vrai QR code, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; leur durabilité et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, seule la sonde P34 est déployée sur Internet.
+Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, vrai QR code, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; leur durabilité et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, le jeu expérimental est désormais déployé sur Internet selon P35.
 
 ## Entretien du dépôt
 

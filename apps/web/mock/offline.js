@@ -5,7 +5,7 @@
  */
 import {journal} from '/diagnostic.js';
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
-const CACHE='kuikuiz-mock-shell-v20';
+const CACHE='kuikuiz-mock-shell-v36';
 const FILES=['/','/app.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 async function check(){
   try{
@@ -43,3 +43,13 @@ if(isSecureContext&&'serviceWorker' in navigator){
   }).catch(()=>{status.textContent='Préparation hors ligne impossible. Rechargez avec l’hôte disponible.';status.dataset.ready='false';});
 }
 check();
+
+// Le libellé vient du worker qui contrôle cette page, pas d’une version HTML figée.
+function showActiveCache(){
+ const label=document.getElementById('cache-version'),worker=navigator.serviceWorker?.controller;if(!label)return;
+ if(!worker){label.textContent='Cache actif : aucun worker ne contrôle cette page.';return;}
+ const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();label.textContent='Cache actif : version non identifiée.';},2000);
+ channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();label.textContent='Cache actif : '+(typeof event.data?.cache==='string'?event.data.cache:'version non identifiée');};
+ worker.postMessage({type:'query-version'},[channel.port2]);
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',showActiveCache);showActiveCache();}

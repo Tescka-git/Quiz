@@ -60,12 +60,13 @@ export class MockRooms {
       return {...result,confirmed:['accepted-in-memory','duplicate'].includes(result.status)};
     });
   }
-  create(mode='quiz') {
+  create(mode='quiz',publicCodes=false) {
     if(!['quiz','buzzer'].includes(mode))throw Error('invalid-message');
-    // Maquette de laboratoire seulement : codes courts distincts, jamais réattribués.
+    // Laboratoire : code court prévisible ; essai Internet : code aléatoire à six chiffres.
+    // Aucun code n’est réattribué tant que la salle est conservée dans cette base.
     let code;
     for(let attempt=0;attempt<10000;attempt++){
-      const candidate=String((1234+attempt)%10000).padStart(4,'0');
+      const candidate=publicCodes?String(randomBytes(4).readUInt32BE()%1000000).padStart(6,'0'):String((1234+attempt)%10000).padStart(4,'0');
       if(!this.db.prepare('SELECT id FROM mock_rooms WHERE code=?').get(candidate)){code=candidate;break;}
     }
     if(!code)throw new Error('Laboratory room codes exhausted');

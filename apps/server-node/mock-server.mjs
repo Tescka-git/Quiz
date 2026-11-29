@@ -4,6 +4,7 @@
  * Sérialise les messages ; n’expose pas l’état moteur brut aux clients.
  */
 import { createServer } from 'node:http';
+import {createCollectionArchive} from './collection-archive.mjs';
 import { createServer as createHttpsServer } from 'node:https';
 import { WebSocketServer, WebSocket } from 'ws';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -16,7 +17,7 @@ import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile}={}) {
+export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
   if(createHash('sha256').update(bytes).digest('hex')!==manifest.sha256)throw new Error('Invalid engine hash');
@@ -44,20 +45,47 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
     {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
-  const routes=new Map([['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/app.js','app.js'],['/style.css','style.css'],
+  const routes=new Map([['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/app.js','app.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
     ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
-  const trustedOrigin=request=>request.headers.origin===`${tls?'https':'http'}://${request.headers.host}`;
+  const expected=publicOrigin?new URL(publicOrigin):null;
+  if(expected&&(expected.protocol!=='https:'||expected.pathname!=='/'||expected.search||expected.hash||expected.username||expected.password))throw Error('Invalid public origin');
+  const trustedOrigin=request=>request.headers.origin===(expected?.origin||`${tls?'https':'http'}://${request.headers.host}`);
+  if(!Number.isInteger(publicRoomLimit)||publicRoomLimit<1||publicRoomLimit>1000)throw Error('Invalid room limit');
+  let lastCreation=0;
+  const archive=archiveDirectory?createCollectionArchive(archiveDirectory):null;
   const handler=async(request,response)=>{
     try {
+      if(expected&&request.headers.host!==expected.host){response.writeHead(421).end();return;}
       const path=new URL(request.url,'http://localhost').pathname;
       if(path==='/connection.json'&&request.method==='GET'){
-        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket'}));return;
+        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',journalArchive:Boolean(archive)}));return;
+      }
+      if(path==='/api/collections/archive'&&request.method==='POST'){
+        if(!archive){response.writeHead(404).end();return;}
+        if(!trustedOrigin(request)||expected&&!allowPublicCollection){response.writeHead(403).end();return;}
+        let identity;
+        try{const token=/^Bearer ([a-f0-9]{48})$/.exec(request.headers.authorization||'')?.[1];if(!token)throw Error();identity=rooms.authenticate('host',request.headers['x-kuikuiz-room'],token);}catch{response.writeHead(403).end();return;}
+        if(!request.headers['content-type']?.startsWith('application/json')){response.writeHead(415).end();return;}
+        let size=0,chunks=[];for await(const chunk of request){size+=chunk.length;if(size>160*1024){response.writeHead(413).end();return;}chunks.push(chunk);}
+        let value;try{value=JSON.parse(Buffer.concat(chunks).toString());}catch{response.writeHead(400).end();return;}
+        if(!value||typeof value.collectionId!=='string'){response.writeHead(400).end();return;}
+        const lab=labRooms.get(identity.roomId),collection=lab?.collection;
+        if(!lab?.enabled||!collection||value.collectionId!==collection.id){response.writeHead(409).end();return;}
+        const clean=context.KuikuizLogs.pack([{metadata:value.animateur?.metadata,events:[]}],identity.roomId);
+        clean.events=(Array.isArray(value.animateur?.events)?value.animateur.events.slice(-300):[]).map(e=>context.KuikuizLogs.cleanEvent(e,identity.roomId)).filter(Boolean);clean.truncated=value.animateur?.truncated===true;
+        if(context.KuikuizLogs.size(clean)>131072){response.writeHead(413).end();return;}
+        const online=[...wss.clients].filter(p=>p.readyState===WebSocket.OPEN&&p.identity?.roomId===identity.roomId&&p.identity.role==='player').map(p=>p.identity.playerId);
+        const view=context.KuikuizLogs.view(lab,identity,online,false);
+        const output=JSON.parse(JSON.stringify({schema:2,roomId:identity.roomId,collectionId:collection.id,session:collection.session,server:collection.server,storage:'raspberry-private-archive',animateur:clean,participants:collection.players.map(p=>({...view.players.find(x=>x.id===p.id),events:p.done?p.events:[]}))}));
+        try{const result=await archive(output);response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({...result,received:output.participants.filter(p=>p.received).length,total:output.participants.length}));}catch(error){response.writeHead(error.message==='archive-limit'?507:500).end();}return;
       }
       if(path==='/api/rooms'&&request.method==='POST') {
         if(!trustedOrigin(request)){response.writeHead(403).end();return;}
         const mode=new URL(request.url,'http://localhost').searchParams.get('mode')||'quiz';if(!['quiz','buzzer'].includes(mode)){response.writeHead(400).end();return;}
-        const created=rooms.create(mode);response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
+        if(expected&&rooms.db.prepare('SELECT count(*) AS n FROM mock_rooms').get().n>=publicRoomLimit){response.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'room-limit'}));return;}
+        if(expected&&Date.now()-lastCreation<2000){response.writeHead(429,{'Retry-After':'2','Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'create-rate-limit'}));return;}
+        const created=rooms.create(mode,Boolean(expected));if(expected)lastCreation=Date.now();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
       const name=routes.get(path);const body=await assetReader(assetPath('/'+name));
@@ -67,9 +95,10 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     }catch{response.writeHead(500).end('Service indisponible');}
   };
   const server=tls?createHttpsServer({...tls,minVersion:'TLSv1.2'},handler):createServer(handler);
-  const wss=new WebSocketServer({noServer:true,maxPayload:4096});
+  server.maxConnections=expected?80:undefined;server.headersTimeout=5000;server.requestTimeout=10000;
+  const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   server.on('upgrade',(request,socket,head)=>{
-    if(request.url!=='/socket'||!trustedOrigin(request)){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
+    if(request.url!=='/socket'||!trustedOrigin(request)||(expected&&(request.headers.host!==expected.host||wss.clients.size>=64))){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
     wss.handleUpgrade(request,socket,head,ws=>wss.emit('connection',ws,request));
   });
   const send=(socket,data)=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
@@ -120,6 +149,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         const message=parseClientMessage(raw.toString());diagnosticMessage=message;
         if(!socket.identity) {
           if(message.type==='join') {
+            if(expected){const room=rooms.db.prepare('SELECT id FROM mock_rooms WHERE code=?').get(message.code);if(room&&rooms.players(room.id).length>=30)throw Error('forbidden');}
             const credentials=rooms.join(message.code,message.name);
             socket.identity=rooms.authenticate('player',credentials.roomId,credentials.token);send(socket,{v:1,type:'credentials',...credentials});
           }else if(message.type==='host'||message.type==='player')socket.identity=rooms.authenticate(message.type,message.roomId,message.token);
@@ -128,6 +158,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         }
         if(['host','player','join'].includes(message.type))throw new Error('forbidden');
         if(message.type==='lab-mode'||message.type.startsWith('logs-')){
+          if(expected&&!allowPublicCollection){send(socket,{v:1,type:'logs-error',code:'logs-disabled'});return;}
           try{
             const id=socket.identity.roomId;
             if(!labRooms.has(id)&&message.type==='lab-mode'&&message.enabled&&labRooms.size>=4)throw Error('logs-limit');

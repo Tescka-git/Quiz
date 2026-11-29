@@ -1,15 +1,15 @@
 {
-  "version": "f16663e584ee4122f23eb093c0bffaf90c160551cf9a8a25b33eb50af0073049",
+  "version": "3c4d8154a2f2cd4c62af32c5b78ab8fdce463732fab11eb6d6a23d1f948ad5c4",
   "resources": [
     {
       "url": "/",
-      "bytes": 10010,
-      "sha256": "c2599003d6ac0b3a682dc77a78270550f6dbfded8cdc98c2af28a4c510cdafae"
+      "bytes": 11275,
+      "sha256": "bba99089ec8e289f329ea32830e6f932f542915708566c35ae6aa82e3976d0ad"
     },
     {
       "url": "/app.js",
-      "bytes": 34509,
-      "sha256": "7cdc06c1a6b9ba7c7d29b854314915612b6ebb3012c3b28e630ccc5bfe559777"
+      "bytes": 39518,
+      "sha256": "769bef92bb40b5373c4e3eeca4c8afefb0a2aebe86dd71789b0b638504c1bea7"
     },
     {
       "url": "/buzzer-ui.js",
@@ -18,8 +18,8 @@
     },
     {
       "url": "/collection.js",
-      "bytes": 8295,
-      "sha256": "191ba140884b9776523ec4cb12a31f4e0e69402ba9690043d3e3806a433ae1c4"
+      "bytes": 9208,
+      "sha256": "d8abd05842b93ca2cfbfc546ad3eb256911ea32580b893f68965a4f2485f56d1"
     },
     {
       "url": "/log-collection.js",
@@ -33,13 +33,13 @@
     },
     {
       "url": "/diagnostic.js",
-      "bytes": 2963,
-      "sha256": "de535b0eed3d35220e58bddad62aa75990f6ffbe18882e615af6279ff86be15a"
+      "bytes": 3173,
+      "sha256": "3478f606ee703bcef56ae3a4cb2e2d1002eebc3d966dc3b0efd8db30ae97905f"
     },
     {
       "url": "/offline.js",
-      "bytes": 3155,
-      "sha256": "f49f72ecf59d1ad78a8126ba20fc2daa1b07496870ecff5cc6a970939c0cfcc2"
+      "bytes": 4018,
+      "sha256": "30b6ededa8c8d1bbb1340c98baf719f867fc31ed4574f8acf07e95da48a01982"
     },
     {
       "url": "/preparation.js",
@@ -48,13 +48,13 @@
     },
     {
       "url": "/style.css",
-      "bytes": 25549,
-      "sha256": "54282b42dff80c75eb8841a848fb2a882727bd7a680db29fe4167ce9b7083a47"
+      "bytes": 27820,
+      "sha256": "125dd7e8280de4e9142958e6c60a28a15256df1fbd6d3fb840b72c4cbdf9bd83"
     },
     {
       "url": "/sw.js",
-      "bytes": 2869,
-      "sha256": "c3c49122ac140b489c62152683bcb6f230a9c1f35cd287894d381a15edd8c00b"
+      "bytes": 3198,
+      "sha256": "c234199fe50c323dd6c7eec1876f92426047ccffbbee0505d0e87366e8f96c21"
     },
     {
       "url": "/manifest.webmanifest",
