@@ -165,3 +165,7 @@ Statut : premier mode Buzzer intégré aux salles en préparation 0.28 ; recette
 ### Développement progressif et points techniques ouverts
 
 Le premier lot partage un moteur TypeScript de buzzer entre Node et Android, avec stockage dans les salles existantes. La collecte des suivants dure expérimentalement 1,5 seconde après le premier buzz ; ce réglage n’est pas un délai de réarmement et sera confronté aux essais. Le réarmement reste manuel. Voir [P32](experiments/P32_BUZZER_INTEGRE.md). Restent à concevoir : intégration aux questions, signal explicite de proposition orale, points propres aux quiz buzzer, exclusions après mauvaise réponse, signal sonore et synchronisation des médias. Aucune nouvelle infrastructure n’est choisie.
+
+### Préparation de l’hôte — parcours d’essai validé le 29 novembre
+
+Raspberry comme source du quiz, Pixel comme hôte et animateur, Redmi et PC comme joueurs. Le Pixel prépare une copie vérifiée du quiz et de ses ressources, puis peut les servir et mener la partie même si la source est devenue inaccessible. Le rôle de source ne lui donne pas autorité sur les réponses. Le premier prototype de ce parcours est borné et documenté dans [P33](experiments/P33_PREPARATION_HOTE_RASPBERRY.md) ; il ne constitue pas une solution de distribution publique.

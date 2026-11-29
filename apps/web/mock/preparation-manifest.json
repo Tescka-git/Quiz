@@ -1,15 +1,15 @@
 {
-  "version": "3c01831db4fff39a17512dd7452ca6448ec260ca2051c568e531c03d43460235",
+  "version": "f16663e584ee4122f23eb093c0bffaf90c160551cf9a8a25b33eb50af0073049",
   "resources": [
     {
       "url": "/",
-      "bytes": 9973,
-      "sha256": "6da737e0ee1328198eca98d607216fbf33208892782a2359ef451c17f2ca17a6"
+      "bytes": 10010,
+      "sha256": "c2599003d6ac0b3a682dc77a78270550f6dbfded8cdc98c2af28a4c510cdafae"
     },
     {
       "url": "/app.js",
-      "bytes": 34369,
-      "sha256": "5b513996c9c3148ca8bb6cc9b10c39e553f1a1dd36aab466d13c0cc651af4fb1"
+      "bytes": 34509,
+      "sha256": "7cdc06c1a6b9ba7c7d29b854314915612b6ebb3012c3b28e630ccc5bfe559777"
     },
     {
       "url": "/buzzer-ui.js",
@@ -34,12 +34,12 @@
     {
       "url": "/diagnostic.js",
       "bytes": 2963,
-      "sha256": "3ef3e6b4e6706cbc0fd6753835d9f7ff161889fd6be24476773de158d8e5037b"
+      "sha256": "de535b0eed3d35220e58bddad62aa75990f6ffbe18882e615af6279ff86be15a"
     },
     {
       "url": "/offline.js",
       "bytes": 3155,
-      "sha256": "338c4ad184d6b3d229596f035f9b39d568160341dac82d2809dcbf4c58a6416a"
+      "sha256": "f49f72ecf59d1ad78a8126ba20fc2daa1b07496870ecff5cc6a970939c0cfcc2"
     },
     {
       "url": "/preparation.js",
@@ -54,7 +54,7 @@
     {
       "url": "/sw.js",
       "bytes": 2869,
-      "sha256": "aaaf848e30b61277b523f9b5940f33c2544450c11ec2edc441ef7ff4c13c92fe"
+      "sha256": "c3c49122ac140b489c62152683bcb6f230a9c1f35cd287894d381a15edd8c00b"
     },
     {
       "url": "/manifest.webmanifest",

@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         LinearLayout layout = new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(28,64,28,28);
         TextView title = new TextView(this); title.setText("Kuikuiz — Prototype local\nMaquette : 3 questions, moteur partagé, SQLite. HTTP/ws ou HTTPS/WSS de laboratoire ; cache PWA à tester."); layout.addView(title);
+        Button prepare=new Button(this);prepare.setText("Préparer le quiz depuis la Raspberry");layout.addView(prepare);prepare.setOnClickListener(view->QuizService.preparePackage(this));
         Button game=new Button(this);game.setText("Héberger la maquette de quiz");layout.addView(game);
         game.setOnClickListener(view->{
             if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},10);return;}

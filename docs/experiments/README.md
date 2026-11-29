@@ -58,3 +58,5 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P31 — Fiche d’essai, contexte des appareils et journal serveur](P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)
 
 - [P32 — Mode Buzzer intégré aux salles](P32_BUZZER_INTEGRE.md)
+
+- [P33 — Préparation du Pixel depuis la Raspberry](P33_PREPARATION_HOTE_RASPBERRY.md)

@@ -4,7 +4,7 @@ Ce document présente l’état actuel et les prochaines tâches. Les règles so
 
 ## Prototype disponible
 
-**Version Android installée : 0.28-experiment ; cache v19, mode Buzzer intégré.** Sonde HTTPS/WSS sur le Pixel positive avec clients simulés ; recette tactile Pixel/Redmi restante. La recette physique des ajouts 0.27 est reportée à la prochaine séance. Une compilation ou un test PC ne vaut pas validation sur téléphone.
+**Version Android installée : 0.29-experiment ; cache v20.** Buzzer recetté sur Pixel/Redmi ; préparation du Pixel depuis la Raspberry en cours de recette. La recette physique des ajouts 0.27 est reportée à la prochaine séance. Une compilation ou un test PC ne vaut pas validation sur téléphone.
 
 Le même moteur TypeScript autonome fonctionne dans les adaptateurs Node et Android, sans Node.js embarqué. Le parcours jouable comporte trois questions à choix unique, chronomètre autoritaire, pause, clôture automatique lorsque tous les joueurs initiaux ont répondu ou à l’échéance, scores cumulés, correction et podium partagé. L’animateur garde la main sur le classement et la question suivante.
 
@@ -56,3 +56,7 @@ Vérifications du rangement documentaire et des commentaires : 66 tests existant
 Choix Quiz/Buzzer dans la création existante, même accueil et code, panneau Buzzer, premier et ordre des suivants, réarmement manuel, doublons/reconnexions et état SQLite durable intégrés. Le moteur TypeScript buzzer est distinct mais partagé exactement entre Node et Android ; le moteur quiz et les anciennes salles sont conservés. [P32](experiments/P32_BUZZER_INTEGRE.md) suit les preuves et limites, notamment le réglage de collecte à 1,5 seconde et les essais sur téléphones encore nécessaires.
 
 Première recette tactile 0.28 Pixel animateur/hôte et Redmi joueur positive : premier armement/buzz, confirmation affichée, désactivation du bouton, réarmement manuel et nouveau buzz unique. Reconnexion physique Redmi sans recharge également confirmée : statut connecté, buzz et position conservés sans doublon. Délai non mesuré ; buzz rapprochés de plusieurs téléphones, redémarrage natif et fonctionnement sans Internet restent à tester séparément.
+
+## Préparation depuis la Raspberry — 0.29
+
+[P33](experiments/P33_PREPARATION_HOTE_RASPBERRY.md) ajoute publication réservée à l’hôte, format commun, contrôle d’intégrité, activation SQLite privée et provenance des nouvelles salles. Source dédiée sur Quizcotte : port 4191, distinct du jeu/DNS existants. 76 tests, parcours navigateur et cache v20 positifs, APK installé. Préparation Android, arrêt de la source puis démarrage HTTPS/WSS Pixel et relecture de la copie locale positifs. Recette manuelle salle 1248 réussie : Pixel hôte/animateur, Redmi et PC joueurs, trois questions, 3 000 points chacun ex æquo et podium partagé. Source de paquets arrêtée avant le jeu ; aucune coupure globale d’Internet. Autorité publique de laboratoire ajoutée avec accord à CurrentUser\\Root sur Windows pour cet essai ; retrait après tests restant à effectuer, empreinte précisée dans P33.

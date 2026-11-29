@@ -137,7 +137,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
             if(['logs-begin','logs-item','logs-end'].includes(message.type)&&peers.find(peer=>peer.identity.playerId===socket.identity.playerId)!==socket)throw Error('logs-forbidden');
             const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,message.type==='logs-request'?randomBytes(12).toString('hex'):'');
             if(lab.enabled)labRooms.set(id,lab);else labRooms.delete(id);
-            context.KuikuizLogs.configure(lab,{version:'0.28-experiment',clientId:diagnosticId,platform:'Node.js '+process.version});
+            context.KuikuizLogs.configure(lab,{version:'0.29-experiment',clientId:diagnosticId,platform:'Node.js '+process.version});
             if(message.type==='lab-mode')record(socket.identity,'laboratory.enabled');
             if(reply)send(socket,{v:1,...reply});
             if(!['logs-item','logs-read','logs-summary','logs-server-read'].includes(message.type))publish();

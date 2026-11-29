@@ -10,18 +10,23 @@ public final class QuizService extends android.app.Service {
     private static volatile String status="Maquette arrêtée.";
     // File commune aux instances successives : terminer l'ancien sandbox avant le suivant.
     private static final java.util.concurrent.ExecutorService lifecycle=java.util.concurrent.Executors.newSingleThreadExecutor(r->new Thread(r,"game-lifecycle"));
+    private static volatile boolean hosting;
     private QuizHost host;
     private boolean started;
     private boolean secure;
     private volatile boolean stopping;
     static synchronized void write(String message){android.util.Log.i("KuikuizGame",message);if(status.length()>12000)status="";status+="\n"+message;}
     static String status(){return status;}
+    static void preparePackage(android.content.Context context){
+        if(hosting){write("Préparation : arrêter l’hébergement avant de télécharger un quiz.");return;}
+        lifecycle.execute(()->{try{HostPreparation.download(context.getApplicationContext());}catch(Exception e){write("Préparation non terminée. Ancien paquet conservé ; vérifier la source ou réessayer. ("+e.getClass().getSimpleName()+")");}});
+    }
     @Override public android.os.IBinder onBind(android.content.Intent intent){return null;}
     @Override public int onStartCommand(android.content.Intent intent,int flags,int id){
         if(intent!=null&&"STOP".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
         boolean requested=intent!=null&&intent.getBooleanExtra("secure",false);
         if(started){if(requested!=secure)write("Arrêter la maquette avant de changer de mode HTTP/HTTPS.");return START_NOT_STICKY;}
-        secure=requested;
+        secure=requested;hosting=true;
         android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
         manager.createNotificationChannel(new android.app.NotificationChannel("game","Maquette Kuikuiz",android.app.NotificationManager.IMPORTANCE_LOW));
         android.app.PendingIntent open=android.app.PendingIntent.getActivity(this,2,new android.content.Intent(this,MainActivity.class),android.app.PendingIntent.FLAG_IMMUTABLE);
@@ -35,5 +40,5 @@ public final class QuizService extends android.app.Service {
         });}
         return START_NOT_STICKY;
     }
-    @Override public void onDestroy(){stopping=true;lifecycle.execute(()->{if(host!=null){host.close();host=null;}write("Maquette arrêtée.");});stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
+    @Override public void onDestroy(){stopping=true;lifecycle.execute(()->{if(host!=null){host.close();host=null;}hosting=false;write("Maquette arrêtée.");});stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
 }

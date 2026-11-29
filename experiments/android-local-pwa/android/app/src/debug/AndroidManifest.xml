@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Exception du laboratoire uniquement ; pas d'autorisation HTTP globale dans le produit. -->
+    <application android:networkSecurityConfig="@xml/lab_network_security_config" />
+</manifest>

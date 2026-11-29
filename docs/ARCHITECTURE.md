@@ -152,3 +152,7 @@ Les essais sur Pixel valident le runtime et le pont retenus pour les scénarios 
 ## Mode Buzzer intégré — préparation 0.28
 
 Le choix Quiz/Buzzer réutilise salles, accès, préparation et interfaces web. Un moteur TypeScript pur distinct, packages/buzzer, conserve le moteur quiz et son empreinte. L’artefact buzzer est vérifié et chargé à l’identique sur Node/Android ; ses API d’environnement et dépendances externes sont refusées au build. Table additive mock_buzzer avec état et empreinte ; les anciennes salles sans ligne restent des quiz. Les buzz sont confirmés après commit, un par joueur et séquence, avec retransmission idempotente ; une reprise ferme la séquence active sans perdre l’ordre enregistré et attend le réarmement manuel. Projection partagée et ordre hôte, sans horloge client. [P32](experiments/P32_BUZZER_INTEGRE.md) décrit le réglage expérimental de collecte et les recettes restantes.
+
+## Préparation de l’hôte depuis une source — 0.29
+
+[P33](experiments/P33_PREPARATION_HOTE_RASPBERRY.md) ajoute un paquet de données privé publié par la Raspberry et activé sur Android après contrôles et transaction SQLite. Pas de code téléchargé ; questions copiées dans les nouvelles salles, corrections hors manifeste public. Premier lot borné à l’illustration existante, interface encore embarquée. Source HTTP avec accès réservé pour le laboratoire, sans garantie de confidentialité du transfert ; production HTTPS non résolue. Les parties et certificats existants sont conservés.

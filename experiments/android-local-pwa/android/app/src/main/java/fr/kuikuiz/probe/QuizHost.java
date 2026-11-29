@@ -43,6 +43,7 @@ final class QuizHost implements AutoCloseable {
     private final String diagnosticId=java.util.UUID.randomUUID().toString();
     private final Map<String,JSONObject> labRooms = new HashMap<>();
     private String buzzerHash;
+    private JSONObject preparedPacket;
     private JSONObject resourceManifest;
     private boolean hostFilesReady;
     private final SecureRandom random = new SecureRandom();
@@ -60,7 +61,8 @@ final class QuizHost implements AutoCloseable {
     private String socketAuthority(String host){return host.replaceFirst(":"+httpPort+"$",":"+socketPort);}
     private static JSONObject object(String text) throws Exception { return new JSONObject(text); }
     private static double now() { return SystemClock.elapsedRealtime(); }
-    private String textAsset(String name) throws Exception { return new String(EngineBridge.asset(context,name),StandardCharsets.UTF_8); }
+    private byte[] resourceBytes(String name) throws Exception {return preparedPacket!=null&&"media/preparation.svg".equals(name)?HostPreparation.image(preparedPacket):EngineBridge.asset(context,name);}
+    private String textAsset(String name) throws Exception { return new String(resourceBytes(name),StandardCharsets.UTF_8); }
     private String token(int count) { byte[] bytes=new byte[count];random.nextBytes(bytes);StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString(); }
     private static String hash(String value) throws Exception {StringBuilder out=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)))out.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return out.toString();}
     private JSONObject row(String sql,String... args) throws Exception {
@@ -109,6 +111,7 @@ final class QuizHost implements AutoCloseable {
         db.beginTransaction();try{
             db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,questions.toString()});
             if("buzzer".equals(mode))db.execSQL("INSERT INTO mock_buzzer VALUES (?,?,?)",new Object[]{id,engine.json("KuikuizBuzzer.create()").toString(),buzzerHash});
+            if(preparedPacket!=null&&"quiz".equals(mode))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         return new JSONObject().put("role","host").put("roomId",id).put("token",secret).put("code",code);
@@ -125,7 +128,7 @@ final class QuizHost implements AutoCloseable {
             JSONArray resources=resourceManifest.getJSONArray("resources");
             for(int i=0;i<resources.length();i++){
                 JSONObject resource=resources.getJSONObject(i);String path=resource.getString("url");
-                byte[] bytes=EngineBridge.asset(context,"/".equals(path)?"index.html":path.substring(1));
+                byte[] bytes=resourceBytes("/".equals(path)?"index.html":path.substring(1));
                 StringBuilder digest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(bytes))digest.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
                 if(bytes.length!=resource.getInt("bytes")||!digest.toString().equals(resource.getString("sha256")))throw new Exception("resource-invalid");
             }
@@ -140,6 +143,7 @@ final class QuizHost implements AutoCloseable {
         }
         boolean selfReady=revision.equals(prepared.get(requester));
         JSONObject result=engine.json("kuikuizPreparation("+resourceManifest+","+hostFilesReady+","+players(id)+","+readyPlayers+","+("host".equals(identity.getString("role"))?selfReady:hostPrepared)+","+selfReady+")");
+        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
         result.put("check",preparationChecks.containsKey(id)?preparationChecks.get(id):0).put("launchPending",pendingStarts.containsKey(id));return result;
     }
     private JSONArray onlinePlayers(String id) throws Exception {
@@ -172,7 +176,7 @@ final class QuizHost implements AutoCloseable {
             JSONObject outcome=engine.json("(function(){try{var lab="+lab+";var reply=KuikuizLogs.command(lab,"+identity+","+message+","+players(id)+","+onlinePlayers(id)+","+JSONObject.quote(snapshot(identity,socket).getString("phase"))+","+JSONObject.quote(token(12))+");return {state:lab,reply:reply};}catch(e){return {error:e.message};}})()");
             if(outcome.has("error"))throw new Exception(outcome.getString("error"));
             JSONObject updated=outcome.getJSONObject("state");if(updated.getBoolean("enabled")){
-                JSONObject metadata=new JSONObject().put("version","0.28-experiment").put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
+                JSONObject metadata=new JSONObject().put("version","0.29-experiment").put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
                 updated=engine.json("(function(){var lab="+updated+";KuikuizLogs.configure(lab,"+metadata+");return lab;})()");labRooms.put(id,updated);
                 if("lab-mode".equals(type))record(identity,"laboratory.enabled",new JSONObject());
             }else labRooms.remove(id);
@@ -308,15 +312,16 @@ final class QuizHost implements AutoCloseable {
         final javax.net.ssl.SSLContext tls=material==null?null:material.context;
         // Toutes les utilisations du pont et de SQLite se font sur ce même worker.
         worker.submit(()->{try{
-            engine=new EngineBridge(context);
+            engine=new EngineBridge(context);engine.evaluate(textAsset("host-package.js"));preparedPacket=HostPreparation.read(context,engine);
             String buzzerCode=textAsset("buzzer.js");StringBuilder buzzerDigest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(buzzerCode.getBytes(StandardCharsets.UTF_8)))buzzerDigest.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
             buzzerHash=object(textAsset("buzzer-manifest.json")).getString("sha256");if(!buzzerHash.equals(buzzerDigest.toString()))throw new Exception("Invalid buzzer hash");engine.evaluate(buzzerCode);
-            engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=new JSONArray(textAsset("mock-quiz.json"));resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
+            engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=preparedPacket==null?new JSONArray(textAsset("mock-quiz.json")):preparedPacket.getJSONArray("questions");resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
             // Nouveau comportement métier : conserver les bases précédentes sans les réinterpréter.
             db=context.openOrCreateDatabase("kuikuiz-playable-v4.db",Context.MODE_PRIVATE,null);db.disableWriteAheadLogging();db.setForeignKeyConstraintsEnabled(true);
             try(Cursor journal=db.rawQuery("PRAGMA journal_mode=DELETE",null)){if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))throw new Exception("Mode de journal SQLite indisponible");}
             if(android.os.Build.VERSION.SDK_INT>=30)db.execPerConnectionSQL("PRAGMA synchronous=EXTRA",null);else db.execSQL("PRAGMA synchronous=EXTRA");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_rooms(id TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL,host_hash TEXT NOT NULL,engine_hash TEXT NOT NULL,question_json TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS mock_room_sources(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id),title TEXT NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_buzzer(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id),state_json TEXT NOT NULL,engine_hash TEXT NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_podium(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id))");
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_players(id TEXT PRIMARY KEY,room_id TEXT NOT NULL REFERENCES mock_rooms(id),name TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL)");

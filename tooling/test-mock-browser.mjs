@@ -145,7 +145,7 @@ try{
   await player.locator('#full-ranking').waitFor({state:'visible'});
   assert.equal(await player.locator('#podium').isVisible(),true);
   await player.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
-  assert.match(await player.locator('#interface-version').textContent(),/0.28-experiment/);
+  assert.match(await player.locator('#interface-version').textContent(),/0.29-experiment/);
   await player.reload();await player.locator('#podium').waitFor({state:'visible'});
   assert.equal(await host.locator('#podium').isVisible(),true);
   await host.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);

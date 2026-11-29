@@ -10,7 +10,7 @@ const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
 let storage;try{storage=localStorage;}catch{}
 const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
 try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
-export const journal=createJournal({storage,id:runId,metadata:{version:'0.28-experiment',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.29-experiment',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
 journal.record('page.loaded');
 const deviceLabel=document.getElementById('device-label');deviceLabel.value=journal.snapshot().metadata.deviceLabel;
 deviceLabel.onchange=()=>{const value=deviceLabel.value.slice(0,64);journal.setDeviceLabel(value);try{storage.setItem('kuikuiz.debug.device-label',value);}catch{}};

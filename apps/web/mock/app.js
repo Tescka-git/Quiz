@@ -246,7 +246,7 @@ function render(){
   setHidden('new-room',role!=='host');setHidden('join-another',role!=='player');
   const isBuzzer=snapshot.mode==='buzzer';
   setHidden('ranking-panel',isBuzzer);setHidden('buzzer-content',!isBuzzer||snapshot.phase==='lobby');
-  $('lobby-eyebrow').textContent=isBuzzer?'Le buzzer':'Le quiz';$('lobby-title').textContent=isBuzzer?'Prêts à buzzer ?':'Culture générale';
+  $('lobby-eyebrow').textContent=isBuzzer?'Le buzzer':'Le quiz';$('lobby-title').textContent=isBuzzer?'Prêts à buzzer ?':snapshot.preparation?.quizTitle||'Culture générale';
   for(const tab of $('panel-nav').querySelectorAll('button')){if(tab.dataset.panel==='ranking-panel')tab.hidden=isBuzzer;if(tab.dataset.panel==='play-panel')tab.textContent=isBuzzer?'Buzzer':role==='host'?'Pilotage':'Question';}
   const lobby=snapshot.phase==='lobby';setHidden('lobby-content',!lobby);setHidden('question-content',lobby);setHidden('lobby-code',role!=='host');
   $('start').textContent=snapshot.preparation?.launchPending?'Vérification avant lancement…':'Lancer la question';
@@ -254,6 +254,7 @@ function render(){
   $('prepare-resources').disabled=preparationRunning||!connected||!identified;
   $('preparation-summary').textContent=role==='host'?`${snapshot.preparation?.players.filter(p=>p.ready).length||0} / ${snapshot.total} joueurs prêts · ${snapshot.preparation?.hostReady?'hôte prêt':'préparation hôte à vérifier'}`:'';
   if(snapshot.preparation?.ready){if($('preparation-image').getAttribute('src')!=='/media/preparation.svg')$('preparation-image').src='/media/preparation.svg';$('preparation-image').hidden=false;}else $('preparation-image').hidden=true;
+  $('quiz-source').textContent=snapshot.mode==='buzzer'?'':snapshot.preparation?.origin||'Quiz embarqué';
   $('lobby-instruction').textContent=role==='host'?'Partagez le code. Lancez la première question quand tout le monde est prêt.':'Vous êtes inscrit. La question apparaîtra ici dès son lancement.';
   if(isBuzzer){
     $('start').textContent=snapshot.preparation?.launchPending?'Vérification avant lancement…':'Armer le buzzer';
