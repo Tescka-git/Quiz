@@ -10,7 +10,7 @@
 
 ## Étude de distribution sécurisée
 
-[P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) compare les options hors laboratoire. Domaine et certificat public propres à l'hôte avec résolution locale sont proposés à l'étude ; les permissions réseau local modernes méritent une sonde distincte mais ne chiffrent pas ws. Aucun achat, déploiement ni changement des certificats existants effectué.
+[P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) compare les options hors laboratoire. Domaine et certificat public propres à l'hôte avec résolution locale sont proposés à l'étude ; les permissions réseau local modernes méritent une sonde distincte mais ne chiffrent pas ws. Une sonde publique HTTPS/WSS distincte du jeu est validée sur la Raspberry avec jeu.ddns.net et Let’s Encrypt : voir [P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md). La distribution locale sans Internet reste à démontrer ; certificats de laboratoire conservés séparément.
 
 ## Préparation et autonomie — cible du 28 novembre
 

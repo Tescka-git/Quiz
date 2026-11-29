@@ -60,3 +60,5 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P32 — Mode Buzzer intégré aux salles](P32_BUZZER_INTEGRE.md)
 
 - [P33 — Préparation du Pixel depuis la Raspberry](P33_PREPARATION_HOTE_RASPBERRY.md)
+
+- [P34 — Préparation d’une sonde HTTPS/WSS publique sur Raspberry](P34_HTTPS_PUBLIC_RASPBERRY.md)

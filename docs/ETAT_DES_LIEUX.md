@@ -1,5 +1,9 @@
 # État des lieux — 29 novembre 2026
 
+## HTTPS public : premier jalon validé
+
+[P34](experiments/P34_HTTPS_PUBLIC_RASPBERRY.md) : HTTPS et pong WSS sur https://jeu.ddns.net validés depuis le PC et Chrome du Pixel en données mobiles, sans avertissement. Certificat public Let’s Encrypt, DynDNS Livebox et renouvellement planifié. Redémarrage réel restant à recetter ; seule la sonde est publiée, pas le quiz.
+
 Ce document présente l’état actuel et les prochaines tâches. Les règles sont dans [les spécifications](SPECIFICATIONS.md), les contraintes dans [l’architecture](ARCHITECTURE.md) et les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). L’ancien suivi chronologique est conservé dans [l’archive du 28 novembre](archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md), les preuves dans [les expériences](experiments/README.md).
 
 ## Prototype disponible
@@ -27,7 +31,7 @@ Des parcours HTTPS/WSS sans Internet ont réussi en laboratoire sur le point d�
 
 La préparation est une règle commune aux modes Internet, local autonome et connexion limitée. La cible prévoit aussi un premier accès depuis l’hôte préparé sans Internet. Le certificat, la résolution DNS et l’accès réseau permettant ce parcours pour de vrais utilisateurs restent à résoudre. Un domaine acheté ne garantit pas la résolution hors Internet ; une configuration DNS manuelle n’est pas le parcours produit retenu.
 
-L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes donnent des résultats partiels : transport Chrome Redmi positif dans le montage local étudié, échec Firefox de cette sonde distinct des quiz HTTPS déjà réussis. Aucune solution universelle de distribution ni exposition Internet n’est validée.
+L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes donnent des résultats partiels : transport Chrome Redmi positif dans le montage local étudié, échec Firefox de cette sonde distinct des quiz HTTPS déjà réussis. La distribution locale universelle reste à démontrer ; seule la sonde publique P34 est validée.
 
 ## Prochaines tâches
 
@@ -41,7 +45,7 @@ L’ordre des lots techniques indépendants pourra être ajusté après les rece
 
 ## Fonctions encore absentes ou partielles
 
-Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, vrai QR code, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; leur durabilité et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, aucun service Internet déployé.
+Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, vrai QR code, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; leur durabilité et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, seule la sonde P34 est déployée sur Internet.
 
 ## Entretien du dépôt
 
