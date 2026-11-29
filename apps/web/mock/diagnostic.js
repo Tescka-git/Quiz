@@ -1,3 +1,8 @@
+/**
+ * Adaptateur navigateur du journal : identité de chargement, contexte appareil et export.
+ * Branche les événements de page sans capturer de messages réseau bruts.
+ * Le rôle du nom de fichier ne donne aucun droit serveur.
+ */
 import {createJournal,journalFilename} from '/journal.js';
 let exportRole=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',exportName='';
 export function setJournalIdentity(role,name=''){exportRole=role;exportName=name;}

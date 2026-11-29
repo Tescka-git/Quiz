@@ -1,3 +1,8 @@
+/**
+ * SQLite Node pour les sondes de question isolée et leurs tests de panne.
+ * Distinct du stockage multi-question du parcours jouable.
+ * L’acceptation mémoire du moteur devient durable uniquement après commit.
+ */
 import { DatabaseSync } from 'node:sqlite';
 
 /** Adaptateur expérimental : une session contient une seule question du moteur. */

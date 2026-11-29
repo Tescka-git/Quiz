@@ -1,5 +1,5 @@
 {
-  "version": "911728815948ff4f70cd43d46f68aebb914ec2f8f7d6849b0ea5d177cdbae050",
+  "version": "e9327ef80d8178dbc74f08cdd99b7b72faf8830a048dfc180027959d84d2391b",
   "resources": [
     {
       "url": "/",
@@ -8,38 +8,38 @@
     },
     {
       "url": "/app.js",
-      "bytes": 30942,
-      "sha256": "a850e30f223f7b821e206c78865c75e271aef8fb55f62abe44423b696dae9e1b"
+      "bytes": 31814,
+      "sha256": "a08db93f1ec8161787e3c119ee68a43dfade1e7e086a6ee791accdeab8934791"
     },
     {
       "url": "/collection.js",
-      "bytes": 7722,
-      "sha256": "72b88281cc318a26e582113dca337386a94819eb8e80082568166a0e53672314"
+      "bytes": 8274,
+      "sha256": "34dd77f35efc08af2893e55fd9657257871fcc60d73404ceed0a03aab9991b41"
     },
     {
       "url": "/log-collection.js",
-      "bytes": 7955,
-      "sha256": "3fde8fca2bd8351149f2ac8d8f1bf06381c665cfbf06f7101f6b0b9ad356a393"
+      "bytes": 8622,
+      "sha256": "ad0eb6dfab8c5155087d358533f7f27aaf9c6b2bb108c143d194aa4c7c51ed41"
     },
     {
       "url": "/journal.js",
-      "bytes": 3494,
-      "sha256": "1117a4465cc58965ae149e273386358d01f1eb71ad67ca3e0dbdfe2b7c3e6f0d"
+      "bytes": 3859,
+      "sha256": "db0e441133b65cd0d6ca3841d02bab4c525a60abe2a7e5cf101b4ccae84a8915"
     },
     {
       "url": "/diagnostic.js",
-      "bytes": 2726,
-      "sha256": "9d8ceaf9cfd33f6e2166a18fe9daa73ff5d90f99ab76c02222f4c50113ba9bdf"
+      "bytes": 2963,
+      "sha256": "2d82382c368463bb9093d00e9a2335005b392367064ed3ffb8ef180c3b9dd587"
     },
     {
       "url": "/offline.js",
-      "bytes": 2892,
-      "sha256": "0c47bcfa8fd8efc9b321c8cdd08e780b27f34af4d057fbbe2ed34066e3a91331"
+      "bytes": 3139,
+      "sha256": "2d7cdf995b5c0875b933ff0f0426ec84ad7b046242f4c966d0a2e659fd75b044"
     },
     {
       "url": "/preparation.js",
-      "bytes": 2255,
-      "sha256": "1d982348f2772627ad311119dd198d419b44c700c5a755f25b2c7117edb09b14"
+      "bytes": 2521,
+      "sha256": "ebccd29d4d3bd1e67a6008f73545b33e060fea2430d22c805d56ab1b326a31d6"
     },
     {
       "url": "/style.css",
@@ -48,8 +48,8 @@
     },
     {
       "url": "/sw.js",
-      "bytes": 2575,
-      "sha256": "6b40036964d15d27c87883d690c485ee7d3a9afa3a1c5853d1ee429d8866ed44"
+      "bytes": 2853,
+      "sha256": "cab2218cee6e20822d75e440a5394e9ec8cbb3188ccf892fa83a37867668dbca"
     },
     {
       "url": "/manifest.webmanifest",

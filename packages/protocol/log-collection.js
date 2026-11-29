@@ -1,7 +1,13 @@
+/**
+ * Diagnostic pur partagé par navigateur, VM Node et pont JavaScript Android.
+ * Filtre, borne et fige journaux et fiche ; contrôle les droits sans API d’environnement.
+ * État mémoire distinct du moteur et du registre des réponses durables.
+ */
 /* Protocole de diagnostic pur partagé : aucune API Node, DOM ou Android. */
 (function(root){
   var fields=['roomId','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt'];
   function size(value){var text=JSON.stringify(value),bytes=0;for(var i=0;i<text.length;i++){var n=text.charCodeAt(i);if(n<128)bytes++;else if(n<2048)bytes+=2;else if(n>=55296&&n<=56319&&i+1<text.length&&text.charCodeAt(i+1)>=56320&&text.charCodeAt(i+1)<=57343){bytes+=4;i++;}else bytes+=3;}return bytes;}
+  // Double filtrage : à l’export client et à réception serveur ; aucune confiance dans le JSON reçu.
   function event(value,roomId){
     if(!value||typeof value.event!=='string'||!/^[a-z][a-z0-9.-]{0,63}$/.test(value.event)||value.details?.roomId!==roomId||!Number.isSafeInteger(value.seq)||value.seq<1||!Number.isFinite(value.at)||!Number.isFinite(value.elapsedMs))return null;
     var details={};fields.forEach(function(key){var v=value.details[key];if(typeof v==='string')details[key]=v.slice(0,key==='roomId'?128:64);else if(typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))details[key]=v;});
@@ -36,6 +42,7 @@
     }
     if(message.type==='logs-request'){
       if(identity.role!=='host')fail('logs-forbidden');if(phase==='open'||phase==='expired')fail('logs-busy');if(roster.length>30)fail('logs-limit');
+      // Copier le journal serveur et la fiche : les lectures paginées doivent rester cohérentes.
       state.collection={id:id,session:Object.assign({id:id,roomId:identity.roomId,expectedPlayers:roster.length},state.session),server:JSON.parse(JSON.stringify(state.server)),players:roster.map(function(p){return {id:p.id,name:p.name,events:[],bytes:0,transferId:null,count:0,done:false,truncated:false,metadata:{}};})};return null;
     }
     var collection=state.collection;if(!collection||message.collectionId!==collection.id)fail('logs-stale');
@@ -53,6 +60,7 @@
     if(identity.role!=='player')fail('logs-forbidden');var player=collection.players.find(function(p){return p.id===identity.playerId;});if(!player)fail('logs-forbidden');
     if(message.type==='logs-begin'){
       if(!Number.isSafeInteger(message.count)||message.count<0||message.count>300)fail('logs-limit');
+      // Un transfert neuf remplace un partiel ; une réception complète n’est jamais écrasée.
       if(player.transferId!==message.transferId){if(player.done)fail('logs-complete');player.events=[];player.bytes=0;player.transferId=message.transferId;player.count=message.count;player.metadata=metadata(message.metadata);player.truncated=message.truncated===true;player.error=false;}
       else if(player.count!==message.count)fail('logs-invalid');
     }else{
@@ -62,6 +70,7 @@
         if(message.index<player.events.length){if(JSON.stringify(player.events[message.index])!==JSON.stringify(clean))fail('logs-conflict');}
         else{if(player.done||message.index!==player.events.length||player.events.length>=player.count)fail('logs-invalid');var bytes=size(clean);if(player.bytes+bytes>131072)fail('logs-limit');player.events.push(clean);player.bytes+=bytes;}
       }else if(message.type==='logs-fail'){if(!player.done)player.error=true;
+      // Seule la fin acquittée après réception de tous les événements autorise le statut reçu.
       }else if(message.type==='logs-end'){if(player.events.length!==player.count)fail('logs-incomplete');player.done=true;}
       else fail('logs-invalid');
     }

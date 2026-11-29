@@ -1,10 +1,11 @@
 # Kuikuiz — Architecture technique
 
-État de référence : 25 novembre 2026. Ce document décrit les orientations et contraintes actuelles, pas le journal des essais.
+État de référence : 28 novembre 2026. Ce document décrit les orientations et contraintes actuelles, pas le journal des essais.
 
 - [État des lieux et reste à faire](ETAT_DES_LIEUX.md)
 - [Cahier des charges](SPECIFICATIONS.md) : règles fonctionnelles validées, dont le buzzer à développer.
 - [Questions ouvertes](QUESTIONS_OUVERTES.md) : inconnues actuelles regroupées ; chronologie conservée dans une archive séparée.
+- [Guide de lecture du code](LIRE_LE_CODE.md) : points d’entrée, chemin d’une réponse et conventions de commentaires.
 - [Historique archivé de l'architecture](archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md) et [index des expériences](experiments/README.md) : preuves, incidents et limites détaillés.
 
 ## Étude de distribution sécurisée
@@ -13,15 +14,19 @@
 
 ## Préparation et autonomie — cible du 28 novembre
 
-Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Moteur inchangé ; recette physique de 0.22 restante. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
+Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Parcours 0.22 validé sur Chrome et Firefox Redmi avec hôte Pixel ; exclusion des joueurs non prêts encore à implémenter. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
 
-## Diagnostic client
+## Diagnostic et collecte laboratoire
 
-[P28](experiments/P28_JOURNAL_DIAGNOSTIC.md) ajoute un journal local borné et un export explicite dans l'interface web. L'instrumentation reste hors du moteur et hors du registre transactionnel ; aucune collecte distante automatique. Version 0.23 préparée, recette physique restante.
+Le journal client local borné et son export individuel sont intégrés ([P28](experiments/P28_JOURNAL_DIAGNOSTIC.md)). La collecte groupée, activée explicitement par l’animateur en laboratoire, provoque une réponse automatique des participants à sa demande ([P29](experiments/P29_COLLECTE_LABORATOIRE.md)). Aucune collecte au chargement ou en continu ; fonction refusée hors laboratoire.
 
-## Collecte laboratoire
+L’export schéma 2 ajoute une fiche d’essai, le contexte des appareils et un journal serveur borné à 300 événements par salle ([P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)). Le protocole pur partagé filtre et fige les données ; les adaptateurs injectent horloge et environnement. Les événements serveur, la fiche et les journaux reçus sont en mémoire et purgés à l’arrêt ou à la désactivation du laboratoire. Export réservé à l’animateur, transferts bornés sous la limite de messages existante de 4 Kio. Une émission n’est pas une réception prouvée et le journal ne remplace jamais le registre transactionnel des réponses.
 
-[P29](experiments/P29_COLLECTE_LABORATOIRE.md) ajoute une collecte ponctuelle réservée à l'animateur d'une salle en laboratoire, avec protocole pur partagé, transfert acquitté sous la limite existante de 4 Kio, filtrage par salle et export groupé. Données reçues en mémoire, pas de promesse de conservation après arrêt de l'hôte. Moteur et registre de scores inchangés ; version 0.25 préparée, recette physique restante.
+La 0.27 est compilée et installée ; les nouveaux ajouts P31 restent à recetter sur téléphone. Les acquis manuels P28–P30 et les limites de chaque essai sont résumés dans l’état des lieux, sans être reportés ici comme tâches non commencées.
+
+## Surveillance des connexions
+
+Les adaptateurs contrôlent les sockets silencieuses (intervalle serveur 5 s) et le navigateur au premier plan renouvelle une connexion sans message depuis 8 s ; une ouverture bloquée est renouvelée après 5 s. La collecte choisit la dernière connexion authentifiée du participant. Ce sont des réglages expérimentaux, pas des délais garantis ni une preuve de maintien en arrière-plan. Voir [P30](experiments/P30_RECONNEXION_RAPIDE.md) pour les mesures manuelles.
 
 ## Composants actuels
 
@@ -37,13 +42,14 @@ Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-conn
 
 Le prototype joue trois questions à choix unique. SQLite conserve les scores et réponses ; les confirmations suivent le commit. La reprise se fait au dernier checkpoint durable, en pause. Le cache PWA ne remplace pas le serveur et ne confirme aucune réponse.
 
-La présence provient des connexions authentifiées, avec un retard possible de détection. Le podium partagé est un état de présentation durable dans une table additive, sans changement des règles de score. La version 0.17 est validée manuellement sur Pixel/Redmi Chrome ; la 0.18 est compilée et testée automatiquement, recette physique différée. HTTPS/WSS et certificats restent une solution de laboratoire. Aucun relais distant ni buzzer n'est encore implémenté.
+La présence provient des connexions authentifiées, avec un retard possible de détection. Le podium partagé est un état de présentation durable dans une table additive, sans changement des règles de score. HTTPS/WSS et certificats restent une solution de laboratoire. Aucun relais distant ni buzzer n'est encore implémenté.
 
 Les numéros de sections ci-dessous sont conservés pour faciliter la continuité avec les références existantes.
 
 ## 8. Architecture et modes réseau — décisions récentes
 
-**Complément P20, 22 novembre :** [HTTPS/WSS sur point d'accès sans Internet](experiments/P20_WSS_POINT_ACCES_SANS_INTERNET.md) est positif dans le laboratoire. Une nouvelle feuille signée par la même autorité couvre le Wi-Fi habituel et l'adresse du point d'accès, avec clé serveur conservée et anciens fichiers source intacts. Tests stricts Node et jeu réussis sur le PC isolé ; parcours Chrome Pixel manuel terminé à 3 000 points après correction de l'adresse. Les mesures PC et le retour utilisateur sur le téléphone restent distingués. La stratégie d'adressage et de confiance pour les utilisateurs finaux reste ouverte : cette méthode exige une autorité de laboratoire approuvée et des adresses explicitement couvertes.
+Les essais HTTPS/WSS locaux restent conditionnés par la confiance de laboratoire et les adresses couvertes par le certificat. Voir [P20](experiments/P20_WSS_POINT_ACCES_SANS_INTERNET.md) pour le protocole et les preuves.
+
 - Moteur de jeu commun écrit en **TypeScript**, indépendant du mode d'hébergement ; partage des règles métier et du protocole, avec adaptateurs spécifiques selon l'environnement.
 - Hébergement distant sur serveur **Node.js** pour les joueurs connectés par LTE/4G/5G et Internet.
 - Hébergement local du prototype sur **Android**, via une application hôte native et un runtime JavaScript embarqué sans Node.js. L'hôte peut appartenir à l'animateur ou à un joueur ; l'endurance et la diversité des appareils restent à valider.
@@ -62,7 +68,7 @@ Les numéros de sections ci-dessous sont conservés pour faciliter la continuit�
 - Mesures : latence, jitter, pertes de messages, écarts de synchronisation, temps de reconnexion, stabilité, comportement en pause et après restauration.
 - Invariants de fiabilité : **aucune réponse confirmée ne doit être perdue ni comptabilisée deux fois**. Ces invariants sont distincts des objectifs de performance à fixer après mesure.
 - Une expérience Android/PWA locale indépendante et une expérience de portabilité du moteur commencent dès le départ, sans attendre la fin du prototype Node.js. Voir `PLAN_PROTOTYPE_FAISABILITE.md`.
-- Risques à valider : nombre réel de clients admis par le point d'accès Android, exécution du moteur TypeScript sur Android, cycle de vie/veille Android, accès HTTPS/WSS local et cache PWA sur Android/iOS, fonctionnement hors Internet.
+- Risques à compléter : nombre réel de clients admis par le point d’accès Android, diversité des appareils exécutant le moteur déjà éprouvé sur Pixel, cycle de vie/veille, compatibilité HTTPS/WSS et cache selon navigateur, et parcours hors Internet hors laboratoire.
 
 ## 11. Séparation hôte technique / animateur — décision validée
 - **Hôte technique** : appareil Android qui exécute le serveur local et le moteur de jeu.
@@ -108,7 +114,7 @@ Téléphones joueurs -- Wi-Fi du point d'accès --> Android : moteur et serveur 
 ## 13. Hébergement distant de test — à approfondir
 - Aucun hébergeur ni serveur distant définitif n'est choisi à ce stade.
 - Le NAS personnel **Synology DS212j (256 Mo)** n'est **pas retenu** comme serveur de test : plateforme trop ancienne et limitée, particulièrement pour une exposition sur Internet.
-- Vérifier ultérieurement si le Raspberry Pi disponible est un **modèle 3 ou 4**, puis tester sa capacité à héberger le serveur Node.js et une trentaine de joueurs.
+- Le Raspberry **Quizcotte** est un **Pi 3 Model B Rev 1.2**, système Lite 64 bits aarch64. Le jeu Node/SQLite a été testé sur le LAN en HTTP/ws ([P26](experiments/P26_RASPBERRY_JEU_DNS.md)) ; cela ne valide ni trente téléphones, ni une exposition Internet sécurisée.
 - Étudier l'accès Internet sécurisé (HTTPS/WSS, nom DNS, connectivité et protection du réseau domestique) et comparer avec un petit hébergement cloud.
 - Ce choix **ne bloque pas** le développement initial sur PC personnel.
 
@@ -120,7 +126,7 @@ Téléphones joueurs -- Wi-Fi du point d'accès --> Android : moteur et serveur 
 - Son contrat est une transformation : état + commande + contexte déterministe → nouvel état + résultat métier. Le temps logique autoritaire et les identifiants sont fournis ; tout hasard nécessaire est explicitement contrôlé.
 - Les API Node.js, navigateur et Android restent dans les adaptateurs. Le moteur n'utilise pas `process`, `Buffer`, `require`, `node:*`, `window`, `document`, `fetch`, `WebSocket`, les stockages navigateur ou les ponts Android. Il ne lit pas directement `Date.now()`, `Math.random()` et ne programme pas de temporisateur.
 - Les états sont des données sérialisables, sans fonction ni objet natif. Les tris, départages et calculs définissent leurs règles sans dépendre implicitement de la locale ou de l'ordre des données.
-- L'orchestrateur sérialise les commandes d'une session et distingue résultat métier et confirmation durable : une réponse n'est confirmée au joueur qu'après commit. SQLite transactionnel est privilégié, avec adaptateurs Node.js et Android à vérifier ; pas d'event sourcing général.
+- L'orchestrateur sérialise les commandes d'une session et distingue résultat métier et confirmation durable : une réponse n'est confirmée au joueur qu'après commit. SQLite transactionnel est privilégié, avec adaptateurs Node.js et Android intégrés et scénarios de panne à compléter ; pas d'event sourcing général.
 
 ### Contrôles automatiques à conserver
 
@@ -142,12 +148,3 @@ Ce jalon démontre l'exécution des règles testées, leur déterminisme et le p
 ### Risques de portabilité encore ouverts
 
 Les essais sur Pixel valident le runtime et le pont retenus pour les scénarios exécutés. Le support sur d'autres appareils et les dépendances implicitement ajoutées lors de futures évolutions restent à vérifier. Transformer la syntaxe ne fournit pas les API standard manquantes. Deux compilations différentes ne prouvent pas l'exécution du même artefact. Une réussite dans une WebView au premier plan ne prouve pas la continuité en arrière-plan. Tout futur ajout de dépendance d'exécution impose une révision explicite de cette contrainte et une nouvelle vérification.
-
-
-### Surveillance des connexions — expérience 0.26
-
-Les adaptateurs contrôlent les sockets silencieuses (intervalle serveur 5 s) et le navigateur au premier plan renouvelle une connexion sans message depuis 8 s ; une ouverture bloquée est renouvelée après 5 s. Ces réglages ne sont pas des objectifs de performance validés. La collecte choisit la dernière connexion authentifiée du participant. Voir [P30](experiments/P30_RECONNEXION_RAPIDE.md), notamment les limites et la recette physique restante.
-
-### Contexte des essais et journal serveur — 0.27
-
-[P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md) complète la collecte laboratoire : fiche d’essai enregistrée par l’animateur, contexte navigateur et libellé appareil facultatif, journal serveur borné à 300 événements par salle. Le protocole pur commun filtre et fige les données ; les adaptateurs injectent horloge et environnement, sans API ajoutée au moteur. Export groupé schéma 2, journal serveur et fiche réservés à l’animateur, stockage mémoire et purge à l’arrêt ou désactivation. La conservation durable et le coût sur plusieurs téléphones restent à étudier.

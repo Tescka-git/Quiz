@@ -1,3 +1,8 @@
+/**
+ * Adaptateur Node des salles, identités et trois questions de démonstration.
+ * Conserve les empreintes des accès ; délègue les réponses au stockage transactionnel.
+ * Utilise la projection partagée ; les codes courts sont réservés au laboratoire.
+ */
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 const token = () => randomBytes(24).toString('hex');

@@ -1,3 +1,8 @@
+/**
+ * Compilation Node et garde-fous de portabilité du moteur.
+ * Inspecte sources, dépendances résolues et artefact ; refuse imports et API interdits.
+ * Produit une empreinte sans déclarer Android validé sur la seule base du build.
+ */
 import ts from 'typescript';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';

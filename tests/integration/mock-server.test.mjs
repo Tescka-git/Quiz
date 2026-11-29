@@ -1,3 +1,8 @@
+/**
+ * Tests Node avec vrais WebSockets, SQLite temporaire et temps de jeu imposé.
+ * Vérifient droits, préparation, reprise, collecte et confirmations après commit.
+ * Trente clients simulés ne prouvent pas trente téléphones physiques.
+ */
 import {before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';

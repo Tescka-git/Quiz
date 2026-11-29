@@ -1,3 +1,8 @@
+/**
+ * Tests du journal client avec stockage et contexte simulés.
+ * Vérifient rotation, conservation, filtrage, noms d’exports et contexte appareil.
+ * Les erreurs de quota doivent préserver un export en mémoire.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createJournal,journalFilename} from '../../apps/web/mock/journal.js';

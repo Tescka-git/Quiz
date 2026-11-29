@@ -1,3 +1,8 @@
+/**
+ * Préparation Node des ressources communes chargées par l’hôte Android.
+ * Copie protocole, projection, diagnostic et contenu avec empreintes de contrôle.
+ * Modifier les sources puis régénérer les artefacts, jamais l’inverse.
+ */
 import {readFile,writeFile,copyFile,mkdir} from 'node:fs/promises';
 import {questions} from '../apps/server-node/mock-rooms.mjs';
 import {createHash} from 'node:crypto';

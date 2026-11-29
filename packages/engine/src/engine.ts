@@ -1,6 +1,7 @@
 /** Règles expérimentales d'une question isolée. Aucun effet d'environnement. */
 namespace KuikuizEngine {
   export interface Question {
+    /** Identifiants et paramètres déterministes ; transport et présentation restent dans les adaptateurs. */
     id: string;
     options: string[];
     correctOption: string;
@@ -20,11 +21,13 @@ namespace KuikuizEngine {
     players: string[];
     phase: 'open' | 'paused' | 'closed';
     elapsedMs: number;
+    /** Origine monotone fournie par l’hôte, remplacée lors de la récupération après arrêt. */
     lastNowMs: number;
     answers: Answer[];
   }
   export type Command = { type: 'pause' } | { type: 'resume' } | { type: 'close' } | { type: 'checkpoint' }
     | { type: 'answer'; playerId: string; submissionId: string; option: string };
+  /** Une acceptation décrit l’état retourné ; seul le stockage peut garantir sa durabilité. */
   export interface Result { state: State; status: string; answer?: Answer }
 
   function finite(value: number): boolean { return Number.isFinite(value) && value >= 0; }

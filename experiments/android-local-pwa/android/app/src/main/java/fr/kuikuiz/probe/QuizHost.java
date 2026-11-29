@@ -1,3 +1,8 @@
+/**
+ * Hôte Android jouable : HTTP(S), WebSocket et SQLite natifs.
+ * Même moteur JavaScript que Node via EngineBridge, protocole et projection partagés.
+ * Worker unique pour le pont et la base ; confirmations après transaction.
+ */
 package fr.kuikuiz.probe;
 
 import android.content.Context;
@@ -120,6 +125,7 @@ final class QuizHost implements AutoCloseable {
     private JSONArray onlinePlayers(String id) throws Exception {
         JSONArray online=new JSONArray();for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())if(entry.getKey().isOpen()&&id.equals(entry.getValue().optString("roomId"))&&"player".equals(entry.getValue().optString("role")))online.put(entry.getValue().getString("playerId"));return online;
     }
+    // Une socket ancienne peut rester ouverte : départager les connexions par ordre d’authentification.
     private boolean selectedPlayer(JSONObject identity,WebSocket socket){
         WebSocket selected=null;long latest=-1;
         for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())if(entry.getKey().isOpen()&&identity.optString("roomId").equals(entry.getValue().optString("roomId"))&&"player".equals(entry.getValue().optString("role"))&&identity.optString("playerId").equals(entry.getValue().optString("playerId"))){long order=authenticationOrders.containsKey(entry.getKey())?authenticationOrders.get(entry.getKey()):0;if(order>latest){latest=order;selected=entry.getKey();}}
@@ -129,6 +135,7 @@ final class QuizHost implements AutoCloseable {
         String id=identity.getString("roomId");JSONObject lab=labRooms.get(id);if(lab==null)lab=engine.json("KuikuizLogs.create()");
         return engine.json("KuikuizLogs.view("+lab+","+identity+","+onlinePlayers(id)+","+selectedPlayer(identity,socket)+")");
     }
+    // Diagnostic facultatif : copier les détails et absorber son échec sans changer une commande de jeu.
     private void record(JSONObject identity,String name,JSONObject details){
         try{if(identity==null)return;String id=identity.getString("roomId");JSONObject lab=labRooms.get(id);if(lab==null||!lab.optBoolean("enabled"))return;
             details=new JSONObject(details.toString()).put("playerId",identity.optString("playerId",""));
@@ -187,6 +194,7 @@ final class QuizHost implements AutoCloseable {
         if(newlyClosed)reveals.put(id+":"+questionId,now());
         return output; // endTransaction a effectué le COMMIT avant toute confirmation réseau.
     }
+    // L’effectif est figé au démarrage ; une déconnexion ultérieure ne le réduit pas.
     private void beginQuiz(String id) throws Exception {
         JSONArray roster=players(id);if(roster.length()==0)throw new Exception("no-players");
             JSONArray ids=new JSONArray();for(int i=0;i<roster.length();i++)ids.put(roster.getJSONObject(i).getString("id"));
@@ -238,6 +246,7 @@ final class QuizHost implements AutoCloseable {
         try{record(identities.get(socket),"command.failed",new JSONObject().put("code",code));send(socket,new JSONObject().put("v",1).put("type","error").put("code",code));}catch(Exception ignored){}
     }
     private void publish(){if(closing)return;for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())try{send(entry.getKey(),snapshot(entry.getValue(),entry.getKey()));}catch(Exception e){error(entry.getKey(),e);}}
+    // Exécuté sur le worker unique : aucune concurrence entre le pont JavaScript et SQLite.
     private void message(WebSocket socket,String raw){
         if(closing||!socket.isOpen())return;
         try{

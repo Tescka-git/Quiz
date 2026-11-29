@@ -1,3 +1,8 @@
+/**
+ * Pont Android vers l’artefact JavaScript autonome vérifié par empreinte.
+ * Enveloppe AndroidX JavaScriptEngine ; échanges JSON sans règle de quiz native.
+ * L’appelant sérialise les accès et gère stockage et réseau.
+ */
 package fr.kuikuiz.probe;
 
 import android.content.Context;

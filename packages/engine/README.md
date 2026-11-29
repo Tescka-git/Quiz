@@ -36,7 +36,7 @@ Une retransmission strictement identique retrouve sa réponse dans la question c
 
 - Le temps exactement égal à la durée est considéré expiré (`t >= T`). La frontière exacte reste une convention du prototype, à faire valider avant intégration finale.
 - Les scores conservent la formule numérique sans arrondi ; l'affichage et une éventuelle politique d'arrondi restent ouverts. Les tests numériques tiennent compte de la représentation décimale JavaScript.
-- La cible de compilation ES2017 est provisoire tant que le runtime Android n'est pas choisi et testé.
+- La cible ES2017 est éprouvée sur le runtime AndroidX JavaScriptEngine du Pixel ; sa compatibilité avec d’autres appareils et versions reste à vérifier.
 - Un namespace fournit un artefact script autonome, sans chargeur de modules. Aucun import, même interne ou de type, n'est autorisé dans ce premier fichier. Une modularisation interne future demandera un véritable graphe d'imports autorisés et des tests adaptés.
 
 ## Contrôles de portabilité
@@ -47,7 +47,7 @@ Le build refuse les dépendances npm d'exécution du manifeste moteur, les impor
 
 L'absence d'import et de dépendance directe exclut ici toute chaîne de dépendances d'exécution transitives. Les bibliothèques du compilateur restent des outils de développement. Ces contrôles servent de garde-fous d'architecture, pas de bac à sable pour du code hostile.
 
-## Preuves encore absentes
+## Preuves acquises et limites
 
 Au 22 novembre, [P16](../../docs/experiments/P16_MAQUETTE_TROIS_QUESTIONS.md) vérifie également le parcours de trois questions sur le Pixel hôte, sans Node.js, avec l'empreinte `672ba13691f39a3411f540f21e92b975d9e8ac084cd04ac7c8db62e7c5a5d11e`. Le scénario réseau attend les mêmes scores et vérifie doublons/reconnexion ; la comparaison de traces P11/P13 reste attachée à ses scénarios historiques. Le manifeste de compilation garde `androidValidated: false` : un build seul ne certifie jamais Android ; les rapports documentent les essais réellement faits.
 
@@ -56,3 +56,7 @@ AndroidX JavaScriptEngine 1.1.1 a exécuté avec succès le même artefact sur P
 `tests/fixtures/engine-portability.json` fournit une première séquence transférable, avec attentes explicites (pause, refus, reprise, réponses, clôture, restauration et doublon). Elle est exécutée sur l'artefact par les tests Node et a réussi sur le Pixel dans l'expérience P11. Les autres cas limites sont couverts séparément par les tests du moteur et restent à transférer à la recette Android.
 
 Le moteur a depuis évolué pour la reprise gelée : la preuve historique P11 reste attachée à son ancienne empreinte. `npm.cmd run prepare:recovery-probe` prépare le scénario `engine-recovery-portability.json` et une nouvelle référence Node pour retester l'artefact modifié sur Android ; voir [P13](../../docs/experiments/P13_REPRISE_GELEE.md). La restauration après panne n'est plus une simple désérialisation : elle exige explicitement `recover`, puis `resume` pour continuer.
+
+## Lecture et maintenance
+
+Les règles sont dans engine.ts ; la confirmation durable appartient aux adaptateurs. Voir [le guide de lecture](../../docs/LIRE_LE_CODE.md). Les bases sont liées à l’empreinte exacte de l’artefact : même un commentaire émis peut la changer. Les ajouts de commentaires du rangement du 28 novembre restent dans les types effacés à la compilation ; l’artefact conserve strictement ses octets. Ne pas modifier une empreinte de base pour contourner une incompatibilité.

@@ -1,3 +1,8 @@
+/**
+ * Commandes et projection publique communes aux hôtes Node et Android.
+ * Ne transmet jamais l’état moteur brut ; filtre selon le rôle et la phase.
+ * Authentification, transport, horloges et persistance restent dans les adaptateurs.
+ */
 /** Commandes et projection pures communes aux adaptateurs Node et Android. */
 function kuikuizCommand(identity,message,started) {
   if(message.type==='prepared')return {type:'prepared'};

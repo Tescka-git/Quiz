@@ -1,3 +1,8 @@
+/**
+ * Tests en VM du protocole pur de collecte partagé avec les hôtes.
+ * Vérifient droits, filtrage, limites, retransmissions, photographie et purge.
+ * Ne prouvent ni transport Android ni durabilité des collectes.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';

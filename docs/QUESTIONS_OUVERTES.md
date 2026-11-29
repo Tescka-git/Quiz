@@ -1,6 +1,6 @@
 # Kuikuiz — Questions ouvertes
 
-Référence : 25 novembre 2026. Ce document regroupe les inconnues actuelles ; les décisions fonctionnelles validées sont dans [le cahier des charges](SPECIFICATIONS.md), les contraintes techniques dans [l'architecture](ARCHITECTURE.md). L'ordre de travail se lit dans [l'état des lieux](ETAT_DES_LIEUX.md).
+Référence : 28 novembre 2026. Ce document regroupe les inconnues actuelles ; les décisions fonctionnelles validées sont dans [le cahier des charges](SPECIFICATIONS.md), les contraintes techniques dans [l'architecture](ARCHITECTURE.md). L'ordre de travail se lit dans [l'état des lieux](ETAT_DES_LIEUX.md).
 
 Les résultats intermédiaires et anciennes attentes sont conservés dans [l'archive](archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md) et [les expériences](experiments/README.md). Une réussite sur un appareil ne vaut pas validation générale.
 
@@ -8,9 +8,9 @@ Les résultats intermédiaires et anciennes attentes sont conservés dans [l'arc
 
 | Sujet | Acquis à conserver | Question ou essai restant |
 |---|---|---|
-| Podium partagé 0.18 | Tests automatiques et compilation Android réussis | Recette au toucher Pixel/Redmi différée ; 0.17 seulement validée manuellement |
-| Navigateurs | Chrome Pixel/Redmi ; Firefox Redmi positif avec confiance de laboratoire | Nouvelle interface, cache, reconnexion et hors Internet Firefox ; incident historique Firefox Pixel ; Samsung Browser et navigateurs iOS |
-| iPhone joueur | Participation PWA prévue, distincte de l'hébergement | Safari, Chrome et Firefox, stockage/cache, permissions réseau et HTTPS/WSS ; appareil indisponible actuellement |
+| Podium partagé | Bascule automatique et classement validés sur Pixel/Redmi Chrome en 0.20, parcours Firefox positif | Vérifier sur iPhone et à plus de participants ; ne pas rouvrir le jalon comme non testé |
+| Navigateurs | Chrome Pixel/Redmi ; Firefox Redmi positif avec confiance de laboratoire | Quiz/préparation Firefox Redmi validés en 0.22 ; recette 0.27, hors Internet selon montage, incident historique Firefox Pixel, Samsung Browser et iOS |
+| iPhone joueur | Participation PWA prévue, distincte de l'hébergement | Safari, Chrome et Firefox, stockage/cache, permissions réseau et HTTPS/WSS ; appareil annoncé pour un essai d’environ une heure le 29 novembre, sans résultat acquis |
 | Hors Internet | Parcours locaux positifs documentés avec leurs conditions | Répéter les parcours sur chaque navigateur/version en relevant les accès réseau ; ne pas extrapoler une recette déclarative à une mesure indépendante |
 | Hôte appartenant à un joueur | Rôles animateur et hôte séparés | Endurance avec jeu simultané, changements d'application, batterie et écran verrouillé |
 | Cycle de vie Android | Reprise et reconnexions testées sur Pixel/Redmi dans les scénarios consignés | Veille prolongée de l'hôte, diversité des appareils et restrictions système ; priorité différée |
@@ -19,7 +19,7 @@ Le suivi détaillé des navigateurs reste dans [la checklist](experiments/CHECKL
 
 ## HTTPS/WSS et préparation hors ligne
 
-**Cible clarifiée le 28 novembre :** préparation commune aux modes Internet, local et connexion limitée ; premier chargement de l'interface depuis l'hôte préparé possible avant lancement sans Internet. Cette cible fonctionnelle n'est pas encore une preuve technique. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre un premier manifeste à empreintes, le contrôle du stockage et la réparation, avec invalidation par connexion et revalidation finale. Recetter sur téléphones puis étendre aux médias de question et aux limites de stockage ; corrections toujours non préchargées. La règle de lancement est décidée : blocage si préparation incomplète, tous modes confondus ; exclusion possible d'un joueur non prêt avant lancement, sans forçage pour les joueurs restants. Tester séparément préparation en ligne puis coupure et démarrage directement hors Internet, y compris navigateur neuf et reprise d'un joueur inscrit.
+**Cible clarifiée le 28 novembre :** préparation commune aux modes Internet, local et connexion limitée ; premier chargement de l'interface depuis l'hôte préparé possible avant lancement sans Internet. Cette cible fonctionnelle n'est pas encore une preuve technique. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre un premier manifeste à empreintes, le contrôle du stockage et la réparation, avec invalidation par connexion et revalidation finale. Parcours 0.22 positifs sur Chrome/Firefox Redmi ; compléter avec iPhone, exclusion avant lancement, médias de question et limites de stockage ; corrections toujours non préchargées. La règle de lancement est décidée : blocage si préparation incomplète, tous modes confondus ; exclusion possible d'un joueur non prêt avant lancement, sans forçage pour les joueurs restants. Tester séparément préparation en ligne puis coupure et démarrage directement hors Internet, y compris navigateur neuf et reprise d'un joueur inscrit.
 
 Étude initiale et protocole comparatif dans [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md). Premier contrôle sur PC seulement : HTTP/IP privée permet ws mais pas une origine PWA sécurisée. Résolution locale d'un domaine certifié et permissions depuis une origine HTTPS restent à démontrer sur téléphones.
 
@@ -46,12 +46,14 @@ Restent à concevoir : commandes et états, collecte des buzz suivants en mode a
 
 - Relais de projection en lecture seule pour une partie locale : choisir protocole sécurisé, association et droits ; ne publier que l'état révélable. La projection ne calcule pas les scores et sa panne ne doit pas arrêter le jeu local.
 - Valider simultanément point d'accès Android, serveur local et connexion mobile sortante ; mesurer batterie et stabilité. Tester l'accès et la resynchronisation du navigateur d'entreprise, sans contourner ses politiques. Pilotage via relais non inclus.
-- Aucun hébergeur choisi ni déploiement autorisé. PC personnel pour le développement ; identifier le Raspberry Pi disponible (3 ou 4, mémoire/OS), comparer sa capacité et son accès HTTPS/WSS avec un petit hébergement cloud. Synology DS212j 256 Mo écarté.
+- Aucun hébergeur choisi ni déploiement autorisé. PC personnel pour le développement ; Raspberry Quizcotte identifié (Pi 3 Model B, Lite aarch64), jeu LAN testé en HTTP/ws dans P26 ; mesurer sa capacité et comparer son accès HTTPS/WSS avec un éventuel hébergement Internet. Synology DS212j 256 Mo écarté.
 - Un serveur Internet hébergeant une partie et un relais de projection restent deux rôles distincts. Le PC professionnel est un client navigateur, pas un hôte serveur local.
 
 ## Journal de diagnostic — suite du premier lot
 
-Besoin animateur et participant validé (spécifications, section 5.1). Définir le schéma exportable, les identifiants de corrélation sans secrets, les événements utiles et la distinction demandé/accepté/affiché. Choisir un stockage local borné, la conservation après recharge et la récupération hors connexion ; étudier ensuite la collecte regroupée des journaux participants sans en faire une émission réseau permanente. Revoir le bouton de cache des écrans sans supprimer sa capacité de réparation. Premier lot intégré dans [P28](experiments/P28_JOURNAL_DIAGNOSTIC.md) : journal local borné, consultation et export JSON. Recetter sur appareils et dimensionner la collecte avant les essais à dix/vingt téléphones ; collecte laboratoire intégrée dans [P29](experiments/P29_COLLECTE_LABORATOIRE.md), à recetter sur téléphones et mesurer avec des volumes représentatifs ; stockage durable de collecte encore ouvert. Le journal serveur Node/Android en mémoire est intégré en préparation 0.27 ([P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)) ; sa durabilité, le surcoût sur plusieurs téléphones et la synthèse automatique restent à étudier. Le consentement individuel n'est pas prévu pour ce premier lot de laboratoire ; le parcours public reste distinct.
+Les journaux clients locaux, exports nommés et conservation après recharge sont intégrés et recettés ([P28](experiments/P28_JOURNAL_DIAGNOSTIC.md)). La collecte laboratoire et sa reprise sont intégrées ([P29](experiments/P29_COLLECTE_LABORATOIRE.md), [P30](experiments/P30_RECONNEXION_RAPIDE.md)). La fiche d’essai et le journal serveur Node/Android en mémoire sont implémentés en 0.27 ([P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md)), mais leur recette physique reste à faire.
+
+Restent ouverts : conservation durable des collectes et du journal serveur, coût mémoire/réseau sur dix ou vingt téléphones, synthèse automatique, mesures détaillées et signalement d’incident. La collecte mémoire doit être exportée avant arrêt ; un accusé de collecte ne vaut pas sauvegarde durable. Le mode laboratoire ne demande pas de confirmation individuelle ; le parcours de partage public reste distinct.
 
 ## Autres fonctions différées
 

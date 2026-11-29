@@ -1,3 +1,8 @@
+/**
+ * Vérification navigateur des ressources publiques de session, hors du moteur.
+ * Compare taille et SHA-256, répare si l’hôte est joignable, puis relit le stockage.
+ * Cache et téléchargement injectables ; le manifeste ne contient aucune correction.
+ */
 // Contrôle de ressources côté client, indépendant du moteur et du réseau de jeu.
 // Aucune correction ou règle métier ne figure dans le manifeste public.
 export async function verifyResources(manifest,{cache,fetcher=globalThis.fetch,signal,digest}={}){

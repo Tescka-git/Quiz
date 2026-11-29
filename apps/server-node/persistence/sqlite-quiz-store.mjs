@@ -1,3 +1,8 @@
+/**
+ * Persistance Node du quiz multi-question via node:sqlite.
+ * Snapshot et registre de réponses écrits atomiquement avant confirmation.
+ * La récupération explicite remplace l’origine de temps ; règles déléguées au moteur.
+ */
 import { DatabaseSync } from 'node:sqlite';
 
 /** Snapshot de quiz et registre de réponses dans la même transaction. */
@@ -10,6 +15,7 @@ export class SqliteQuizStore {
         submission_id TEXT NOT NULL,player_id TEXT NOT NULL,answer_json TEXT NOT NULL,
         PRIMARY KEY(session_id,question_id,submission_id),UNIQUE(session_id,question_id,player_id));`);
   }
+  // Renvoyer le résultat seulement après COMMIT ; toute exception annule aussi le registre des réponses.
   transaction(operation){
     this.db.exec('BEGIN IMMEDIATE');
     try{const result=operation();this.db.exec('COMMIT');return result;}
@@ -36,6 +42,7 @@ export class SqliteQuizStore {
         .run(id,questionId,result.answer.submissionId,result.answer.playerId,JSON.stringify(result.answer));
       this.save(id,result.state);
       const confirmed=['accepted-in-memory','duplicate'].includes(result.status);
+      // Le dédoublonnage métier doit retrouver exactement la réponse durable, sinon ne rien confirmer.
       if(confirmed){const stored=this.db.prepare('SELECT answer_json FROM quiz_answers WHERE session_id=? AND question_id=? AND submission_id=?')
         .get(id,questionId,result.answer.submissionId);
         if(stored?.answer_json!==JSON.stringify(result.answer))throw new Error('Inconsistent stored answer');}

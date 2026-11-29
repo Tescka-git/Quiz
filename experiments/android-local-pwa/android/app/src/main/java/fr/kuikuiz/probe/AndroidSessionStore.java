@@ -1,3 +1,8 @@
+/**
+ * SQLite Android des sondes de question isolée et de reprise durable.
+ * Charge les règles via EngineBridge ; transaction avant confirmation.
+ * Le parcours multi-question utilise le stockage de QuizHost.
+ */
 package fr.kuikuiz.probe;
 
 import android.content.Context;

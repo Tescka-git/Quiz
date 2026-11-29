@@ -1,8 +1,10 @@
-# Kuikuiz — Cahier des charges et décisions de conception (v0.2)
+# Kuikuiz — Cahier des charges et décisions de conception (v0.3)
 
 **Dernière mise à jour : 28 novembre 2026**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.
+
+Ce document décrit la **cible fonctionnelle** : une règle validée ne signifie pas qu’elle est déjà implémentée. Le prototype et ses limites sont suivis dans [l’état des lieux](ETAT_DES_LIEUX.md), les choix techniques dans [l’architecture](ARCHITECTURE.md), les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). Les preuves détaillées restent dans [les expériences](experiments/README.md).
 
 ## 1. Principes généraux
 - Les créateurs disposent d'un compte ; les joueurs peuvent participer sans compte.
@@ -27,6 +29,14 @@
 - Texte libre : correction automatique normalisée, par IA avec possibilité de modification par l'animateur, ou manuelle. Mode de secours sans IA en cas d'indisponibilité.
 - Toutes les corrections doivent être achevées avant publication des scores/classements.
 - Une correction peut être révisée après publication : recalcul automatique, notification discrète, journal des modifications, sans animation imposée.
+
+### 2.1. Podium partagé
+
+Le déclenchement du podium par l’animateur bascule automatiquement les joueurs vers leur onglet Classement et lance le dévoilement. Ce choix est conservé pour les clients reconnectés. La durée des animations reste une présentation locale, sans garantie de synchronisation à la milliseconde.
+
+### 2.2. Accès animateur au classement
+
+Dès la clôture autoritaire (toutes les réponses initiales fournies, échéance ou révélation manuelle), le bouton de classement est disponible pour l’animateur. Les 3,5 secondes de correction concernent le joueur et ne bloquent pas les commandes animateur. Si le podium est demandé pendant cette correction, le joueur termine son animation avant d’afficher le podium partagé.
 
 ## 3. Mode équipe
 - Mode individuel ou équipe fixé pour l'ensemble du quiz.
@@ -80,7 +90,7 @@ Hôte technique, fournisseur du point d'accès et animateur sont des rôles dist
 
 Après démarrage de la partie, aucune nouvelle inscription n'est admise. Un joueur déjà inscrit peut reprendre sa session : dans le mode Internet, il doit retrouver l'accès au serveur Internet ; dans le mode local, il doit retrouver l'hôte local, avec ressources préparées ou récupérables sur place. La continuité hors réseau n'est pas promise pour une session Internet dont le client n'a pas préparé ses ressources.
 
-**Lancement bloqué si la préparation est incomplète — validé le 28 novembre :** la session ne peut démarrer que lorsque les ressources nécessaires à son déroulement sont disponibles sur l'hôte et que chaque joueur inscrit est déclaré prêt après vérification effective de sa préparation. Cette règle vaut pour tous les modes. L'animateur voit les préparations incomplètes et peut attendre, faire reprendre la préparation ou exclure les joueurs non prêts avant lancement. Après exclusion, la préparation des joueurs restants doit être complète ; aucun forçage du lancement ne contourne ce contrôle. Un cache incomplet doit être complété avant le jeu, pas compensé par un téléchargement de secours pendant la partie. Les modalités techniques de vérification, d'invalidation et de réparation restent à concevoir.
+**Lancement bloqué si la préparation est incomplète — validé le 28 novembre :** la session ne peut démarrer que lorsque les ressources nécessaires à son déroulement sont disponibles sur l'hôte et que chaque joueur inscrit est déclaré prêt après vérification effective de sa préparation. Cette règle vaut pour tous les modes. L'animateur voit les préparations incomplètes et peut attendre, faire reprendre la préparation ou exclure les joueurs non prêts avant lancement. Après exclusion, la préparation des joueurs restants doit être complète ; aucun forçage du lancement ne contourne ce contrôle. Un cache incomplet doit être complété avant le jeu, pas compensé par un téléchargement de secours pendant la partie. Le premier mécanisme de vérification et de réparation est intégré au prototype ; l’exclusion avant lancement et l’extension aux médias restent à réaliser. Voir [P27](experiments/P27_PREPARATION_RESSOURCES.md) pour les preuves et limites.
 
 ## 5. Robustesse et contrôle de session
 - Sur déconnexion : avertissement visible côté joueur, tentatives de reconnexion, chronomètre continuant sauf pause ; côté animateur : notification avec identité et durée, nombre de connectés et notification de retour.
@@ -98,13 +108,17 @@ Pendant le développement, conserver l'accès compact « Diagnostic » et la ver
 
 Le journal doit permettre de comprendre les actions réalisées dans l'application et les problèmes rencontrés : inscription/reprise, changements d'écran utiles, début/fin/échec de préparation, ressources absentes ou invalides, commandes de jeu, envoi de réponse et accusé reçu, perte de connexion, tentatives et réussite de reconnexion, erreurs, révélation et podium. Distinguer action demandée, réception/acceptation par l'hôte et résultat affiché : une simple émission réseau ne prouve pas un enregistrement durable.
 
-La récupération du journal animateur est prioritaire pour les essais à dix puis vingt téléphones ; prévoir également l'export local des journaux participants, y compris si leur serveur est injoignable. **Collecte groupée — premier lot laboratoire validé le 28 novembre :** lorsqu'une salle est explicitement en mode laboratoire, l'animateur peut déclencher la récupération des journaux participants ; les clients répondent automatiquement, sans confirmation individuelle. Aucune collecte au simple chargement ou en continu. Le serveur refuse cette fonction hors mode laboratoire. Les journaux manquants ou les échecs ne bloquent pas le jeu. Cette décision ne définit pas le partage du produit public. Voir [le protocole](PROTOCOLE_COLLECTE_JOURNAUX.md), dont l'implémentation reste à faire. Les journaux clients peuvent contenir des observations absentes du journal serveur : ce dernier ne les remplace pas.
+La récupération du journal animateur est prioritaire pour les essais à dix puis vingt téléphones ; prévoir également l'export local des journaux participants, y compris si leur serveur est injoignable. **Collecte groupée — premier lot laboratoire validé le 28 novembre :** lorsqu'une salle est explicitement en mode laboratoire, l'animateur peut déclencher la récupération des journaux participants ; les clients répondent automatiquement, sans confirmation individuelle. Aucune collecte au simple chargement ou en continu. Le serveur refuse cette fonction hors mode laboratoire. Les journaux manquants ou les échecs ne bloquent pas le jeu. Cette décision ne définit pas le partage du produit public. Le premier lot est intégré ; voir [le protocole](PROTOCOLE_COLLECTE_JOURNAUX.md) et [P29](experiments/P29_COLLECTE_LABORATOIRE.md) pour les limites et preuves. Les journaux clients peuvent contenir des observations absentes du journal serveur : ce dernier ne les remplace pas.
 
-Orientation de conception : événements structurés exportables en JSON, version de l'application, rôle, navigateur/système, identifiant d'essai/session non secret, identifiant local de client, numéro de séquence et temps écoulé depuis le début du journal. L'heure civile peut faciliter le rapprochement, mais ne suffit pas à ordonner les événements entre appareils dont les horloges diffèrent. Format, conservation après recharge, limites de taille, rotation et collecte restent à préciser ; l'instrumentation ne doit pas bloquer le jeu ni créer un trafic permanent coûteux.
+Orientation de conception : événements structurés exportables en JSON, version de l'application, rôle, navigateur/système, identifiant d'essai/session non secret, identifiant local de client, numéro de séquence et temps écoulé depuis le début du journal. L'heure civile peut faciliter le rapprochement, mais ne suffit pas à ordonner les événements entre appareils dont les horloges diffèrent. Le premier lot utilise des journaux locaux bornés et une collecte en mémoire ; leur dimensionnement sur plusieurs téléphones et la conservation durable des collectes restent à étudier ; l'instrumentation ne doit pas bloquer le jeu ni créer un trafic permanent coûteux.
 
 Ne pas consigner les jetons d'accès, mots de passe, clés privées ou messages réseau bruts contenant des secrets. Privilégier les types d'événements et identifiants de corrélation nécessaires au diagnostic plutôt que le texte des réponses ou les données personnelles. Ne pas publier de corrections non révélées dans les journaux accessibles aux joueurs. Le journal de diagnostic est distinct du registre transactionnel des réponses et n'est pas une garantie de leur conservation.
 
-Le bouton actuel « Préparer / vérifier l'accès hors ligne » vérifie/répare le cache des écrans ; la préparation des ressources de session est un mécanisme distinct. Simplifier cette présentation à l'intégration du journal : libellé explicite ou réparation regroupée avec la préparation, sans supprimer une capacité encore utile au diagnostic. Aucun changement de ce bouton ni journal applicatif intégré dans le lot documentaire présent.
+Le bouton « Vérifier / réparer le cache des écrans » concerne uniquement l’interface hors ligne. La préparation des ressources de session est un mécanisme distinct : ni l’un ni l’autre ne remplace la connexion à l’hôte pour jouer.
+
+### 5.2. Exploitation des essais
+
+Premier lot : fiche de session d’essai (nom, scénario, réseau déclaré, identifiant et nombre de joueurs), contexte navigateur/système disponible avec libellé appareil manuel facultatif, et journal serveur technique intégré à l’export groupé. Hôte technique et animateur restent distincts. Les horloges des téléphones ne sont pas supposées synchronisées. Les mesures automatiques détaillées, le bilan synthétique et le bouton de signalement sont des suites proposées, pas des fonctionnalités déjà disponibles. Mise en œuvre et limites mémoire dans [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md).
 
 ## 6. Rapports et personnalisation
 - Rapport détaillé de fin de partie : classement, scores totaux et par manche/question isolée, réponses, corrections, statistiques ; en équipe, seulement réponses collectives, jamais votes individuels.
@@ -124,10 +138,6 @@ Le bouton actuel « Préparer / vérifier l'accès hors ligne » vérifie/répar
 - **À approfondir** : choix reportés, notamment l'hébergement distant et les certificats HTTPS/WSS locaux.
 - Les exemples de technologies (Kotlin, SQLite, PostgreSQL, etc.) ne constituent **pas** des choix imposés lorsqu'ils sont présentés comme pistes.
 - La conception fonctionnelle est considérée comme **suffisamment définie pour lancer les prototypes**, sans être figée définitivement.
-
-## Précision validée le 25 novembre — podium
-
-Le déclenchement du podium par l’animateur bascule automatiquement les joueurs vers leur onglet Classement et lance le dévoilement. Ce choix est conservé pour les clients reconnectés. La durée des animations reste une présentation locale, sans garantie de synchronisation à la milliseconde.
 
 ## Mode buzzer — règles validées le 25 novembre 2026
 
@@ -155,11 +165,3 @@ Statut : exigences validées, non implémentées dans le prototype actuel.
 ### Développement progressif et points techniques ouverts
 
 Commencer par le buzzer autonome pour éprouver l'ordre des réceptions, les buzz rapprochés, le réarmement et les reconnexions ; intégrer ensuite questions, scores et médias. Le format des commandes, la durée de collecte des buzz suivants, le signal explicite de proposition orale, les règles de points propres aux quiz buzzer et les mécanismes de synchronisation des médias restent à concevoir. Aucune nouvelle technologie n'est sélectionnée par ces exigences.
-
-### Accès animateur au classement — précision du 25 novembre
-
-Dès la clôture autoritaire (toutes les réponses initiales fournies, échéance ou révélation manuelle), le bouton de classement est disponible pour l’animateur. Les 3,5 secondes de correction concernent le joueur et ne bloquent pas les commandes animateur. Si le podium est demandé pendant cette correction, le joueur termine son animation avant d’afficher le podium partagé.
-
-### Complément diagnostic validé le 28 novembre — exploitation des essais
-
-Premier lot : fiche de session d’essai (nom, scénario, réseau déclaré, identifiant et nombre de joueurs), contexte navigateur/système disponible avec libellé appareil manuel facultatif, et journal serveur technique intégré à l’export groupé. Hôte technique et animateur restent distincts. Les horloges des téléphones ne sont pas supposées synchronisées. Les mesures automatiques détaillées, le bilan synthétique et le bouton de signalement sont des suites proposées, pas des fonctionnalités déjà disponibles. Mise en œuvre et limites mémoire dans [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md).

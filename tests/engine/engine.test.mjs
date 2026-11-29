@@ -1,3 +1,8 @@
+/**
+ * Tests Node du moteur compilé et de ses garde-fous de portabilité.
+ * Déterminisme, invariants métier et refus des imports/API interdits.
+ * Exécution Android et confirmations durables vérifiées séparément.
+ */
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

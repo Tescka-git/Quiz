@@ -1,5 +1,7 @@
 # Kuikuiz — Plan du premier prototype de faisabilité
 
+> Plan de préparation historique. Les tâches initiales ne constituent pas l’état actuel : consulter [l’état des lieux](ETAT_DES_LIEUX.md) pour les acquis et prochaines actions, puis [les expériences](experiments/README.md) pour les preuves.
+
 **Date :** 16 novembre 2026  
 **Statut :** organisation validée pour préparer l'implémentation ; technologies candidates à vérifier avant sélection.  
 **Références :** `AGENTS.md`, `docs/SPECIFICATIONS.md`, `docs/ARCHITECTURE.md`, `docs/QUESTIONS_OUVERTES.md`.

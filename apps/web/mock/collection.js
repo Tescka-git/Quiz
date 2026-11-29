@@ -1,8 +1,14 @@
+/**
+ * Interface navigateur de collecte laboratoire, raccordée à diagnostic.js.
+ * Transferts acquittés et export groupé ; droits et plafonds sont contrôlés sur l’hôte.
+ * Données serveur en mémoire uniquement : exporter avant arrêt.
+ */
 import {journal} from '/diagnostic.js';
 const $=id=>document.getElementById(id),pause=()=>new Promise(resolve=>setTimeout(resolve,70));
 function id(){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
 export function createCollectionUI({send,role,generation,available}){
   let state,pending,lastUpload='',downloading=false;
+  // Une requête en vol, avec réponse corrélée ; une coupure la rejette sans annoncer de réception.
   function rpc(message,match){return new Promise((resolve,reject)=>{
     if(pending){reject(Error('logs-busy'));return;}
     const timer=setTimeout(()=>{pending=null;reject(Error('logs-timeout'));},8000);
@@ -24,6 +30,7 @@ export function createCollectionUI({send,role,generation,available}){
   async function upload(snapshot,key){
     const currentGeneration=generation(),collectionId=snapshot.lab.collectionId,transferId=id();
     const data=globalThis.KuikuizLogs.pack(journal.reports(),snapshot.roomId);
+    // Une collecte remplacée ou une nouvelle connexion invalide le transfert en cours.
     const active=()=>{if(generation()!==currentGeneration||!available()||!state?.lab?.enabled||state.lab.collectionId!==collectionId)throw Error('logs-disconnected');};
     const ack=kind=>value=>value.type==='logs-ack'&&value.kind===kind&&value.collectionId===collectionId&&value.transferId===transferId;
     try{
@@ -61,6 +68,7 @@ export function createCollectionUI({send,role,generation,available}){
     if(!state?.lab?.collectionId||downloading)return;
     const snapshot=state,collectionId=state.lab.collectionId;downloading=true;update(state);
     try{
+      // Fiche et journal serveur sont figés à la demande ; les clients répondent à leur propre rythme.
       const summary=await rpc({type:'logs-summary',collectionId},reply=>reply.type==='logs-summary'&&reply.collectionId===collectionId);
       const serverEvents=[];
       for(let index=0;index<summary.server.count;index++){

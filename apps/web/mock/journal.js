@@ -1,3 +1,8 @@
+/**
+ * Journal client structuré : cinq chargements de 300 événements au maximum.
+ * Stockage et horloges injectables ; un échec de stockage laisse un export mémoire.
+ * Exclut secrets et contenu des réponses ; ne remplace pas le registre SQLite.
+ */
 // Journal client borné : aucune capture de messages réseau bruts.
 const PREFIX='kuikuiz.debug.journal.';
 export function journalFilename(role,name='',date=new Date()){
@@ -11,6 +16,7 @@ export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed
   const started=elapsed(),events=[];let sequence=0,dropped=0,persistent=true,timer;
   const meta={version:String(metadata.version||''),clientId:String(metadata.clientId||'').slice(0,64),role:String(metadata.role||''),browser:String(metadata.browser||'').slice(0,256),platform:String(metadata.platform||'').slice(0,64),language:String(metadata.language||'').slice(0,64),deviceLabel:String(metadata.deviceLabel||'').slice(0,64)};
   const snapshot=()=>({schema:1,runId:id,metadata:meta,persistent,dropped,events:events.map(event=>({...event,details:{...event.details}}))});
+  // Écriture différée pour limiter le coût synchrone de localStorage ; pagehide force un dernier essai.
   const flush=()=>{clearTimeout(timer);timer=null;try{storage.setItem(PREFIX+id,JSON.stringify(snapshot()));}catch{persistent=false;}};
   function record(event,details={}){
     if(!/^[a-z][a-z0-9.-]{0,63}$/.test(event))return;

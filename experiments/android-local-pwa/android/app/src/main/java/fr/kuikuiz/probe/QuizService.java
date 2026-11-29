@@ -1,3 +1,8 @@
+/**
+ * Service Android hébergeant QuizHost et sa notification de premier plan.
+ * Gère le cycle de démarrage/arrêt, sans règle métier.
+ * Le premier plan ne garantit pas la survie à toutes les restrictions Android.
+ */
 package fr.kuikuiz.probe;
 
 /** Le téléphone héberge le jeu ; aucun droit animateur n'est attribué au service. */

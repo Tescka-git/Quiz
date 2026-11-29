@@ -1,3 +1,8 @@
+/**
+ * Charge le matériel HTTPS/WSS Android déjà provisionné pour le laboratoire.
+ * Les clés restent privées et ne sont pas servies aux clients web.
+ * Ne définit pas la confiance ni le renouvellement du futur produit public.
+ */
 package fr.kuikuiz.probe;
 
 import android.content.Context;

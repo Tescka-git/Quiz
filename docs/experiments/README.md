@@ -6,6 +6,8 @@ Pour savoir où en est le projet et quoi faire ensuite : [état des lieux](../ET
 
 L'ancien registre des questions ouvertes est aussi conservé dans [une archive datée](../archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md). Les synthèses actuelles priment sur ses attentes intermédiaires.
 
+Le suivi chronologique de l’état des lieux est conservé dans [l’archive du 28 novembre](../archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md). Pour entrer dans les sources actives : [guide de lecture du code](../LIRE_LE_CODE.md).
+
 ## Repères de lecture
 
 - P12–P14 : stockage transactionnel et reprise, d'abord isolés.

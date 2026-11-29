@@ -1,8 +1,8 @@
 # Collecte groupée des journaux — premier lot laboratoire validé
 
-28 novembre 2026. Premier lot laboratoire implémenté en préparation 0.25 ; voir [P29](experiments/P29_COLLECTE_LABORATOIRE.md) pour les limites et les tests. Recette physique restante. Les exports locaux de P28 restent disponibles indépendamment de ce futur mécanisme.
+28 novembre 2026. Collecte laboratoire 0.25 recettée sur Pixel/Redmi, reprise 0.26 confirmée ; fiche et journal serveur 0.27 intégrés mais recette physique restante. Voir [P29](experiments/P29_COLLECTE_LABORATOIRE.md), [P30](experiments/P30_RECONNEXION_RAPIDE.md) et [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md). Les exports individuels restent disponibles indépendamment de la collecte.
 
-## Parcours proposé
+## Parcours du laboratoire
 
 1. Depuis Diagnostic, l'animateur demande une collecte pour sa salle, de préférence en pause ou après la partie.
 2. En mode laboratoire actif, les participants répondent automatiquement à la demande de l'animateur, sans sollicitation ni confirmation individuelle. Un échec de transfert ne bloque pas le jeu ; l'export local reste possible.
@@ -21,7 +21,7 @@ Le transport actuel limite les messages WebSocket à 4 096 octets. Ne pas augmen
 
 Les journaux ne passent pas dans le moteur TypeScript et ne modifient ni réponses ni scores. Les deux adaptateurs doivent appliquer les mêmes permissions et validations. La persistance des journaux reçus après rechargement de l'animateur ou redémarrage de l'hôte doit être définie avant d'annoncer une réception durable ; distinguer réception en mémoire et sauvegarde effectuée.
 
-## Première tranche proposée
+## Périmètre du premier lot
 
 Activation laboratoire et demande animateur, états par joueur, collecte bornée et export groupé dans une seule salle. Réutiliser le journal client existant et conserver l'export individuel. Stockage mémoire explicitement retenu pour ce premier lot : pas de garantie après arrêt de l'hôte, export avant arrêt. Aucun service cloud ou compte supplémentaire.
 
@@ -29,7 +29,7 @@ Activation laboratoire et demande animateur, états par joueur, collecte bornée
 
 Tests de droits (autre salle, faux animateur, faux joueur), validation de contenu et filtrage des secrets, collecte interdite hors laboratoire, client absent, coupure/reprise, doublons et transfert incomplet. Vérifier qu'une collecte échouée ne bloque pas la partie. Exercer ensuite plusieurs clients simulés, puis Pixel/Redmi, avant les essais à dix ou vingt appareils.
 
-Choix tranché : mode laboratoire explicite, réponse automatique à une demande animateur, sans dialogue de confirmation participant. Tailles, transport borné, stockage mémoire et reprise du premier lot sont décrits dans P29. Les preuves actuelles sont automatisées sur PC ; les essais physiques et de charge représentative restent à faire.
+Choix tranché : mode laboratoire explicite, réponse automatique à une demande animateur, sans dialogue de confirmation participant. Tailles, transport borné, stockage mémoire et reprise du premier lot sont décrits dans P29. Les recettes physiques Pixel/Redmi de P29/P30 sont positives dans leurs scénarios ; la recette P31 et les essais de charge représentative de la collecte restent à faire.
 
 ## Complément 0.27 — exploitation des exports
 

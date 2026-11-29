@@ -1,3 +1,8 @@
+/**
+ * Contrat réseau v1 du prototype, sans API Node, navigateur ou Android.
+ * Valide et réduit les entrées ; les adaptateurs vérifient identité, droits et stockage.
+ * Préparé en script classique pour Android par prepare-mock-assets.mjs.
+ */
 // Protocole v1 de la maquette. Aucun import du moteur ou de Node.js.
 const text = (value, max = 128) => typeof value === 'string' && value.length > 0 && value.length <= max;
 export function parseClientMessage(raw) {

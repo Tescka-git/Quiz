@@ -1,3 +1,8 @@
+/**
+ * Écran Android de lancement et de diagnostic du laboratoire Kuikuiz.
+ * Les services portent les écoutes réseau et les sondes restent distinctes du jeu.
+ * Démarrer l’hôte ici ne donne aucun droit d’animation dans l’interface web.
+ */
 package fr.kuikuiz.probe;
 import android.app.Activity;
 import android.content.Intent;

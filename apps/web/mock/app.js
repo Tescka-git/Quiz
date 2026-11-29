@@ -1,3 +1,8 @@
+/**
+ * Interface jouable animateur/joueur dans le navigateur.
+ * Coordonne affichage, accès, WebSocket et préparation ; règles et scores restent sur l’hôte.
+ * Diagnostic et collecte sont délégués ; une sélection attend son accusé durable.
+ */
 import {createCollectionUI} from '/collection.js';
 import {journal,setJournalIdentity} from '/diagnostic.js';
 import {verifyResources} from '/preparation.js';
@@ -28,6 +33,7 @@ function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journ
 function ownAnswer(){return snapshot?.ownAnswer||accepted;}
 function revealKey(){return `kuikuiz.reveal:${snapshot.roomId}:${snapshot.questionId}`;}
 function podiumKey(){return `kuikuiz.podium:${snapshot.roomId}:${snapshot.questionId}`;}
+// Interpolation d’affichage seulement : l’hôte décide de l’échéance et de la révélation.
 function remaining(){return snapshot?Math.max(0,snapshot.remainingMs-(snapshot.phase==='open'?performance.now()-anchor:0)):0;}
 function setHidden(id,hidden){$(id).hidden=hidden;}
 function navigate(panel){
@@ -37,6 +43,7 @@ function navigate(panel){
   for(const button of $('panel-nav').querySelectorAll('button'))button.setAttribute('aria-current',String(button.dataset.panel===panel));
 }
 function resetPresentation(){closedKey='';revealUntil=0;animateCorrection=false;presentationReady=false;podiumMode='ready';podiumStep=-1;}
+// Chaque génération invalide les callbacks de l’ancienne socket, même si sa fermeture arrive tard.
 async function connect(){
   clearTimeout(retry);clearTimeout(socketDeadline);stopped=false;const attempt=++generation;identified=false;journal.record('connection.attempt',{attempt,role,roomId:credentials?.roomId});
   const previous=socket;socket=null;previous?.close();connected=false;collection.disconnect();
@@ -96,6 +103,7 @@ async function connect(){
       if(changed)navigate('play-panel');
       if(message.podium){if(podiumMode==='ready')startPodium();else if(changed)navigate('ranking-panel');}
     }
+    // L’accusé peut arriver après un changement de question : vérifier les deux identifiants.
     if(message.type==='answer-result'){
       journal.record('answer.receipt',{roomId:snapshot?.roomId,questionId:message.questionId,submissionId:message.submissionId,confirmed:message.confirmed,status:message.status});
       if(message.questionId!==snapshot?.questionId||message.submissionId!==pending?.id)return;
@@ -119,6 +127,7 @@ async function connect(){
   };
   socket.onerror=()=>{if(attempt===generation){journal.record('connection.error',{attempt});error('Connexion interrompue. Vérifiez le serveur et le réseau.',true);}};
 }
+// La révision et le numéro de contrôle rattachent le prêt à cette connexion et à ce lancement.
 async function prepareSession(){
   if(!snapshot?.preparation||!connected||!identified||preparationRunning)return;
   const attempt=generation,roomId=snapshot.roomId,{revision,manifest,check}=snapshot.preparation;
@@ -266,6 +275,7 @@ function render(){
   }else{$('ranking').replaceChildren();$('podium-steps').replaceChildren();}
   renderPresentation();tick();
 }
+// Une retransmission explicite réutilise pending.id : jamais de nouvel identifiant pour le même envoi.
 function submitAnswer(){
   if(role!=='player'||!selected||!connected||!identified||snapshot.phase!=='open'||remaining()<=0||ownAnswer()||pending?.sending)return;
   if(!pending){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);pending={id:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''),option:selected,sending:false};}
@@ -274,6 +284,7 @@ function submitAnswer(){
   render();clearTimeout(ackTimeout);
   ackTimeout=setTimeout(()=>{if(pending){pending.sending=false;send({type:'sync'});render();}},8000);
 }
+// Ne pas interpréter la suspension des timers d’un onglet caché comme un délai réseau mesuré.
 function tick(){
   if(connected&&credentials&&!stopped&&!document.hidden&&performance.now()-lastReceived>8000){journal.record('connection.silent',{roomId:snapshot?.roomId});connect();return;}
   if(!snapshot)return;

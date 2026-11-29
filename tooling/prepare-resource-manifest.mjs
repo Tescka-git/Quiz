@@ -1,3 +1,8 @@
+/**
+ * Génère chemins, tailles et empreintes des ressources publiques de préparation.
+ * Ne publie ni règles ni corrections ; les clients contrôlent les octets avant prêt.
+ * À relancer après modification des ressources, même pour des commentaires.
+ */
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const root=new URL('../apps/web/mock/',import.meta.url);

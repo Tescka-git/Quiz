@@ -1,3 +1,8 @@
+/**
+ * Diagnostic navigateur du cache des écrans et réparation explicite.
+ * Travaille avec sw.js ; une interface hors ligne ne permet pas de jouer sans hôte.
+ * La préparation des ressources de session est distincte, dans preparation.js.
+ */
 import {journal} from '/diagnostic.js';
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
 const CACHE='kuikuiz-mock-shell-v18';

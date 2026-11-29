@@ -1,0 +1,54 @@
+# Lire le code de Kuikuiz
+
+Le parcours jouable porte encore le nom `mock` dans les chemins. Il utilise de vrais WebSockets et SQLite. L’atelier `apps/web/layout` est une simulation visuelle séparée ; ses autres types de questions ne sont pas implémentés par le moteur.
+
+## Points d’entrée
+
+| Chemin depuis la racine | Rôle et environnement |
+|---|---|
+| `packages/engine/src/engine.ts` | Règles pures, question et progression du quiz ; temps et identités fournis par l’appelant |
+| `packages/protocol/mock.mjs` | Réduction et validation des messages réseau, sans API d’environnement |
+| `packages/protocol/mock-presentation.js` | Commandes autorisées et projection des données visibles selon rôle/phase |
+| `packages/protocol/log-collection.js` | Diagnostic partagé : droits, filtrage, limites et photographie de collecte |
+| `apps/server-node/mock-server.mjs` | Hôte Node HTTP(S)/WebSocket, file de commandes, préparation et collecte |
+| `apps/server-node/mock-rooms.mjs` | Salles, accès authentifiés, contenu de démonstration et appels au stockage |
+| `apps/server-node/persistence/sqlite-quiz-store.mjs` | Transactions du quiz multi-question et registre des réponses |
+| `experiments/android-local-pwa/android/app/src/main/java/fr/kuikuiz/probe/QuizHost.java` | Hôte Android jouable, réseau et SQLite natifs sur un worker unique |
+| Même dossier : `EngineBridge.java`, `QuizService.java`, `LocalTls.java` | Runtime JavaScript, cycle de vie du service et chargement TLS de laboratoire |
+| `apps/web/mock/index.html`, `app.js`, `style.css` | Écrans et interactions du navigateur ; aucun calcul autoritaire du score |
+| `apps/web/mock/preparation.js` | Contrôle du contenu effectivement disponible dans le cache de session |
+| `apps/web/mock/sw.js`, `offline.js` | Cache des écrans et réparation explicite ; distincts du prêt de session |
+| `apps/web/mock/journal.js`, `diagnostic.js`, `collection.js` | Journal local, adaptation au navigateur, collecte et export groupé |
+| `tests/engine`, `tests/integration`, `tests/persistence` | Invariants du moteur, transport/diagnostic/préparation et durabilité |
+
+Les stockages `sqlite-session-store.mjs` et `AndroidSessionStore.java` servent aux sondes de question isolée. Ils restent utiles aux tests de faisabilité et de panne, mais ne sont pas le stockage multi-question du parcours jouable.
+
+## Suivre une réponse
+
+1. Le navigateur crée un identifiant de soumission et envoie le choix. Une retransmission explicite conserve cet identifiant.
+2. L’adaptateur valide le message et l’identité. L’identité authentifiée fournit le joueur ; le client ne choisit pas pour qui il répond.
+3. Le moteur retourne un nouvel état et un résultat. `accepted-in-memory` ne signifie pas encore « enregistré durablement ».
+4. Le stockage écrit état et registre dans une même transaction. L’échec annule l’ensemble ; le doublon doit correspondre à la même réponse déjà enregistrée.
+5. Après commit seulement, l’adaptateur émet la confirmation et la projection autorisée. Le navigateur rapproche l’accusé avec la question et la soumission attendues.
+
+Le journal serveur distingue réception, traitement et mise en envoi. Seul le journal client peut montrer qu’un accusé a été observé dans ce client ; les diagnostics ne remplacent pas SQLite.
+
+## Comprendre les frontières
+
+- Une connexion ouverte n’est pas encore une identité reconnue ; une ancienne socket peut fermer après la nouvelle. Le compteur de génération empêche ses callbacks de remplacer le nouvel état.
+- « Prêt » nécessite une relecture des ressources dans le stockage. Révision du manifeste et numéro de contrôle évitent de réutiliser un ancien prêt lors du lancement.
+- Le navigateur interpole le décompte pour l’afficher. L’hôte décide des échéances, pauses, scores et révélations.
+- Le protocole filtre la projection : ne jamais envoyer le snapshot moteur brut ou les corrections non révélées.
+- Le service Android au premier plan facilite l’hébergement ; il ne prouve pas une disponibilité illimitée en veille.
+
+## Commentaires et fichiers produits
+
+Les en-têtes expliquent l’emploi du fichier, son environnement et ses responsabilités. Les commentaires internes expliquent les raisons et garanties aux frontières sensibles ; ils ne paraphrasent pas chaque ligne. À chaque changement de comportement, vérifier aussi ces commentaires.
+
+Le moteur est lié aux bases par l’empreinte exacte de son artefact compilé. Un commentaire émis dans le JavaScript peut changer cette empreinte sans changer les règles. Pour le rangement documentaire du 28 novembre, les commentaires du moteur ont été placés dans les types effacés, et l’identité de l’artefact a été vérifiée. Ne pas contourner un refus d’empreinte en éditant la base.
+
+Modifier les sources canoniques, pas les copies de compilation. `npm.cmd run prepare:resources` régénère le manifeste public, y compris après une modification de commentaires. `npm.cmd run prepare:mock-android` prépare le moteur et les ressources partagées avant compilation APK. Le manifeste de préparation dépend des octets des ressources, tandis que la version du cache représente la version d’interface ; ce rangement sans changement exécutable ne crée pas de nouvelle version applicative ni de nouvelle installation sur téléphone.
+
+## Vérifications usuelles
+
+`npm.cmd test` couvre moteur, protocole, stockage et intégration Node. Les scripts `test:mock:browser`, `test:mock:offline` et `test:mock:offline-lifecycle` vérifient le parcours et le cache sur PC. Le build Gradle vérifie la compilation Android. Aucun de ces contrôles ne remplace la recette tactile Safari/iPhone, le point d’accès sans Internet ou les essais de charge sur téléphones physiques.

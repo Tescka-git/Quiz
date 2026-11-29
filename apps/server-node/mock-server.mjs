@@ -1,3 +1,8 @@
+/**
+ * Hôte Node du prototype : HTTP(S), WebSocket, préparation et collecte laboratoire.
+ * Charge l’artefact moteur vérifié en VM ; délègue les transactions à SqliteQuizStore.
+ * Sérialise les messages ; n’expose pas l’état moteur brut aux clients.
+ */
 import { createServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -18,6 +23,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const context=createContext(Object.create(null));runInContext(bytes.toString(),context);
   runInContext(await readFile(new URL('../../packages/protocol/mock-presentation.js',import.meta.url),'utf8'),context);
   runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
+  // Le protocole de collecte est servi depuis sa source canonique, pas depuis une copie divergente.
   const assetPath=path=>path==='/log-collection.js'?new URL('../../packages/protocol/log-collection.js',import.meta.url):new URL(`../web/mock/${path==='/'?'index.html':path.slice(1)}`,import.meta.url);
   const preparationManifest=JSON.parse(await readFile(new URL('../web/mock/preparation-manifest.json',import.meta.url),'utf8'));
   let hostFilesReady=false;
@@ -80,6 +86,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
       socket.identity.role==='host'?socket.prepared===preparationManifest.version:hostPrepared,socket.prepared===preparationManifest.version);
     state.preparation.check=checks.get(socket.identity.roomId)||0;state.preparation.launchPending=pendingStarts.has(socket.identity.roomId);
     const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
+    // L’ancienne socket peut survivre à une coupure ; seule la plus récente téléverse le journal.
     const selected=peers.find(peer=>peer.identity.playerId===socket.identity.playerId)===socket;
     state.lab=context.KuikuizLogs.view(labRooms.get(socket.identity.roomId)||context.KuikuizLogs.create(),socket.identity,peers.map(peer=>peer.identity.playerId),selected);
     return state;
@@ -92,6 +99,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     }
   };
   const knownErrors=new Set(['invalid-message','unknown-room','unauthorized','already-started','forbidden','no-players','not-started','preparation-incomplete']);
+  // La file inclut les vérifications asynchrones : aucun message ne dépasse une transaction précédente.
   let commands=Promise.resolve();
   wss.on('connection',socket=>{
     socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
@@ -155,6 +163,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
             const id=socket.identity.roomId;
             if(socket.identity.role!=='host')throw Error('forbidden');
             if(rooms.state(id))throw Error('already-started');
+            // Invalider les prêts puis demander une relecture : un ancien accusé ne lance pas la partie.
             const check=(checks.get(id)||0)+1;checks.set(id,check);
             for(const peer of wss.clients)if(peer.identity?.roomId===id)peer.prepared=null;
             const previous=pendingStarts.get(id);if(previous)clearTimeout(previous.timer);
