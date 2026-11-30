@@ -8,6 +8,99 @@
 - [Guide de lecture du code](LIRE_LE_CODE.md) : points d’entrée, chemin d’une réponse et conventions de commentaires.
 - [Historique archivé de l'architecture](archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md) et [index des expériences](experiments/README.md) : preuves, incidents et limites détaillés.
 
+## Les deux configurations de jeu
+
+Les schémas Mermaid ci-dessous représentent les chemins du jeu. L’animateur pilote ; l’hôte technique exécute le moteur et conserve les réponses. Ces rôles peuvent appartenir à des personnes différentes.
+
+### Internet : serveur distant HTTPS/WSS
+
+```mermaid
+flowchart LR
+  A["🎛 Animateur<br/>Navigateur PC ou téléphone"]
+  J["📱 Joueurs<br/>Wi-Fi ou données mobiles"]
+  subgraph Maison["Hébergement de test à domicile"]
+    B["Livebox<br/>443 public → 8444 Raspberry"]
+    S["Raspberry · Node.js<br/>Moteur TypeScript partagé"]
+    D[("SQLite<br/>Réponses et scores")]
+    L[("Archives privées<br/>Collectes de journaux")]
+    B <--> S
+    S <--> D
+    S --> L
+  end
+  A <-->|"Internet · HTTPS : écrans et ressources<br/>WSS : commandes, états, journaux"| B
+  J <-->|"Internet · HTTPS : écrans et ressources<br/>WSS : réponses et confirmations"| B
+  N["jeu.ddns.net<br/>DNS public + certificat reconnu"] -. "Adresse de connexion" .-> B
+  classDef client fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef host fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class A,J client
+  class S,D,L host
+```
+
+Tous les clients doivent pouvoir joindre le serveur Internet. Le préchargement ne déplace pas le moteur sur les téléphones. Ce montage a été testé avec Safari iPhone ; le PC d’entreprise reste un client navigateur, sous réserve des accès autorisés par son réseau.
+
+### Local : Android hôte sur son point d’accès, HTTP/ws
+
+```mermaid
+flowchart TB
+  R["📦 Source du quiz · Raspberry<br/>Accessible pendant la préparation"]
+  subgraph Local["Wi-Fi du point d’accès Android · jeu local"]
+    H["📡 Pixel · application hôte<br/>Copie locale du quiz<br/>Moteur TypeScript partagé"]
+    D[("SQLite Android<br/>Réponses et scores")]
+    A["🎛 Animateur navigateur<br/>Sur Pixel ou autre appareil autorisé"]
+    J["📱 Joueurs navigateurs<br/>Connectés au point d’accès"]
+    H <--> D
+    A <-->|"HTTP : interface et ressources<br/>ws : commandes et états"| H
+    J <-->|"HTTP : interface et ressources<br/>ws : réponses et confirmations"| H
+  end
+  R -. "Avant la partie : téléchargement<br/>et vérification du paquet" .-> H
+  X["Internet non requis pendant le jeu<br/>Pas de relais automatique vers le serveur public"]
+  H --- X
+  classDef client fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+  classDef host fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class A,J client
+  class H,D host
+```
+
+Exemple de l’essai P41 : `http://10.186.21.94:8080`, WebSocket sur `8788`. L’adresse dépend du point d’accès et doit être vérifiée à chaque montage. Les clients ouvrent directement cette origine HTTP ; ce n’est pas une page HTTPS publique qui ouvre un WebSocket non sécurisé. Aucun DNS ni certificat n’est nécessaire pour cet accès par IP. Les échanges ne sont pas chiffrés. Le parcours Pixel animateur et Redmi joueur est validé sur les trois questions texte ; Safari local reste à tester. Un PC sur un autre réseau ne peut pas projeter cette partie sans chemin réseau autorisé ; le relais de projection décrit plus bas reste à développer.
+
+### Préparation et lancement : même règle, stockages différents
+
+```mermaid
+sequenceDiagram
+  participant Source as Source du quiz
+  participant H as Hôte technique
+  participant A as Animateur
+  participant J as Joueur
+  participant DB as SQLite de l’hôte
+  Source-->>H: Avant la partie : paquet disponible et vérifié
+  A->>H: Créer la salle
+  J->>H: Charger l’interface et rejoindre avant lancement
+  H-->>J: Manifeste et ressources de préparation
+  J->>J: Vérifier tailles, SHA-256 et relecture
+  J->>H: Signaler prêt pour cette révision
+  A->>H: Demander le lancement
+  H->>J: Demander une vérification finale
+  J->>H: Préparation confirmée
+  alt Hôte et tous les inscrits prêts
+    H-->>A: Lancement accepté
+    H-->>J: Question et temps autoritaire
+    J->>H: Réponse avec identifiant stable
+    H->>DB: Transaction : réponse et score
+    DB-->>H: Commit réussi
+    H-->>J: Réponse confirmée
+  else Préparation incomplète
+    H-->>A: Lancement bloqué, préparation à reprendre
+  end
+```
+
+L’animateur est aussi un client à préparer. En HTTPS, les ressources utilisent le cache navigateur disponible en contexte sécurisé ; en HTTP local, l’adaptateur les garde en mémoire par onglet. Recharger en HTTP nécessite donc de retrouver l’hôte pour servir et préparer de nouveau l’interface. Une réponse déjà confirmée reste dans SQLite. Le prototype ne prouve pas encore la consommation de médias de question préchargés. Le chronomètre et la clôture sont décidés par l’hôte ; les animations sont locales.
+
+### Rapatrier les journaux d’un essai
+
+L’animateur active la collecte pour sa salle puis la demande. Les joueurs connectés transmettent leurs journaux par le même WebSocket que le jeu, avec limites et acquittements ; l’hôte rassemble aussi son journal serveur. L’animateur télécharge le JSON groupé avant arrêt de l’hôte. Sur Node configuré pour l’archivage, il peut aussi l’enregistrer dans le répertoire privé du serveur. Depuis Android 0.32 provisionné pour P43, l’application peut aussi transmettre la collecte en HTTPS au serveur d’archives ; l’export local reste disponible. Les journaux ne remplacent pas les transactions SQLite.
+
+[P43](experiments/P43_ENVOI_COLLECTE_ANDROID.md) prépare l’envoi natif Android vers le serveur HTTPS lorsque celui-ci est joignable : accès animateur local, clé de dépôt privée dans l’application, filtrage et quotas à réception, confirmation après écriture durable. L’activation distante et le provisionnement ont été autorisés pour l’essai, puis vérifiés en ligne. Aucun envoi automatique ni file persistante n’est ajouté ; l’export local et la collecte ws fonctionnent indépendamment de ce transfert Internet.
+
 ## Étude de distribution sécurisée
 
 [P40](experiments/P40_REVUE_HTTPS_PIXEL_SEUL.md) clôt la revue bornée des pistes HTTPS pour les contraintes actuelles : aucune voie supportée identifiée pour le Pixel standard seul, sans DNS manuel ni autorité privée et sans Internet. Conclusion pratique, pas preuve d’impossibilité universelle. Le repli HTTP/ws autorisé est expérimenté dans [P41](experiments/P41_PREPARATION_HTTP_LOCALE.md) : préparation en mémoire avec contrôle partagé des empreintes, moteur et SQLite inchangés. Le parcours Chrome PC avec hôte Pixel via son point d’accès est positif (trois questions, 3 000 points, recharge), accès amont coupés selon l’utilisateur et Ethernet PC conservé. Ni cache PWA persistant HTTP ni compatibilité Safari locale ne sont démontrés.
@@ -23,6 +116,8 @@
 Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Parcours 0.22 validé sur Chrome et Firefox Redmi avec hôte Pixel ; exclusion des joueurs non prêts encore à implémenter. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
 
 ## Diagnostic et collecte laboratoire
+
+**Présentation des versions :** un libellé principal simple (« Kuikuiz 0.34 »), puis des détails techniques repliables : révision de l’interface, cache attendu par cette interface, cache réellement annoncé par le worker qui contrôle la page et version de l’hôte lorsqu’elle est communiquée. L’absence de worker en HTTP local ne doit pas être présentée comme un cache actif ; un ancien worker ne répondant pas à la sonde reste « version non identifiée ». La version d’une page en cache et celle de l’hôte peuvent différer. Le journal garde la révision web pour analyser les essais.
 
 Le journal client local borné et son export individuel sont intégrés ([P28](experiments/P28_JOURNAL_DIAGNOSTIC.md)). La collecte groupée, activée explicitement par l’animateur pour une salle d’essai, provoque une réponse automatique des participants à sa demande ([P29](experiments/P29_COLLECTE_LABORATOIRE.md)). Aucune collecte au chargement ou en continu. À la demande de l’utilisateur le 29 novembre, le serveur Internet d’essai peut aussi l’autoriser par configuration explicite allowPublicCollection ; le profil public la refuse par défaut. Les droits, plafonds et limites mémoire restent identiques ; ce n’est pas une activation générale pour le produit public.
 

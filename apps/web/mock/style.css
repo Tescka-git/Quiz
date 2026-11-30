@@ -70,3 +70,12 @@ body{min-height:100dvh}.device.live-device{position:relative;width:min(1360px,10
 #journal-dialog .journal-local{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}#journal-dialog #lab-controls>button,#journal-dialog .journal-actions>button{display:block;width:100%;margin-top:10px}#journal-dialog .journal-actions{position:static;display:grid;grid-template-columns:1fr;gap:8px}#journal-dialog #collection-status{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 16px}#journal-dialog #trial-fields{min-width:0}#journal-dialog #trial-fields label{display:block}#journal-dialog #trial-fields input{display:block;width:100%;max-width:100%;min-width:0;margin:6px 0 12px}
 
 #journal-dialog #trial-network{display:block;width:100%;max-width:100%;min-width:0;padding:10px;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;background:white}
+
+/* Adresse partageable et QR local : préserver la zone blanche de lecture. */
+.join-address{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere;letter-spacing:normal;margin-top:8px;color:#173f77}.join-code{flex:1}#join-qr{display:block;width:100px;height:100px;background:white}#join-qr svg{display:block;width:100%;height:100%}.qr-space{flex-basis:100px}
+
+/* Accusé d’envoi distinct, persistant et visible près de son action. */
+#archive-notice{padding:12px;border:1px solid #cddbdc;border-radius:10px;overflow-wrap:anywhere;font-size:14px;line-height:1.5;scroll-margin:12px}#archive-notice[data-status=error]{background:#fff0eb;border-color:#cf7568;color:#8b3024}#archive-notice[data-status=success]{background:#eaf6f1;color:#16664e}
+
+/* Préparation d’un essai : formulaire avant création et activation dans Diagnostic. */
+#create-panel select{display:block;width:100%;padding:10px;margin-bottom:16px;border:1px solid var(--line);border-radius:10px;background:white}#setup-trial-fields{min-width:0;margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:10px}#setup-trial-fields input{margin-bottom:12px}.lab-setting{display:flex;align-items:center;gap:8px;margin:12px 0}.lab-setting input{width:auto}

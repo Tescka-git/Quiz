@@ -3,6 +3,7 @@
  * Branche les événements de page sans capturer de messages réseau bruts.
  * Le rôle du nom de fichier ne donne aucun droit serveur.
  */
+import {isLaboratory} from '/laboratory.js';
 import {createJournal,journalFilename} from '/journal.js';
 let exportRole=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',exportName='';
 export function setJournalIdentity(role,name=''){exportRole=role;exportName=name;}
@@ -10,9 +11,15 @@ const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
 let storage;try{storage=localStorage;}catch{}
 const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
 try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
-export const journal=createJournal({storage,id:runId,metadata:{version:'0.29-experiment-web40',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.35 (web46)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
 journal.record('page.loaded');
-document.getElementById('interface-version').textContent='Interface '+journal.snapshot().metadata.version;
+document.getElementById('interface-version').textContent='Kuikuiz 0.35';
+document.getElementById('web-version').textContent='Interface : web46';
+export function setHostVersion(config){
+  const platform=['Android','Node.js'].includes(config.hostPlatform)?config.hostPlatform:'inconnu';
+  const version=typeof config.hostVersion==='string'&&/^\d+\.\d+(?:\.\d+)?$/.test(config.hostVersion)?config.hostVersion:null;
+  document.getElementById('host-version').textContent=version?'Hôte '+platform+' : '+version:'Hôte : version non communiquée.';
+}
 const deviceLabel=document.getElementById('device-label');deviceLabel.value=journal.snapshot().metadata.deviceLabel;
 deviceLabel.onchange=()=>{const value=deviceLabel.value.slice(0,64);journal.setDeviceLabel(value);try{storage.setItem('kuikuiz.debug.device-label',value);}catch{}};
 const dialog=document.getElementById('journal-dialog'),content=document.getElementById('journal-content');
@@ -28,4 +35,4 @@ for(const event of ['online','offline'])addEventListener(event,()=>journal.recor
 addEventListener('error',()=>journal.record('runtime.error'));
 addEventListener('unhandledrejection',()=>journal.record('runtime.rejection'));
 
-document.getElementById('update-interface').onclick=()=>location.assign('/mise-a-jour?auto=1');
+document.getElementById('update-interface').onclick=()=>{if(isLaboratory())location.assign('/mise-a-jour?auto=1');};

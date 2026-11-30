@@ -4,6 +4,10 @@
 
 ## Parcours du laboratoire
 
+**Depuis 0.35 :** activer le mode laboratoire dans Diagnostic avant de créer la partie. Remplir alors la description de l’essai sur l’écran de création ; elle est enregistrée automatiquement avec la salle et affichée dans le journal. Cette préférence active la collecte des nouvelles salles animateur. Ouvrir ensuite Journal pour demander la récupération et exporter. Mise à jour d’interface et vérification/réparation du cache sont grisées hors laboratoire ; l’export individuel reste disponible.
+
+**HTTP local (P42) :** les mêmes commandes passent par ws vers l’hôte Android. Depuis Diagnostic, activer le mode laboratoire ; dans Journal, demander la collecte en pause ou après la partie. « Enregistrer la collecte localement » télécharge le JSON groupé ; « Télécharger le journal de cet appareil » n’exporte que le journal du navigateur courant. Exporter avant arrêt de l’hôte. L’archivage sur serveur est disponible uniquement si l’hôte l’annonce. Depuis Android 0.32 provisionné pour P43, cette action transmet la collecte en HTTPS à la Raspberry ; elle ne sauvegarde pas un fichier sur le Pixel. Sans Internet, exporter localement et relancer l’envoi au retour du réseau, avant arrêt de l’hôte. Il n’y a pas d’envoi automatique ni de file durable.
+
 1. Depuis Diagnostic, l'animateur demande une collecte pour sa salle, de préférence en pause ou après la partie.
 2. En mode laboratoire actif, les participants répondent automatiquement à la demande de l'animateur, sans sollicitation ni confirmation individuelle. Un échec de transfert ne bloque pas le jeu ; l'export local reste possible.
 3. L'animateur voit par joueur : demandé, accepté, en transfert, reçu, déconnecté ou échec. Un joueur déconnecté n'est jamais annoncé comme ayant fourni son journal.

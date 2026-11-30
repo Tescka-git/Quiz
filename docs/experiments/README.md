@@ -4,6 +4,8 @@ Les fiches conservent les preuves et les conditions de chaque essai, y compris s
 
 Pour savoir où en est le projet et quoi faire ensuite : [état des lieux](../ETAT_DES_LIEUX.md). Pour comprendre les composants : [architecture](../ARCHITECTURE.md). L'ancien journal inséré dans l'architecture est conservé dans [l'archive](../archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md).
 
+Pour organiser une séance avec cinq ou six téléphones : [fiche d’essai terrain](../FICHE_ESSAI_MULTI_TELEPHONES.md), avec parcours local/Internet, incident réseau et récupération des journaux.
+
 L'ancien registre des questions ouvertes est aussi conservé dans [une archive datée](../archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md). Les synthèses actuelles priment sur ses attentes intermédiaires.
 
 Le suivi chronologique de l’état des lieux est conservé dans [l’archive du 28 novembre](../archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md). Pour entrer dans les sources actives : [guide de lecture du code](../LIRE_LE_CODE.md).
@@ -69,3 +71,6 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P39 — Pixel local hors laboratoire](P39_PIXEL_LOCAL_HORS_LABORATOIRE.md) : audit des API hotspot/DNS, sondes et protocole de validation.
 - [P40 — Revue HTTPS Pixel seul](P40_REVUE_HTTPS_PIXEL_SEUL.md) : comparaison des pistes et expérience HTTP locale proposée en repli.
 - [P41 — Préparation HTTP locale](P41_PREPARATION_HTTP_LOCALE.md) : mémoire et intégrité compatibles HTTP, recette PC et variante Android.
+- [P42 — Partage et journaux HTTP](P42_PARTAGE_ET_JOURNAUX_HTTP.md) : adresse et QR locaux, libellés Android et export groupé des journaux.
+- [P43 — Envoi des collectes Android](P43_ENVOI_COLLECTE_ANDROID.md) : transfert natif HTTPS vers une archive privée, activation et recette restantes.
+- [P44 — Laboratoire et quiz musical](P44_LABORATOIRE_ET_QUIZ_MUSICAL.md) : mode dans Diagnostic, fiche à la création et cinq questions musicales pour l’essai familial.

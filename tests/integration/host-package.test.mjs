@@ -7,7 +7,7 @@ import {createHostEnvelope,verifyHostEnvelope,createHostPublisher,digest} from '
 test('paquet hôte : quiz complet, illustration vérifiée, aucun code téléchargé',async()=>{
   const envelope=await createHostEnvelope(),packet=verifyHostEnvelope(envelope);
   assert.equal(packet.questions.length,3);assert.equal(packet.questions[0].correctOption,'mars');assert.equal(packet.resources[0].path,'media/preparation.svg');
-  assert.equal(packet.title,'Culture générale · Raspberry');assert.equal(packet.resources.length,1);
+  assert.equal(packet.title,'Culture générale');assert.equal(packet.resources.length,1);
 });
 test('paquet hôte : contenu incomplet, corruption binaire et chemins arbitraires refusés',async()=>{
   const envelope=await createHostEnvelope();assert.throws(()=>verifyHostEnvelope({...envelope,payload:envelope.payload.slice(0,-1)}),/integrity/);

@@ -3,6 +3,7 @@
  * Conserve les empreintes des accès ; délègue les réponses au stockage transactionnel.
  * Utilise la projection partagée ; les codes courts sont réservés au laboratoire.
  */
+import {musicQuestions} from './music-quiz.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 const token = () => randomBytes(24).toString('hex');
@@ -60,8 +61,8 @@ export class MockRooms {
       return {...result,confirmed:['accepted-in-memory','duplicate'].includes(result.status)};
     });
   }
-  create(mode='quiz',publicCodes=false) {
-    if(!['quiz','buzzer'].includes(mode))throw Error('invalid-message');
+  create(mode='quiz',publicCodes=false,quiz='classic') {
+    if(!['classic','music'].includes(quiz)||!['quiz','buzzer'].includes(mode))throw Error('invalid-message');
     // Laboratoire : code court prévisible ; essai Internet : code aléatoire à six chiffres.
     // Aucun code n’est réattribué tant que la salle est conservée dans cette base.
     let code;
@@ -72,7 +73,7 @@ export class MockRooms {
     if(!code)throw new Error('Laboratory room codes exhausted');
     const id=token(),secret=token();
     this.transaction(()=>{
-      this.db.prepare('INSERT INTO mock_rooms VALUES (?,?,?,?,?)').run(id,code,hash(secret),this.engineHash,JSON.stringify(questions));
+      this.db.prepare('INSERT INTO mock_rooms VALUES (?,?,?,?,?)').run(id,code,hash(secret),this.engineHash,JSON.stringify(quiz==='music'?musicQuestions:questions));
       if(mode==='buzzer')this.db.prepare('INSERT INTO mock_buzzer VALUES (?,?,?)').run(id,JSON.stringify(this.buzzer.create()),this.buzzerHash);
     });
     return {role:'host',roomId:id,token:secret,code};

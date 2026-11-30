@@ -7,7 +7,7 @@ import {questions} from './mock-rooms.mjs';
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export async function createHostEnvelope(){
   const bytes=await readFile(new URL('../web/mock/media/preparation.svg',import.meta.url));
-  const payload=JSON.stringify(globalThis.KuikuizHostPackage.normalize({schema:1,id:'culture-generale-labo',title:'Culture générale · Raspberry',questions,resources:[{path:'media/preparation.svg',mime:'image/svg+xml',bytes:bytes.length,sha256:digest(bytes),data:bytes.toString('base64')}]}));
+  const payload=JSON.stringify(globalThis.KuikuizHostPackage.normalize({schema:1,id:'culture-generale-labo',title:'Culture générale',questions,resources:[{path:'media/preparation.svg',mime:'image/svg+xml',bytes:bytes.length,sha256:digest(bytes),data:bytes.toString('base64')}]}));
   return {payload,sha256:digest(payload)};
 }
 export function verifyHostEnvelope(envelope){

@@ -58,6 +58,7 @@ final class QuizHost implements AutoCloseable {
         httpPort=secure?8443:8080;socketPort=secure?8789:8788;
         httpScheme=secure?"https://":"http://";socketScheme=secure?"wss://":"ws://";
     }
+    private String hostVersion() throws Exception {return context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;}
     private String socketAuthority(String host){return host.replaceFirst(":"+httpPort+"$",":"+socketPort);}
     private static JSONObject object(String text) throws Exception { return new JSONObject(text); }
     private static double now() { return SystemClock.elapsedRealtime(); }
@@ -99,7 +100,7 @@ final class QuizHost implements AutoCloseable {
         }finally{db.endTransaction();}return result;
     }
     private void beginBuzzer(String id) throws Exception {dispatchBuzzer(new JSONObject().put("role","host").put("roomId",id),new JSONObject().put("type","buzzer-arm").put("round",0),true);}
-    private JSONObject create(String mode) throws Exception {
+    private JSONObject create(String mode,String quiz) throws Exception {
         // Maquette de laboratoire : conserver l'unicité même pour les anciennes salles.
         String code=null;
         for(int attempt=0;attempt<10000;attempt++){
@@ -109,9 +110,9 @@ final class QuizHost implements AutoCloseable {
         if(code==null)throw new Exception("Laboratory room codes exhausted");
         String id=token(24),secret=token(24);
         db.beginTransaction();try{
-            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,questions.toString()});
+            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,"music".equals(quiz)?textAsset("music-quiz.json"):questions.toString()});
             if("buzzer".equals(mode))db.execSQL("INSERT INTO mock_buzzer VALUES (?,?,?)",new Object[]{id,engine.json("KuikuizBuzzer.create()").toString(),buzzerHash});
-            if(preparedPacket!=null&&"quiz".equals(mode))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
+            if(preparedPacket!=null&&"quiz".equals(mode)&&!"music".equals(quiz))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         return new JSONObject().put("role","host").put("roomId",id).put("token",secret).put("code",code);
@@ -143,7 +144,8 @@ final class QuizHost implements AutoCloseable {
         }
         boolean selfReady=revision.equals(prepared.get(requester));
         JSONObject result=engine.json("kuikuizPreparation("+resourceManifest+","+hostFilesReady+","+players(id)+","+readyPlayers+","+("host".equals(identity.getString("role"))?selfReady:hostPrepared)+","+selfReady+")");
-        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
+        boolean music=new JSONArray(room(id).getString("question_json")).getJSONObject(0).getString("id").startsWith("music-");
+        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",music?"Musique — tous les âges":source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
         result.put("check",preparationChecks.containsKey(id)?preparationChecks.get(id):0).put("launchPending",pendingStarts.containsKey(id));return result;
     }
     private JSONArray onlinePlayers(String id) throws Exception {
@@ -160,6 +162,23 @@ final class QuizHost implements AutoCloseable {
         return engine.json("KuikuizLogs.view("+lab+","+identity+","+onlinePlayers(id)+","+selectedPlayer(identity,socket)+")");
     }
     // Diagnostic facultatif : copier les détails et absorber son échec sans changer une commande de jeu.
+    /** Figer la collecte sur le worker ; le réseau distant reste hors de ce worker. */
+    private JSONObject collectionForUpload(String roomId,JSONObject value) throws Exception {
+        JSONObject lab=labRooms.get(roomId);
+        if(lab==null||!lab.optBoolean("enabled"))throw new Exception("logs-disabled");
+        JSONObject collection=lab.optJSONObject("collection");
+        if(collection==null||!collection.getString("id").equals(value.optString("collectionId")))throw new Exception("logs-stale");
+        JSONObject identity=new JSONObject().put("role","host").put("roomId",roomId);
+        JSONObject view=engine.json("KuikuizLogs.view("+lab+","+identity+","+onlinePlayers(roomId)+",false)");
+        JSONArray participants=view.getJSONArray("players"),entries=collection.getJSONArray("players");
+        for(int i=0;i<participants.length();i++)participants.getJSONObject(i).put("events",entries.getJSONObject(i).optBoolean("done")?entries.getJSONObject(i).getJSONArray("events"):new JSONArray());
+        // Le journal est déjà aplati : conserver les runId en filtrant chaque événement.
+        JSONObject clean=engine.json("(function(){var r="+value.getJSONObject("animateur")+",id="+JSONObject.quote(roomId)+";var out=KuikuizLogs.pack([{metadata:r.metadata,events:[]}],id);out.events=(r.events||[]).slice(-300).map(function(e){return KuikuizLogs.cleanEvent(e,id);}).filter(Boolean);out.truncated=r.truncated===true;return out;})()");
+        if(clean.toString().getBytes(StandardCharsets.UTF_8).length>131072)throw new Exception("logs-limit");
+        return new JSONObject().put("schema",2).put("roomId",roomId).put("collectionId",collection.getString("id"))
+            .put("session",collection.getJSONObject("session")).put("server",collection.getJSONObject("server"))
+            .put("animateur",clean).put("participants",participants);
+    }
     private void record(JSONObject identity,String name,JSONObject details){
         try{if(identity==null)return;String id=identity.getString("roomId");JSONObject lab=labRooms.get(id);if(lab==null||!lab.optBoolean("enabled"))return;
             details=new JSONObject(details.toString()).put("playerId",identity.optString("playerId",""));
@@ -176,7 +195,7 @@ final class QuizHost implements AutoCloseable {
             JSONObject outcome=engine.json("(function(){try{var lab="+lab+";var reply=KuikuizLogs.command(lab,"+identity+","+message+","+players(id)+","+onlinePlayers(id)+","+JSONObject.quote(snapshot(identity,socket).getString("phase"))+","+JSONObject.quote(token(12))+");return {state:lab,reply:reply};}catch(e){return {error:e.message};}})()");
             if(outcome.has("error"))throw new Exception(outcome.getString("error"));
             JSONObject updated=outcome.getJSONObject("state");if(updated.getBoolean("enabled")){
-                JSONObject metadata=new JSONObject().put("version","0.29-experiment").put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
+                JSONObject metadata=new JSONObject().put("version",hostVersion()).put("clientId",diagnosticId).put("platform","Android "+android.os.Build.VERSION.RELEASE);
                 updated=engine.json("(function(){var lab="+updated+";KuikuizLogs.configure(lab,"+metadata+");return lab;})()");labRooms.put(id,updated);
                 if("lab-mode".equals(type))record(identity,"laboratory.enabled",new JSONObject());
             }else labRooms.remove(id);
@@ -361,15 +380,34 @@ final class QuizHost implements AutoCloseable {
                 try{
                     String path=request.getUri(),host=request.getHeaders().get("host");Response response;
                     if("/connection.json".equals(path)&&request.getMethod()==Method.GET){
-                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("preparationMode",secure?"secure-cache":"local-http").toString());
+                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("hostPlatform","Android").put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
+                    }else if("/api/collections/archive".equals(path)&&request.getMethod()==Method.POST){
+                        if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
+                        if(!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
+                        final String roomId=request.getHeaders().get("x-kuikuiz-room"),authorization=request.getHeaders().get("authorization");
+                        if(authorization==null||!authorization.matches("Bearer [a-f0-9]{48}"))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Accès refusé");
+                        try{worker.submit(()->authenticate("host",roomId,authorization.substring(7))).get(10,TimeUnit.SECONDS);}
+                        catch(Exception denied){return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Accès refusé");}
+                        if(!"application/json".equals(request.getHeaders().get("content-type")))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"JSON requis");
+                        int length=Integer.parseInt(request.getHeaders().getOrDefault("content-length","-1"));
+                        if(length<0||length>160*1024)return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Taille refusée");
+                        byte[] bytes=new byte[length];new java.io.DataInputStream(request.getInputStream()).readFully(bytes);
+                        final JSONObject value=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+                        try{
+                            JSONObject collection=worker.submit(()->collectionForUpload(roomId,value)).get(15,TimeUnit.SECONDS);
+                            JSONObject receipt=RemoteCollectionArchive.send(context,collection);
+                            response=newFixedLengthResponse(Response.Status.CREATED,"application/json",receipt.toString());
+                        }catch(Exception unavailable){return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE,MIME_PLAINTEXT,"Envoi non confirmé. La collecte reste disponible sur l’hôte.");}
                     }else if("/api/rooms".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
                         String mode=request.getParms().get("mode");final String selectedMode=mode==null?"quiz":mode;
                         if(!"quiz".equals(selectedMode)&&!"buzzer".equals(selectedMode))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Mode inconnu");
-                        JSONObject created=worker.submit(()->create(selectedMode)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
+                        String quiz=request.getParms().get("quiz");final String selectedQuiz=quiz==null?"classic":quiz;
+                        if(!"classic".equals(selectedQuiz)&&!"music".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");
+                        JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/local-preparation.js","/buzzer-ui.js","/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }

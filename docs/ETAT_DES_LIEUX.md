@@ -1,4 +1,14 @@
-# État des lieux — 29 novembre 2026
+# État des lieux — 30 novembre 2026
+
+**Essai familial préparé en 0.35 — [P44](experiments/P44_LABORATOIRE_ET_QUIZ_MUSICAL.md).** Mode laboratoire dans Diagnostic, maintenance grisée hors laboratoire, collecte activée pour les nouvelles salles et description saisie avant création. Choix « Musique — tous les âges » : cinq questions, 5 000 points possibles. 87 tests positifs ; parcours Chrome à trois joueurs et export positif, quiz classique conservé, cache v46 vérifié. APK compilé, installation Pixel en attente de disponibilité. Version Internet déployée avec accord, sources/SQLite sauvegardés et anciennes données/archives conservées ; recette publique complète positive à trois joueurs : 5 000 points, reprise et collecte exportée. Voir [le guide de ce soir](ESSAI_FAMILLE_MUSIQUE.md).
+
+**Version simplifiée 0.34 installée.** Diagnostic : « Kuikuiz 0.34 » et détails repliables (interface web44, cache attendu, cache réellement actif, version de l’hôte connue). Vérification HTTP sur Pixel positive, migration d’ancien cache vers v44 avec accès conservé positive. Les journaux gardent les révisions utiles ; la lisibilité persistante du message d’échec d’archivage est ensuite confirmée au toucher sur le Pixel, accès amont coupés.
+
+**Collecte sans Internet puis envoi au retour du réseau validés — P43.** L’utilisateur confirme la réception du journal Redmi et l’export local avec les accès amont du Pixel coupés, puis l’enregistrement de cette collecte sur le serveur après retour d’Internet. Archive distante vérifiée par SSH. Correction 0.33/web43 installée : statut d’envoi distinct, persistant et ramené dans la vue ; test mobile simulant HTTP 503 et migration cache v43 positifs. Lisibilité de l’échec ensuite confirmée sur le Pixel en 0.34 (voir P43).
+
+**Envoi Android vers la Raspberry activé — [P43](experiments/P43_ENVOI_COLLECTE_ANDROID.md).** Récepteur et clé privée autorisés, sauvegarde et déploiement effectués, données de jeu conservées. APK 0.32 sur Pixel ; recette automatisée Chrome PC → Pixel → Raspberry positive, fichier privé vérifié et second envoi dédoublonné. 86 tests Node et migration cache v42 positifs. Collecte sur point d’accès isolé et envoi après retour Internet confirmés dans la recette manuelle ci-dessus.
+
+**Partage et journaux HTTP — [P42](experiments/P42_PARTAGE_ET_JOURNAUX_HTTP.md).** Schémas des deux configurations dans l’architecture, boutons Android HTTP/HTTPS explicites, lien et QR locaux avec code prérempli. APK 0.31 installé sur Pixel ; parcours automatisé Chrome PC/hôte Pixel positif : trois questions, 3 000 points après recharge, collecte reçue et export JSON groupé. Migration cache v41 positive, 85 tests positifs. Scan caméra Redmi avec code prérempli, collecte reçue et téléchargement JSON confirmés au toucher par l’utilisateur. La collecte sur point d’accès isolé a ensuite été validée dans P43 ; Safari local reste à vérifier. Aucun déploiement public.
 
 **Prototype HTTP local — [P41](experiments/P41_PREPARATION_HTTP_LOCALE.md).** Préparation en mémoire et SHA-256 injecté, 85 tests positifs. APK 0.30 installé sur Pixel ; parcours Chrome PC positif avec hôte Android, puis via son point d’accès : préparation, trois questions, 3 000 points conservés après recharge, aucune requête extérieure observée. Route Wi-Fi locale confirmée ; accès amont du Pixel coupés selon l’utilisateur, Ethernet du PC conservé pour l’assistance. Recette au toucher déclarée positive avec Pixel animateur et Redmi joueur, jusqu’aux 3 000 points après recharge. Safari local et médias de question restent à valider. Aucun déploiement sur le jeu public.
 
@@ -61,17 +71,21 @@ L’étude [P25](experiments/P25_HTTPS_WSS_HORS_LABORATOIRE.md) et les sondes do
 
 ## Prochaines tâches
 
-1. **Recetter les ajouts de diagnostic sur Pixel/Redmi en 0.28** : fiche enregistrée, contexte appareil et journal serveur dans l’export, refus des droits non autorisés. Activer le laboratoire avant les manipulations à observer et exporter avant arrêt.
-2. **Première recette iPhone joueur** : appareil annoncé disponible environ une heure le 29 novembre, sous réserve de disponibilité. Priorité Safari : confiance HTTPS de laboratoire avec accord du propriétaire, préparation, quiz, score/podium et export ; puis coupure/retour Wi-Fi et veille courte. Cache et point d’accès sans Internet si le temps le permet. Retirer l’autorité après les essais. Aucune compatibilité iPhone n’est encore acquise ; hébergement iOS hors de cet essai.
-3. **Compléter préparation et distribution** : exclusion des joueurs non prêts ; médias et stockage ; parcours de confiance HTTPS/WSS et résolution locale utilisables hors laboratoire. Tout achat, modification de secret ou déploiement garde son accord distinct.
-4. **Recetter le mode Buzzer**, puis son intégration au quiz et aux médias, selon les [règles validées](SPECIFICATIONS.md#mode-buzzer--règles-validées-le-25-novembre-2026). Réarmement manuel, sans délai automatique. Premier mode Buzzer intégré aux mêmes salles et préparé en 0.28 ; recette physique restante, intégration aux questions non commencée.
-5. **Élargir les essais physiques** vers quelques téléphones puis environ dix, avant trente à maturité suffisante. Mesurer performances et surcoût des journaux avant de fixer des objectifs. Garder la veille prolongée de l’hôte au programme, sans en faire le prochain blocage.
+1. **Safari iPhone en HTTP local**, lorsqu’un appareil sera disponible : premier accès depuis le point d’accès, préparation, quiz, reprise et journaux. Safari Internet a déjà été recetté ; cette preuve ne valide pas le montage local. Aucun certificat de laboratoire pour ce test HTTP.
+2. **Essai terrain avec cinq ou six téléphones** à partir de la fiche ci-dessous, puis analyse des exports. Relever les temps et incidents ; vérifier les invariants de conservation et de dédoublonnage. La collecte et l’envoi Android sont acquis dans les conditions P43, leur coût à plusieurs clients reste à mesurer.
+3. **Préparation et consommation de vrais médias de question** : commencer par une image, vérifier qu’elle est réellement utilisée depuis les ressources préparées, puis mesurer mémoire et transferts. L’exclusion d’un joueur non prêt avant lancement reste à réaliser ; ne pas contourner le blocage de préparation.
+4. **Buzzer à plusieurs joueurs**, puis intégration aux questions selon les règles validées : le premier mode Buzzer et sa reconnexion ont déjà été recettés sur Pixel/Redmi ; ordre de buzz rapprochés, cycle de vie et montée en charge restent distincts. Réarmement manuel conservé.
+5. **Élargir progressivement** vers environ dix puis trente appareils lorsque disponibles. Garder la veille prolongée de l’hôte et la durabilité des collectes Android au programme, sans en faire les prochains blocages.
 
-L’ordre des lots techniques indépendants pourra être ajusté après les recettes. Les invariants de conservation et de dédoublonnage des réponses confirmées demeurent prioritaires.
+Aucune nouvelle infrastructure choisie. Achats, déploiements et secrets gardent leurs accords distincts ; seuils de performance à définir après mesures.
+
+## Prochaine séance terrain
+
+La [fiche pour cinq ou six téléphones](FICHE_ESSAI_MULTI_TELEPHONES.md) est prête : préparation, relevé des versions/réseaux, quiz, reprise en pause et récupération des journaux. Aucun téléphone disponible le 30 novembre au moment de la reprise ; aucune nouvelle recette physique annoncée. Priorité appareil restante : Safari HTTP local lorsque l’iPhone sera disponible, puis essai à plusieurs participants.
 
 ## Fonctions encore absentes ou partielles
 
-Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, vrai QR code, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; leur durabilité et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, le jeu expérimental est désormais déployé sur Internet selon P35.
+Création de quiz, comptes, manches/équipes complètes, QCM multiple et texte dans le moteur, audio/vidéo de quiz, statistiques détaillées et relais de projection. Les types supplémentaires de l’atelier visuel sont des simulations. Le journal serveur et les collectes existent en mémoire ; l’archivage privé Raspberry et l’envoi depuis Android sont intégrés dans P36/P43. La file durable Android et la synthèse automatique des incidents restent à développer. Aucun hébergement iPhone validé, le jeu expérimental est désormais déployé sur Internet selon P35.
 
 ## Entretien du dépôt
 

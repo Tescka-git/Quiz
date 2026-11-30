@@ -35,7 +35,12 @@ try{
   for(const context of [hostContext,playerContext,otherContext])context.on('request',request=>{
     if(!request.url().startsWith(origin+'/'))outsideRequests.push(request.url());
   });
-  await host.goto(origin+'/animateur');await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
+  await host.goto(origin+'/animateur');
+  if(process.env.KUIKUIZ_PUBLIC_TLS!=='1'||process.env.KUIKUIZ_PUBLIC_COLLECTION==='1'){
+    await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#lab-mode').check();await host.locator('#diagnostics').evaluate(el=>el.open=false);
+    await host.locator('#setup-trial-label').fill('Essai navigateur');await host.locator('#setup-trial-scenario').fill('Collecte après quiz');await host.locator('#setup-trial-network').selectOption({label:'Wi-Fi local du serveur'});
+  }
+  await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
   await host.locator('#room-code').waitFor({state:'visible'});const code=await host.locator('#room-code').innerText();
   assert.match(code,process.env.KUIKUIZ_PUBLIC_TLS==='1'?/^[0-9]{6}$/:/^[0-9]{4}$/);
   let missingPreparation=true;
@@ -153,7 +158,7 @@ try{
   await player.locator('#full-ranking').waitFor({state:'visible'});
   assert.equal(await player.locator('#podium').isVisible(),true);
   await player.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
-  assert.match(await player.locator('#interface-version').textContent(),/0.29-experiment/);
+  assert.match(await player.locator('#interface-version').textContent(),/^Kuikuiz [0-9]+\.[0-9]+$/);
   await player.reload();await player.locator('#podium').waitFor({state:'visible'});
   assert.equal(await host.locator('#podium').isVisible(),true);
   await host.waitForFunction(()=>Math.abs(document.getElementById('ranking-panel').getBoundingClientRect().top-document.getElementById('game').getBoundingClientRect().top)<3);
@@ -167,9 +172,6 @@ try{
   await host.setViewportSize({width:1280,height:900});
   await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#open-journal').click();
   if(process.env.KUIKUIZ_PUBLIC_TLS!=='1'||process.env.KUIKUIZ_PUBLIC_COLLECTION==='1'){
-  await host.locator('#lab-mode').check();
-  await host.locator('#trial-label').fill('Essai navigateur');await host.locator('#trial-scenario').fill('Collecte après quiz');await host.locator('#trial-network').selectOption({label:'Wi-Fi local du serveur'});
-  await host.locator('#save-trial').click();await host.waitForFunction(()=>document.getElementById('trial-status').textContent.includes('Fiche enregistrée'));
   await player.locator('#diagnostics').evaluate(el=>el.open=true);await player.locator('#open-journal').click();await player.locator('#device-label').fill('Téléphone simulé');await player.locator('#device-label').dispatchEvent('change');await player.locator('#close-journal').click();
   await host.locator('#collect-logs').click();
   await host.waitForFunction(()=>document.getElementById('collection-status').textContent.includes('en transfert'));
@@ -183,9 +185,9 @@ try{
   assert.ok(group.participants.every(p=>p.events.every(e=>e.details.roomId===group.roomId)));
   assert.equal(/"token"|"password"|"option"|"correctOption"/.test(groupText),false);
   assert.match(grouped.suggestedFilename(),/^kuikuiz-journaux-animateur-/);
-  if(app){await host.locator('#archive-collection').click();await host.waitForFunction(()=>document.getElementById('collection-notice').textContent.includes('Collecte enregistrée sur la Raspberry'));
+  if(app){await host.locator('#archive-collection').click();await host.waitForFunction(()=>document.getElementById('archive-notice').textContent.includes('Collecte enregistrée sur le serveur'));
     const files=await readdir(join(directory,'archives'));assert.equal(files.length,1);const saved=JSON.parse(await readFile(join(directory,'archives',files[0]),'utf8'));assert.equal(saved.participants.length,2);assert.ok(saved.participants.every(p=>p.received));assert.ok(saved.animateur.events.length>0);}
-  }else{await host.locator('#lab-mode').check();await host.waitForTimeout(500);assert.equal(await host.locator('#trial-label').isDisabled(),true);}
+  }else{assert.equal(await host.locator('#lab-controls').isHidden(),true);}
   await host.locator('#close-journal').click();await host.locator('#diagnostics').evaluate(el=>el.open=false);
   await host.getByRole('button',{name:'Créer une nouvelle partie'}).click();
   await host.getByRole('button',{name:'Créer une partie',exact:true}).click();

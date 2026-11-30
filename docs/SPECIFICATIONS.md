@@ -105,6 +105,8 @@ Le montage Pixel seul ne doit nécessiter ni routeur/Raspberry supplémentaire, 
 Quel que soit le transport, garder le moteur, les règles, le protocole métier et les invariants de confirmation durable et de dédoublonnage partagés. Adapter réseau et préparation sans créer deux implémentations du jeu.
 
 ## 5. Robustesse et contrôle de session
+
+**Parcours laboratoire — validé le 30 novembre 2026 :** activation dans le menu Diagnostic, mémorisée par navigateur. Les boutons de mise à jour de l’interface et de vérification/réparation du cache sont grisés hors laboratoire. Pour l’animateur, ce mode active la collecte sur les nouvelles salles ; droits et refus éventuels restent contrôlés par l’hôte. La description facultative de l’essai (nom, scénario, réseau) est renseignée avant création de la partie et jointe aux journaux de la salle en laboratoire ; elle quitte le formulaire du journal. L’animateur déclenche toujours explicitement la récupération et l’export des journaux : aucun transfert permanent ni collecte continue. L’export individuel reste disponible hors laboratoire.
 - Sur déconnexion : avertissement visible côté joueur, tentatives de reconnexion, chronomètre continuant sauf pause ; côté animateur : notification avec identité et durée, nombre de connectés et notification de retour.
 - Identifiant de session conservé localement, réponses acceptées et scores préservés.
 - Brouillon de réponse conservé pendant déconnexion ; envoi seulement après reconnexion et avant échéance, jamais automatiquement.

@@ -3,9 +3,11 @@
  * Coordonne affichage, accès, WebSocket et préparation ; règles et scores restent sur l’hôte.
  * Diagnostic et collecte sont délégués ; une sélection attend son accusé durable.
  */
+import {isLaboratory} from '/laboratory.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
-import {journal,setJournalIdentity} from '/diagnostic.js';
+import {journal,setJournalIdentity,setHostVersion} from '/diagnostic.js';
+import {updateJoinCard} from '/join-card.js';
 import {verifyResources} from '/preparation.js';
 const $=id=>document.getElementById(id);
 const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':null;
@@ -24,7 +26,7 @@ let preparationKey='',preparationRunning=false,preparationError='';
 const messages={'room-limit':'Ce serveur a atteint sa limite de parties conservées. Contactez l’hôte pour poursuivre.','create-rate-limit':'Veuillez patienter deux secondes avant de créer une autre partie.','preparation-incomplete':'La préparation est incomplète. Tous les inscrits doivent être prêts avant le lancement.','invalid-message':'Message non reconnu. Rechargez la page.','unknown-room':'Cette partie est introuvable. Rejoignez une autre salle.',unauthorized:'Cet accès à la partie n’est plus valide.',forbidden:'Cette action est réservée à l’animateur.','already-started':'La partie a déjà commencé. Seuls les joueurs inscrits peuvent revenir.','no-players':'Un joueur doit rejoindre avant le lancement.','not-started':'La question n’a pas encore commencé.','storage-failed':'La sauvegarde n’a pas abouti. Aucune nouvelle réponse n’est confirmée. Réessayez ou reconnectez-vous.'};
 let socketDeadline,networkNoticeTimer,lastReceived=performance.now();
 const buzzerUI=createBuzzerUI({send,role,journal,notice:error});
-const collection=createCollectionUI({send,role,generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
+const collection=createCollectionUI({send,role,onReady:()=>{if(snapshot)render();},generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
   if(!archiveAvailable||role!=='host'||!credentials)throw Error();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{const response=await fetch('/api/collections/archive',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+credentials.token,'X-Kuikuiz-Room':credentials.roomId},body:JSON.stringify(data)});if(!response.ok)throw Error();return await response.json();}finally{clearTimeout(timer);}
@@ -61,7 +63,7 @@ async function connect(){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
     const response=await fetch('/connection.json',{signal:controller.signal});if(!response.ok)throw Error();
-    const config=await response.json();archiveAvailable=config.journalArchive===true;localHttpPreparation=location.protocol==='http:'&&config.preparationMode==='local-http';if(typeof config.socketPath!=='string')throw Error();
+    const config=await response.json();setHostVersion(config);archiveAvailable=config.journalArchive===true;localHttpPreparation=location.protocol==='http:'&&config.preparationMode==='local-http';if(typeof config.socketPath!=='string')throw Error();
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
     if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
@@ -250,7 +252,7 @@ function renderPresentation(){
 function render(){
   if(!snapshot)return;
   setHidden('restoring',true);setHidden('welcome',true);setHidden('setup',true);setHidden('game',false);setHidden('panel-nav',false);setHidden('connection',false);setHidden('forget',false);
-  $('game').dataset.phase=snapshot.phase;$('room-code').textContent=snapshot.code;
+  $('game').dataset.phase=snapshot.phase;$('room-code').textContent=snapshot.code;if(role==='host')updateJoinCard(snapshot.code);
   $('role-label').textContent=role==='host'?'Espace animateur':snapshot.playerName||'Joueur';
   $('device').dataset.role=role;
   setHidden('room-panel',role!=='host');setHidden('players-summary',role!=='host');setHidden('host-dock',role!=='host');setHidden('answer-count',role!=='host');setHidden('host-controls',role!=='host');
@@ -274,7 +276,7 @@ function render(){
   $('lobby-instruction').textContent=role==='host'?'Partagez le code. Lancez la première question quand tout le monde est prêt.':'Vous êtes inscrit. La question apparaîtra ici dès son lancement.';
   if(isBuzzer){
     $('start').textContent=snapshot.preparation?.launchPending?'Vérification avant lancement…':'Armer le buzzer';
-    $('start').disabled=!connected||!identified||!snapshot.total||!snapshot.preparation?.allReady||snapshot.preparation?.launchPending;
+    $('start').disabled=!connected||!identified||!snapshot.total||!snapshot.preparation?.allReady||snapshot.preparation?.launchPending||collection.isPreparing();
     setHidden('question-content',true);setHidden('host-dock',role!=='host'||!lobby);setHidden('answer-count',true);setHidden('start',!lobby);
     for(const id of ['pause','resume','reveal','show-ranking'])setHidden(id,true);
     $('lobby-instruction').textContent=role==='host'?'Partagez le code. Armez le buzzer quand tout le monde est prêt.':'Vous êtes inscrit. Le buzzer apparaîtra dès que l’animateur l’aura armé.';
@@ -336,8 +338,9 @@ function tick(){
 }
 function leave(){clearTimeout(socketDeadline);stopped=true;++generation;clearTimeout(retry);clearTimeout(ackTimeout);socket?.close();}
 $('join-form').onsubmit=event=>{event.preventDefault();journal.record('join.requested');error('');joinDetails={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim()};if(!joinDetails.name)return;event.submitter.disabled=true;connect();};
-$('room-mode').onchange=()=>{$('mode-description').textContent=$('room-mode').value==='buzzer'?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';};
-$('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value),{method:'POST'});if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}save(await response.json());connect();}catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
+function describeMode(){const buzzer=$('room-mode').value==='buzzer';$('quiz-theme').disabled=buzzer;$('mode-description').textContent=buzzer?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':$('quiz-theme').value==='music'?'Cinq questions de musique pour tous les âges, 30 secondes par question.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';}
+$('room-mode').onchange=describeMode;$('quiz-theme').onchange=describeMode;
+$('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)])));connect();}catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
 $('submit-answer').onclick=submitAnswer;
 $('prepare-resources').onclick=()=>prepareSession();
