@@ -6,15 +6,23 @@
 import {isLaboratory} from '/laboratory.js';
 import {createJournal,journalFilename} from '/journal.js';
 let exportRole=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',exportName='';
+const clearKey='kuikuiz.debug.clear';
+export function clearJournal(roomId){
+  const cleared=journal.clear(roomId);
+  try{localStorage.setItem(clearKey,JSON.stringify({roomId:roomId||null,id:crypto.getRandomValues(new Uint32Array(2)).join('-')}));}catch{}
+  refresh();
+  return cleared;
+}
+addEventListener('storage',event=>{if(event.key===clearKey&&event.newValue){try{const value=JSON.parse(event.newValue);journal.clear(typeof value.roomId==='string'?value.roomId:undefined);refresh();}catch{}}});
 export function setJournalIdentity(role,name=''){exportRole=role;exportName=name;}
 const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
 let storage;try{storage=localStorage;}catch{}
 const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
 try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
-export const journal=createJournal({storage,id:runId,metadata:{version:'0.35 (web46)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.39 (web50)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
 journal.record('page.loaded');
-document.getElementById('interface-version').textContent='Kuikuiz 0.35';
-document.getElementById('web-version').textContent='Interface : web46';
+document.getElementById('interface-version').textContent='Kuikuiz 0.39';
+document.getElementById('web-version').textContent='Interface : web50';
 export function setHostVersion(config){
   const platform=['Android','Node.js'].includes(config.hostPlatform)?config.hostPlatform:'inconnu';
   const version=typeof config.hostVersion==='string'&&/^\d+\.\d+(?:\.\d+)?$/.test(config.hostVersion)?config.hostVersion:null;
@@ -23,8 +31,12 @@ export function setHostVersion(config){
 const deviceLabel=document.getElementById('device-label');deviceLabel.value=journal.snapshot().metadata.deviceLabel;
 deviceLabel.onchange=()=>{const value=deviceLabel.value.slice(0,64);journal.setDeviceLabel(value);try{storage.setItem('kuikuiz.debug.device-label',value);}catch{}};
 const dialog=document.getElementById('journal-dialog'),content=document.getElementById('journal-content');
-function refresh(){content.textContent=JSON.stringify(journal.reports(),null,2);document.getElementById('journal-storage').textContent=journal.snapshot().persistent?'Journal local : 300 événements par chargement, cinq chargements conservés.':'Stockage indisponible : journal en mémoire uniquement, à exporter avant fermeture.';}
+function refresh(){const reports=journal.reports(),count=reports.reduce((n,r)=>n+r.events.length,0);content.textContent=JSON.stringify(reports,null,2);document.getElementById('journal-storage').textContent=count+' événement(s) conservé(s). '+(journal.snapshot().persistent?'Journal local : 300 événements par chargement, cinq chargements conservés.':'Stockage indisponible : journal en mémoire uniquement, à exporter avant fermeture.');}
 document.getElementById('open-journal').onclick=()=>{journal.record('journal.opened');refresh();dialog.showModal();};
+document.getElementById('clear-local-journal').onclick=()=>{
+  if(!confirm('Effacer les journaux conservés par ce navigateur sur cette adresse ? Les journaux exportés et les accès aux parties sont conservés.'))return;
+  const cleared=clearJournal();document.getElementById('local-clear-status').textContent=cleared?'Journaux locaux effacés. Les nouvelles actions seront journalisées.':'Traces en mémoire effacées ; nettoyage du stockage non confirmé par le navigateur.';
+};
 document.getElementById('close-journal').onclick=()=>dialog.close();
 document.getElementById('export-journal').onclick=()=>{
   journal.record('journal.exported');refresh();const url=URL.createObjectURL(new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),reports:journal.reports()},null,2)],{type:'application/json'}));

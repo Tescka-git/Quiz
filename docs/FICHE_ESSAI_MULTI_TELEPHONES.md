@@ -1,6 +1,6 @@
 # Fiche d’essai — cinq ou six téléphones
 
-Préparée le 30 novembre 2026 pour le prototype trois questions. Référence préparée : Kuikuiz 0.35 ; installation locale sur Pixel à vérifier. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
+Préparée le 30 novembre 2026 pour le prototype trois questions. Référence préparée : Kuikuiz 0.39 ; installation locale sur Pixel à vérifier. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
 
 But : vérifier le parcours et récupérer des journaux exploitables. Cet essai ne valide ni trente téléphones, ni les médias, ni une égalité parfaite des temps de réponse. Aucun seuil de performance n’est fixé à ce stade.
 

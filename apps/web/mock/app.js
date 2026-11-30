@@ -3,6 +3,7 @@
  * Coordonne affichage, accès, WebSocket et préparation ; règles et scores restent sur l’hôte.
  * Diagnostic et collecte sont délégués ; une sélection attend son accusé durable.
  */
+import {readAccess,accessExpired} from '/saved-access.js';
 import {isLaboratory} from '/laboratory.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
@@ -11,9 +12,10 @@ import {updateJoinCard} from '/join-card.js';
 import {verifyResources} from '/preparation.js';
 const $=id=>document.getElementById(id);
 const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':null;
+document.getElementById('host-guide').hidden=role!=='host';
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
-let credentials;try{credentials=key?JSON.parse(localStorage.getItem(key)):null;}catch{}
+let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
 let archiveAvailable=false,localHttpPreparation=false;
 const resumeOnLoad=Boolean(credentials);
@@ -38,11 +40,12 @@ function error(message,network=false){
   clearTimeout(networkNoticeTimer);connectionError=network;$('error').textContent=message;$('error').hidden=!message;
   if(network){setHidden('connection',false);renderConnection();networkNoticeTimer=setTimeout(()=>{if(connectionError)$('error').hidden=true;},4000);}
 }
-function save(value){credentials=value;try{localStorage.setItem(key,JSON.stringify(value));}catch{error('Cet onglet ne peut pas conserver votre accès après fermeture.');}
+function save(value){credentials={...value,lastUsedAt:Date.now()};try{localStorage.setItem(key,JSON.stringify(credentials));}catch{error('Cet onglet ne peut pas conserver votre accès après fermeture.');}
   if(role){const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(null,'',url.pathname+url.search+url.hash);}}
+function touchAccess(){if(!credentials||!key)return;credentials.lastUsedAt=Date.now();try{localStorage.setItem(key,JSON.stringify(credentials));}catch{}}
 function remember(key,value){try{sessionStorage.setItem(key,value);}catch{}}
 function remembered(key){try{return sessionStorage.getItem(key);}catch{return null;}}
-function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journal.record('command.unsent',{type:message.type,roomId:snapshot?.roomId});return false;}socket.send(JSON.stringify({v:1,...message}));if(!['host','player','join'].includes(message.type)&&!message.type.startsWith('logs-'))journal.record('command.sent',{type:message.type,roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,ready:message.ready,check:message.check});return true;}
+function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journal.record('command.unsent',{type:message.type,roomId:snapshot?.roomId});return false;}if(['start','pause','resume','reveal','next','answer','buzz','buzzer-arm','buzzer-close'].includes(message.type))touchAccess();socket.send(JSON.stringify({v:1,...message}));if(!['host','player','join'].includes(message.type)&&!message.type.startsWith('logs-'))journal.record('command.sent',{type:message.type,roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,ready:message.ready,check:message.check});return true;}
 function ownAnswer(){return snapshot?.ownAnswer||accepted;}
 function revealKey(){return `kuikuiz.reveal:${snapshot.roomId}:${snapshot.questionId}`;}
 function podiumKey(){return `kuikuiz.podium:${snapshot.roomId}:${snapshot.questionId}`;}
@@ -90,7 +93,7 @@ async function connect(){
     if(message.type.startsWith('logs-')){collection.message(message);return;}
     if(message.type==='credentials'){journal.record('access.received',{roomId:message.roomId,role});save(message);joinDetails=null;}
     if(message.type==='state'){
-      if(!identified){connectionEvent(identifiedOnce?'connection.restored':'connection.identified',{roomId:message.roomId,phase:message.phase,attempt,durationMs:disconnectSince===null?0:Math.max(0,performance.now()-disconnectSince)});if(!identifiedOnce&&resumeOnLoad)connectionEvent('session.restored',{roomId:message.roomId,phase:message.phase});identifiedOnce=true;disconnectSince=null;}
+      if(!identified){if(!identifiedOnce)touchAccess();connectionEvent(identifiedOnce?'connection.restored':'connection.identified',{roomId:message.roomId,phase:message.phase,attempt,durationMs:disconnectSince===null?0:Math.max(0,performance.now()-disconnectSince)});if(!identifiedOnce&&resumeOnLoad)connectionEvent('session.restored',{roomId:message.roomId,phase:message.phase});identifiedOnce=true;disconnectSince=null;}
       identified=true;$('host-status').textContent='Connecté à la partie.';if(connectionError)error('');
       if(!snapshot||snapshot.phase!==message.phase||snapshot.questionId!==message.questionId||snapshot.roomId!==message.roomId)journal.record('state.changed',{roomId:message.roomId,round:message.round,questionId:message.questionId,phase:message.phase});
       if(role==='host')for(const player of message.players){
@@ -338,7 +341,7 @@ function tick(){
 }
 function leave(){clearTimeout(socketDeadline);stopped=true;++generation;clearTimeout(retry);clearTimeout(ackTimeout);socket?.close();}
 $('join-form').onsubmit=event=>{event.preventDefault();journal.record('join.requested');error('');joinDetails={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim()};if(!joinDetails.name)return;event.submitter.disabled=true;connect();};
-function describeMode(){const buzzer=$('room-mode').value==='buzzer';$('quiz-theme').disabled=buzzer;$('mode-description').textContent=buzzer?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':$('quiz-theme').value==='music'?'Cinq questions de musique pour tous les âges, 30 secondes par question.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';}
+function describeMode(){const buzzer=$('room-mode').value==='buzzer';$('quiz-theme').disabled=buzzer;$('mode-description').textContent=buzzer?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':['music','music2'].includes($('quiz-theme').value)?'Cinq questions de musique, 30 secondes par question.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';}
 $('room-mode').onchange=describeMode;$('quiz-theme').onchange=describeMode;
 $('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)])));connect();}catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
@@ -394,13 +397,15 @@ async function checkSavedGame(access,savedRole){
 }
 async function showSavedGames(){
   const saved=[];
-  for(const savedRole of ['host','player']){try{const access=JSON.parse(localStorage.getItem('kuikuiz.mock.'+savedRole));if(typeof access?.roomId==='string'&&typeof access?.token==='string')saved.push({savedRole,access});}catch{}}
-  if(!saved.length)return;
+  for(const savedRole of ['host','player']){try{const access=readAccess(localStorage,savedRole);if(access&&!accessExpired(access))saved.push({savedRole,access});}catch{}}
+  $('saved-games-list').replaceChildren();setHidden('saved-games',!saved.length);if(!saved.length)return;
   setHidden('saved-games',false);setHidden('retry-saved-games',true);$('saved-games-list').replaceChildren();
   for(const {savedRole,access} of saved){
     const card=$('saved-game-template').content.firstElementChild.cloneNode(true);
     card.querySelector('[data-resume-title]').textContent=savedRole==='host'?'Retrouver votre partie':'Retrouver une partie';
-    const status=card.querySelector('[data-resume-status]'),link=card.querySelector('[data-resume-action]');$('saved-games-list').append(card);
+    const status=card.querySelector('[data-resume-status]'),link=card.querySelector('[data-resume-action]');
+    const wrapper=document.createElement('div'),forget=document.createElement('button');forget.type='button';forget.className='forget-saved';forget.textContent='Oublier cet accès';forget.setAttribute('aria-label',savedRole==='host'?'Oublier l’accès animateur':'Oublier l’accès joueur');
+    forget.onclick=()=>{try{localStorage.removeItem('kuikuiz.mock.'+savedRole);}catch{}showSavedGames();};wrapper.append(card,forget);$('saved-games-list').append(wrapper);
     if(savedRole==='host')document.querySelector('.host-entry').href='/animateur?new=1';
     checkSavedGame(access,savedRole).then(result=>{
       if(result.status==='valid'){status.textContent=result.final?'Partie terminée':'Accès à la partie retrouvé';link.textContent=result.final?'Revoir les résultats':savedRole==='host'?'Reprendre l’animation':'Reprendre ma partie';link.hidden=false;card.href=savedRole==='host'?'/animateur':'/joueur';card.setAttribute('aria-label',link.textContent);card.removeAttribute('aria-disabled');card.removeAttribute('tabindex');}

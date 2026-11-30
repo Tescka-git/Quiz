@@ -110,9 +110,9 @@ final class QuizHost implements AutoCloseable {
         if(code==null)throw new Exception("Laboratory room codes exhausted");
         String id=token(24),secret=token(24);
         db.beginTransaction();try{
-            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,"music".equals(quiz)?textAsset("music-quiz.json"):questions.toString()});
+            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,"music2".equals(quiz)?textAsset("music-quiz-2.json"):"music".equals(quiz)?textAsset("music-quiz.json"):questions.toString()});
             if("buzzer".equals(mode))db.execSQL("INSERT INTO mock_buzzer VALUES (?,?,?)",new Object[]{id,engine.json("KuikuizBuzzer.create()").toString(),buzzerHash});
-            if(preparedPacket!=null&&"quiz".equals(mode)&&!"music".equals(quiz))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
+            if(preparedPacket!=null&&"quiz".equals(mode)&&!"music".equals(quiz)&&!"music2".equals(quiz))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         return new JSONObject().put("role","host").put("roomId",id).put("token",secret).put("code",code);
@@ -144,8 +144,8 @@ final class QuizHost implements AutoCloseable {
         }
         boolean selfReady=revision.equals(prepared.get(requester));
         JSONObject result=engine.json("kuikuizPreparation("+resourceManifest+","+hostFilesReady+","+players(id)+","+readyPlayers+","+("host".equals(identity.getString("role"))?selfReady:hostPrepared)+","+selfReady+")");
-        boolean music=new JSONArray(room(id).getString("question_json")).getJSONObject(0).getString("id").startsWith("music-");
-        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",music?"Musique — tous les âges":source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
+        String firstQuestion=new JSONArray(room(id).getString("question_json")).getJSONObject(0).getString("id");boolean music=firstQuestion.startsWith("music-");boolean music2=firstQuestion.startsWith("music2-");
+        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",music2?"Musique — encore un tour":music?"Musique — tous les âges":source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
         result.put("check",preparationChecks.containsKey(id)?preparationChecks.get(id):0).put("launchPending",pendingStarts.containsKey(id));return result;
     }
     private JSONArray onlinePlayers(String id) throws Exception {
@@ -403,11 +403,11 @@ final class QuizHost implements AutoCloseable {
                         String mode=request.getParms().get("mode");final String selectedMode=mode==null?"quiz":mode;
                         if(!"quiz".equals(selectedMode)&&!"buzzer".equals(selectedMode))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Mode inconnu");
                         String quiz=request.getParms().get("quiz");final String selectedQuiz=quiz==null?"classic":quiz;
-                        if(!"classic".equals(selectedQuiz)&&!"music".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");
+                        if(!"classic".equals(selectedQuiz)&&!"music".equals(selectedQuiz)&&!"music2".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");
                         JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }

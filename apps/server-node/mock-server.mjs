@@ -18,7 +18,7 @@ import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-const HOST_VERSION='0.35';
+const HOST_VERSION='0.39';
 export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
@@ -47,9 +47,9 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
     {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
-  const routes=new Map([['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/style.css','style.css'],
+  const routes=new Map([['/guide-famille','guide-famille.html'],['/guide-famille.css','guide-famille.css'],['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
-    ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/laboratory.js','laboratory.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
+    ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/laboratory.js','laboratory.js'],['/saved-access.js','saved-access.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
   const expected=publicOrigin?new URL(publicOrigin):null;
   if(expected&&(expected.protocol!=='https:'||expected.pathname!=='/'||expected.search||expected.hash||expected.username||expected.password))throw Error('Invalid public origin');
   const trustedOrigin=request=>request.headers.origin===(expected?.origin||`${tls?'https':'http'}://${request.headers.host}`);
@@ -90,7 +90,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         if(expected&&rooms.db.prepare('SELECT count(*) AS n FROM mock_rooms').get().n>=publicRoomLimit){response.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'room-limit'}));return;}
         if(expected&&Date.now()-lastCreation<2000){response.writeHead(429,{'Retry-After':'2','Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'create-rate-limit'}));return;}
         const quiz=new URL(request.url,'http://localhost').searchParams.get('quiz')||'classic';
-        if(!['classic','music'].includes(quiz)){response.writeHead(400).end();return;}
+        if(!['classic','music','music2'].includes(quiz)){response.writeHead(400).end();return;}
         const created=rooms.create(mode,Boolean(expected),quiz);if(expected)lastCreation=Date.now();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
@@ -123,7 +123,8 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     const state=rooms.snapshot(socket.identity,presence);
     state.preparation=context.kuikuizPreparation(preparationManifest,hostFilesReady,state.players,readyPlayers,
       socket.identity.role==='host'?socket.prepared===preparationManifest.version:hostPrepared,socket.prepared===preparationManifest.version);
-    state.preparation.quizTitle=JSON.parse(rooms.room(socket.identity.roomId).question_json)[0]?.id.startsWith('music-')?'Musique — tous les âges':'Culture générale';
+    const firstQuestion=JSON.parse(rooms.room(socket.identity.roomId).question_json)[0]?.id||'';
+    state.preparation.quizTitle=firstQuestion.startsWith('music2-')?'Musique — encore un tour':firstQuestion.startsWith('music-')?'Musique — tous les âges':'Culture générale';
     state.preparation.check=checks.get(socket.identity.roomId)||0;state.preparation.launchPending=pendingStarts.has(socket.identity.roomId);
     const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
     // L’ancienne socket peut survivre à une coupure ; seule la plus récente téléverse le journal.
@@ -173,7 +174,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
             const lab=labRooms.get(id)||context.KuikuizLogs.create();
             const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===id&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
             if(['logs-begin','logs-item','logs-end'].includes(message.type)&&peers.find(peer=>peer.identity.playerId===socket.identity.playerId)!==socket)throw Error('logs-forbidden');
-            const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,message.type==='logs-request'?randomBytes(12).toString('hex'):'');
+            const reply=context.KuikuizLogs.command(lab,socket.identity,message,rooms.players(id),peers.map(peer=>peer.identity.playerId),rooms.snapshot(socket.identity).phase,['logs-request','logs-clear-request'].includes(message.type)?randomBytes(12).toString('hex'):'');
             if(lab.enabled)labRooms.set(id,lab);else labRooms.delete(id);
             context.KuikuizLogs.configure(lab,{version:HOST_VERSION,clientId:diagnosticId,platform:'Node.js '+process.version});
             if(message.type==='lab-mode')record(socket.identity,'laboratory.enabled');

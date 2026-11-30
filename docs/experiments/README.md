@@ -74,3 +74,7 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P42 — Partage et journaux HTTP](P42_PARTAGE_ET_JOURNAUX_HTTP.md) : adresse et QR locaux, libellés Android et export groupé des journaux.
 - [P43 — Envoi des collectes Android](P43_ENVOI_COLLECTE_ANDROID.md) : transfert natif HTTPS vers une archive privée, activation et recette restantes.
 - [P44 — Laboratoire et quiz musical](P44_LABORATOIRE_ET_QUIZ_MUSICAL.md) : mode dans Diagnostic, fiche à la création et cinq questions musicales pour l’essai familial.
+- [P45 — Nettoyage et accès récents](P45_NETTOYAGE_ET_ACCES_RECENTS.md) : laboratoire synchronisé, effacement confirmé des traces et accès masqués après 24 heures.
+- [P46 — Rinçage global des journaux](P46_RINCAGE_GLOBAL_JOURNAUX.md) : toutes les parties et chargements côté clients, copies collectées conservées et anciens clients signalés.
+- [P47 — Deux séries musicales](P47_DEUX_SERIES_MUSICALES.md) : deux quiz de cinq questions, copie animateur conservée après rinçage et version regroupée 0.38.
+- [P48 — Guide familial HTML](P48_GUIDE_FAMILIAL_HTML.md) : guide public mobile sur la Raspberry et lien côté animateur, génération depuis les fiches Markdown.

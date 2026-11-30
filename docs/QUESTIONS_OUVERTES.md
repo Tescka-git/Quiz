@@ -57,6 +57,8 @@ Restent ouverts : conservation durable des collectes et du journal serveur, coû
 
 ## Autres fonctions différées
 
+- Conservation serveur des anciennes parties : la fenêtre de 24 heures de P45 ne concerne que l’affichage et la reprise automatique des accès locaux. Définir séparément archivage, durée de conservation et suppression des salles/réponses ; aucune purge automatique autorisée. Le quota serveur ne baisse pas quand une carte disparaît de l’accueil.
+
 - Hébergement iOS/iPhone : runtime du même moteur, serveur local, cycle de vie et chaîne Apple à étudier ; aucune faisabilité validée. Aucun choix Next.js associé.
 - Création de quiz, autres types de questions et médias, vrai QR code, statistiques et comptes : découper les prochaines étapes du produit après les expériences prioritaires.
 - Sélecteur d'historique des parties et parcours d'accès final : préciser le besoin avant développement.

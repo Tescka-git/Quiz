@@ -3,12 +3,17 @@
  * Transferts acquittés et export groupé ; droits et plafonds sont contrôlés sur l’hôte.
  * Données serveur en mémoire uniquement : exporter avant arrêt.
  */
-import {isLaboratory} from '/laboratory.js';
-import {journal} from '/diagnostic.js';
+import {isLaboratory,setLaboratory} from '/laboratory.js';
+import {journal,clearJournal} from '/diagnostic.js';
 const $=id=>document.getElementById(id),pause=()=>new Promise(resolve=>setTimeout(resolve,70));
 function id(){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
 export function createCollectionUI({send,role,generation,available,canArchive=()=>false,archive,onReady=()=>{}}){
-  let state,pending,lastUpload='',downloading=false,sentLab='',trialPending=null,trialSent=false,readProgress='';
+  let state,pending,lastUpload='',downloading=false,sentLab='',trialPending=null,trialSent=false,readProgress='',lastCleanup='',cleanupAckKey='';
+  let pendingHostCopy=null,hostCopy=null;
+  // Copie de collecte distincte du journal vivant : survivre au rinçage et à une recharge de l’onglet.
+  const hostCopyKey='kuikuiz.debug.collection-host';
+  try{const saved=JSON.parse(sessionStorage.getItem(hostCopyKey));if(saved&&typeof saved.roomId==='string'&&typeof saved.collectionId==='string'&&Array.isArray(saved.report?.events)&&globalThis.KuikuizLogs.size(saved.report)<=131072)hostCopy=saved;}catch{}
+  function hostReport(snapshot){return hostCopy?.roomId===snapshot.roomId&&hostCopy.collectionId===snapshot.lab?.collectionId?hostCopy.report:globalThis.KuikuizLogs.pack(journal.reports(),snapshot.roomId);}
   // Une requête en vol, avec réponse corrélée ; une coupure la rejette sans annoncer de réception.
   function rpc(message,match){return new Promise((resolve,reject)=>{
     if(pending){reject(Error('logs-busy'));return;}
@@ -46,6 +51,20 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
     if(state?.roomId!==snapshot?.roomId||state?.lab?.collectionId!==snapshot?.lab?.collectionId){$('archive-notice').hidden=true;$('archive-notice').textContent='';}
     if(pending&&state?.lab?.collectionId!==snapshot?.lab?.collectionId)pending.reject(Error('logs-stale'));
     state=snapshot;const lab=state?.lab;
+    if(role==='host'&&pendingHostCopy?.roomId===state?.roomId&&lab?.collectionId&&lab.collectionId!==pendingHostCopy.previous){
+      hostCopy={roomId:state.roomId,collectionId:lab.collectionId,report:pendingHostCopy.report};pendingHostCopy=null;
+      try{sessionStorage.setItem(hostCopyKey,JSON.stringify(hostCopy));}catch{}
+    }
+    if(role==='player'&&state){if(isLaboratory()!==Boolean(lab?.enabled))setLaboratory(Boolean(lab?.enabled),false);$('lab-mode').disabled=true;}
+    const cleanup=lab?.cleanup;
+    $('clear-room-journals').disabled=!available()||!lab?.enabled||lab?.cleanupScope!=='all-local'||downloading||['open','expired','armed','collecting'].includes(state?.phase);
+    $('cleanup-status').textContent=role==='host'&&cleanup?.players?cleanup.players.map(p=>p.name+' : '+(p.done?'effacé':p.needsUpdate?'mise à jour requise':p.online?'en attente':'absent, non confirmé')).join(' · '):'';
+    if(cleanup?.requested&&cleanupAckKey!==generation()+':'+cleanup.id&&available()){
+      cleanupAckKey=generation()+':'+cleanup.id;
+      if(lastCleanup!==cleanup.id&&clearJournal(cleanup.scope==='all-local'?undefined:state.roomId))lastCleanup=cleanup.id;
+      if(lastCleanup===cleanup.id)send({type:'logs-clear-ack',cleanupId:cleanup.id,scope:cleanup.scope||'room'});
+      else $('collection-notice').textContent='Effacement du stockage non confirmé sur cet appareil.';
+    }
     $('lab-controls').hidden=role!=='host'||!state?.lab?.enabled;
     $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired','armed','collecting'].includes(state?.phase)||downloading;
     $('archive-collection').hidden=role!=='host'||!canArchive();
@@ -67,7 +86,16 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
   document.addEventListener('laboratory-changed',()=>{
     if(role==='host'&&state&&available()){sentLab=generation()+':'+state.roomId+':'+isLaboratory();if(!isLaboratory())trialPending=null;send({type:'lab-mode',enabled:isLaboratory()});}
   });
-  $('collect-logs').onclick=()=>{journal.record('collection.requested',{roomId:state?.roomId});$('collection-notice').textContent='Collecte demandée. Les journaux manquants resteront signalés.';send({type:'logs-request'});};
+  $('collect-logs').onclick=()=>{
+    journal.record('collection.requested',{roomId:state?.roomId});
+    pendingHostCopy={roomId:state?.roomId,previous:state?.lab?.collectionId,report:globalThis.KuikuizLogs.pack(journal.reports(),state?.roomId)};
+    $('collection-notice').textContent='Collecte demandée. Les journaux manquants resteront signalés.';if(!send({type:'logs-request'}))pendingHostCopy=null;
+  };
+  $('clear-room-journals').onclick=()=>{
+    if(!state?.lab?.enabled||state.lab.cleanupScope!=='all-local'||downloading||!available())return;
+    if(!confirm('Effacer tous les journaux locaux de l’animateur et des joueurs connectés, toutes parties et chargements confondus sur cette adresse ? Les collectes déjà reçues, les fichiers exportés et les accès aux parties sont conservés. Le journal serveur de cette salle est également vidé.'))return;
+    send({type:'logs-clear-request',scope:'all-local'});
+  };
   $('export-collection').onclick=async()=>{
     if(!state?.lab?.collectionId||downloading)return;
     const snapshot=state,collectionId=state.lab.collectionId;downloading=true;update(state);
@@ -88,7 +116,7 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
         participants.push({...player,events});
       }
       journal.record('collection.exported',{roomId:snapshot.roomId,count:participants.filter(p=>p.received).length});
-      const output={schema:2,roomId:snapshot.roomId,collectionId,session:summary.session,server:{...summary.server,events:serverEvents},exportedAt:new Date().toISOString(),storage:'host-memory-only',animateur:globalThis.KuikuizLogs.pack(journal.reports(),snapshot.roomId),participants};
+      const output={schema:2,roomId:snapshot.roomId,collectionId,session:summary.session,server:{...summary.server,events:serverEvents},exportedAt:new Date().toISOString(),storage:'host-memory-only',animateur:hostReport(snapshot),participants};
       const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kuikuiz-journaux-animateur-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
       $('collection-notice').textContent='Export groupé téléchargé ; les participants manquants figurent dans le fichier.';
     }catch{$('collection-notice').textContent='Export groupé interrompu. Réessayez avec la même collecte.';}
@@ -102,7 +130,7 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
   $('archive-collection').onclick=async()=>{
     if(!state?.lab?.collectionId||downloading||!canArchive())return;
     downloading=true;update(state);archiveNotice('Envoi de la collecte au serveur…','pending');
-    try{const result=await archive({collectionId:state.lab.collectionId,animateur:globalThis.KuikuizLogs.pack(journal.reports(),state.roomId)});archiveNotice('Collecte enregistrée sur le serveur : '+result.name+' · '+result.received+' / '+result.total+' journaux participants reçus.','success');}
+    try{const result=await archive({collectionId:state.lab.collectionId,animateur:hostReport(state)});archiveNotice('Collecte enregistrée sur le serveur : '+result.name+' · '+result.received+' / '+result.total+' journaux participants reçus.','success');}
     catch{archiveNotice('Envoi non confirmé. Vérifiez l’accès Internet de l’hôte, puis réessayez. La collecte reste disponible sur l’hôte ; vous pouvez l’enregistrer localement.','error');}
     finally{downloading=false;update(state);}
   };

@@ -15,6 +15,22 @@ test('journal : nom export animateur ou pseudo joueur nettoyé, sans chemin',()=
 });
 function storage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};}
 
+test('journal : effacement par salle puis global, accès et autres stockages conservés',()=>{
+  const store=storage();store.setItem('kuikuiz.mock.host','access');
+  const first=createJournal({storage:store,id:'older'});first.record('state.changed',{roomId:'room-a'});first.record('page.loaded');first.flush();
+  const current=createJournal({storage:store,id:'current'});current.record('state.changed',{roomId:'room-a'});current.record('state.changed',{roomId:'room-b'});current.flush();
+  current.clear('room-a');assert.ok(current.reports().every(r=>r.events.every(e=>e.details.roomId!=='room-a')));
+  assert.ok(current.snapshot().events.some(e=>e.details.roomId==='room-b'));assert.equal(store.getItem('kuikuiz.mock.host'),'access');
+  current.clear();assert.equal(current.reports().flatMap(r=>r.events).length,0);assert.equal(store.getItem('kuikuiz.mock.host'),'access');
+  current.record('page.loaded');current.flush();assert.equal(current.snapshot().events.length,1);
+});
+
+test('journal : stockage refusé, aucun faux accusé d’effacement durable',()=>{
+  const store=storage();store.setItem=()=>{throw Error('denied');};
+  const log=createJournal({storage:store,id:'denied-clear'});log.record('page.loaded');
+  assert.equal(log.clear(),false);assert.equal(log.snapshot().events.length,0);
+});
+
 test('journal : heure civile, temps monotone et détails réseau filtrés',()=>{
   let wall=10000,mono=100;const log=createJournal({id:'network',now:()=>wall,elapsed:()=>mono});
   mono=160;log.record('connection.closed',{roomId:'room',closeCode:1006,clean:false,online:true,visibility:'hidden',cause:'transport',token:'SECRET'});

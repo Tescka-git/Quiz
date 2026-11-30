@@ -1,4 +1,5 @@
 /** Quiz familial et préparation laboratoire, avec trois joueurs Chrome simulés. */
+import {disableTestLaboratory} from './browser-test-laboratory.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,mkdir,writeFile} from 'node:fs/promises';
@@ -6,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import {createMockServer} from '../apps/server-node/mock-server.mjs';
+const secondQuiz=process.env.KUIKUIZ_TEST_QUIZ==='music2';
 const directory=await mkdtemp(join(tmpdir(),'kuikuiz-family-'));let browser;
 const app=process.env.KUIKUIZ_ORIGIN?null:await createMockServer({filename:join(directory,'game.sqlite')});
 try{
@@ -20,18 +22,19 @@ try{
   assert.equal(await host.locator('#update-interface').isDisabled(),false);
   await host.locator('#diagnostics').evaluate(el=>el.open=false);
   await host.locator('#setup-trial-label').fill('Famille musique');await host.locator('#setup-trial-scenario').fill('Trois joueurs simulés');
-  await host.locator('#setup-trial-network').selectOption({label:'Réseaux mixtes'});await host.locator('#quiz-theme').selectOption('music');
+  await host.locator('#setup-trial-network').selectOption({label:'Réseaux mixtes'});await host.locator('#quiz-theme').selectOption(secondQuiz?'music2':'music');
   await host.locator('#create').click();await host.locator('#game').waitFor({state:'visible'});
   await host.waitForFunction(()=>document.getElementById('trial-summary').textContent.includes('Famille musique'));
-  assert.equal(await host.locator('#lobby-title').textContent(),'Musique — tous les âges');
+  assert.equal(await host.locator('#lobby-title').textContent(),secondQuiz?'Musique — encore un tour':'Musique — tous les âges');
   const code=await host.locator('#room-code').textContent(),players=[];
+  const firstAccess=await host.evaluate(()=>JSON.parse(localStorage.getItem('kuikuiz.mock.host')));
   for(let i=1;i<=3;i++){
     const player=await(await browser.newContext({viewport:{width:390,height:844}})).newPage();player.on('pageerror',error=>errors.push(error.message));players.push(player);
     await player.goto(origin+'/joueur?code='+code);await player.locator('#name').fill('Famille'+i);await player.locator('#join-form button').click();
     await player.waitForFunction(()=>document.getElementById('lobby-readiness').textContent==='Prêt à jouer');
   }
   await host.waitForFunction(()=>!document.getElementById('start').disabled);await host.locator('#start').click();
-  for(const [index,answer] of [2,1,0,3,2].entries()){
+  for(const [index,answer] of (secondQuiz?[1,3,2,0,1]:[2,1,0,3,2]).entries()){
     for(const player of players){
       await player.waitForFunction(n=>document.getElementById('question-number').textContent==='Question '+n+' / 5',index+1);
       await player.locator('#choices input').nth(answer).check();
@@ -53,6 +56,7 @@ try{
   assert.equal(await host.locator('#update-interface').isDisabled(),true);assert.equal(await host.locator('#check-offline').isDisabled(),true);
   await host.waitForFunction(()=>document.getElementById('lab-controls').hidden);
   assert.equal(await host.locator('#export-journal').isDisabled(),false);
+  await disableTestLaboratory(host,firstAccess);
   assert.deepEqual(errors,[]);
   console.log('PASS : laboratoire mémorisé, fiche à la création, musique 5 questions, trois joueurs à 5000 points, reprise, collecte et nouvelle salle.');
 }finally{await browser?.close();await app?.stop();await rm(directory,{recursive:true,force:true});}

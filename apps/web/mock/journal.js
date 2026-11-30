@@ -41,5 +41,21 @@ export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed
     const dates=keys.map(key=>{try{return {key,at:JSON.parse(storage.getItem(key)).events?.at(-1)?.at||0};}catch{return {key,at:0};}}).sort((a,b)=>a.at-b.at);
     for(const {key} of dates.slice(0,Math.max(0,dates.length-4)))storage.removeItem(key);
   }catch{persistent=false;}
-  return {record,flush,reports,snapshot,setDeviceLabel(value){meta.deviceLabel=String(value||'').slice(0,64);flush();}};
+  function clear(roomId){
+    clearTimeout(timer);timer=null;
+    for(let i=events.length-1;i>=0;i--)if(!roomId||events[i].details.roomId===roomId)events.splice(i,1);
+    if(!roomId)dropped=0;
+    try{
+      const keys=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key.startsWith(PREFIX))keys.push(key);}
+      for(const key of keys){
+        if(!roomId){storage.removeItem(key);continue;}
+        let report;try{report=JSON.parse(storage.getItem(key));}catch{continue;}if(!Array.isArray(report.events))continue;
+        report.events=report.events.filter(event=>event.details?.roomId!==roomId);
+        if(!report.events.length)storage.removeItem(key);else storage.setItem(key,JSON.stringify(report));
+      }
+    }catch{persistent=false;}
+    flush();
+    return persistent;
+  }
+  return {record,flush,reports,snapshot,clear,setDeviceLabel(value){meta.deviceLabel=String(value||'').slice(0,64);flush();}};
 }

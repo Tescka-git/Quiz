@@ -6,9 +6,9 @@
 import {isLaboratory} from '/laboratory.js';
 import {journal} from '/diagnostic.js';
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
-const CACHE='kuikuiz-mock-shell-v46';
-document.getElementById('expected-cache-version').textContent='Cache attendu : v46';
-const FILES=['/','/app.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v50';
+document.getElementById('expected-cache-version').textContent='Cache attendu : v50';
+const FILES=['/','/app.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/saved-access.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 async function check(){
   try{
     if(!isSecureContext||!('serviceWorker' in navigator)||!('caches' in globalThis)){

@@ -18,6 +18,8 @@ export function parseClientMessage(raw) {
     if(text(message.submissionId,64))return {v:1,type,round:message.round,submissionId:message.submissionId};
   }
   if(type==='lab-mode'&&typeof message.enabled==='boolean')return {v:1,type,enabled:message.enabled};
+  if(type==='logs-clear-request')return {v:1,type,scope:message.scope==='all-local'?'all-local':'room'};
+  if(type==='logs-clear-ack'&&text(message.cleanupId,64))return {v:1,type,cleanupId:message.cleanupId,scope:message.scope==='all-local'?'all-local':'room'};
   if(type==='logs-request')return {v:1,type};
   if(type==='logs-session'&&message.session&&typeof message.session==='object'&&!Array.isArray(message.session))return {v:1,type,session:message.session};
   if(type==='logs-summary'&&text(message.collectionId,64))return {v:1,type,collectionId:message.collectionId};
