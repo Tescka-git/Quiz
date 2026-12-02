@@ -46,6 +46,19 @@ async function client(t,app,hello,autoPrepare=true,socketOptions={}){
   if(hello)result.send(hello);return result;
 }
 const state=(phase,answered)=>message=>message.type==='state'&&message.phase===phase&&(answered===undefined||message.answered===answered);
+
+test('sonde : identification, laboratoire, corrélation et limitation sans commande métier',async t=>{
+  const env=await environment(t),app=await env.start(),access=app.rooms.create();
+  const unauthenticated=await client(t,app);unauthenticated.send({type:'latency-probe',id:'a'.repeat(24)});
+  assert.equal((await unauthenticated.next(m=>m.type==='error')).code,'unauthorized');
+  const host=await client(t,app,{type:'host',...access});await host.next(m=>m.type==='state');
+  host.send({type:'latency-probe',id:'a'.repeat(24)});assert.equal((await host.next(m=>m.type==='latency-result')).status,'disabled');
+  host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);
+  host.send({type:'latency-probe',id:'b'.repeat(24)});const result=await host.next(m=>m.type==='latency-result');assert.equal(result.id,'b'.repeat(24));assert.equal(result.status,'ok');
+  host.send({type:'latency-probe',id:'c'.repeat(24)});assert.equal((await host.next(m=>m.type==='latency-result')).status,'limited');
+  env.setNow(2000);host.send({type:'latency-probe',id:'d'.repeat(24)});assert.equal((await host.next(m=>m.type==='latency-result')).status,'ok');
+  assert.equal(app.rooms.snapshot(app.rooms.authenticate('host',access.roomId,access.token)).phase,'lobby');
+});
 test('collecte : connexion récente sélectionnée même si la précédente reste ouverte',async t=>{
   const env=await environment(t),app=await env.start(),{host,credentials}=await room(t,app),{connection:old,credentials:access}=await joinPlayer(t,app,credentials.code);
   host.send({type:'lab-mode',enabled:true});await host.next(m=>m.type==='state'&&m.lab.enabled);host.send({type:'logs-request'});

@@ -63,6 +63,8 @@ body{min-height:100dvh}.device.live-device{position:relative;width:min(1360px,10
 
 .preparation-card #lobby-readiness[data-ready=true]{font-size:clamp(22px,5vw,28px);line-height:1.25;font-weight:750;margin:12px 0}
 
+/* Les mesures de diagnostic restent lisibles sans élargir l’écran du téléphone. */
+#latency-summary{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:35dvh;overflow:auto}#latency-panel{min-width:0}#device-network{max-width:100%}
 /* Le nom facultatif de l’appareil reste sur sa propre ligne dans le dialogue mobile. */
 #journal-dialog>label{display:block}#journal-dialog #device-label{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:8px 0 16px}
 

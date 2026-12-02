@@ -44,7 +44,7 @@ Même fonctionnelle, cette option transmettrait les échanges ws sans TLS : elle
 
 ## Première sonde exécutée
 
-Commande : node tooling/probe-local-context.mjs. Aucun ajout de dépendance ; serveur isolé ne servant qu'une page fixe et ping/pong, arrêté en fin de test. Aucun changement de l'application ou des certificats.
+Commande : node tooling/experiments/probe-local-context.mjs. Aucun ajout de dépendance ; serveur isolé ne servant qu'une page fixe et ping/pong, arrêté en fin de test. Aucun changement de l'application ou des certificats.
 
 Résultat Chrome PC 158.0.8127.37 : sur HTTP via IPv4 privée 172.18.176.1 (interface choisie automatiquement, potentiellement virtuelle), isSecureContext=false, API serviceWorker absente, WebSocket local ping/pong positif. Rapport local : artifacts/local-context/report.json, hors Git.
 
@@ -75,7 +75,7 @@ Conserver HTTPS/WSS de laboratoire pour continuer à développer. Étudier en pr
 
 ## Complément du 28 novembre — permissions PC et préparation Android
 
-Nouvelle sonde : node tooling/probe-local-permission.mjs. Elle réutilise la page de diagnostic Android/PWA, sans moteur ni données de quiz. Le serveur de page est HTTPS sur loopback ; sa classification réseau est simulée « public » avec le drapeau Chrome documenté ip-address-space-overrides. Le serveur cible est ws sur loopback, donc l'essai porte sur public simulé vers loopback, pas sur un trajet Wi-Fi.
+Nouvelle sonde : node tooling/experiments/probe-local-permission.mjs. Elle réutilise la page de diagnostic Android/PWA, sans moteur ni données de quiz. Le serveur de page est HTTPS sur loopback ; sa classification réseau est simulée « public » avec le drapeau Chrome documenté ip-address-space-overrides. Le serveur cible est ws sur loopback, donc l'essai porte sur public simulé vers loopback, pas sur un trajet Wi-Fi.
 
 Le certificat PC existant n'est pas approuvé dans le profil Chrome neuf : navigation normale rejetée avec ERR_CERT_AUTHORITY_INVALID. Pour isoler les permissions, le lancement de test ajoute une exception TLS limitée au SPKI de ce certificat (ignore-certificate-errors-spki-list). Aucun magasin de confiance ni certificat modifié. Cette exception et la classification simulée font partie des limites ; cet essai ne valide pas une origine publique réelle ni sa confiance TLS.
 

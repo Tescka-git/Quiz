@@ -7,10 +7,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createContext,runInContext} from 'node:vm';
+import {parseClientMessage} from '../../packages/protocol/mock.mjs';
 const context=createContext({});runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
 const api=context.KuikuizLogs,roomId='room',host={role:'host',roomId},player={role:'player',roomId,playerId:'p'};
 const roster=[{id:'p',name:'Camille'}],event={seq:1,at:1,elapsedMs:0,event:'command.sent',details:{roomId,type:'answer',token:'SECRET',option:'mars'}};
 function started(){const state=api.create();api.command(state,host,{type:'lab-mode',enabled:true},roster,['p'],'closed','');api.command(state,host,{type:'logs-request'},roster,['p'],'closed','collection');return state;}
+
+test('lecture par lots : bornes, droits, photographie et compatibilité unitaire',()=>{
+  const state=started(),invoke=(identity,message)=>api.command(state,identity,{collectionId:'collection',...message},roster,['p'],'closed','');
+  for(let i=0;i<37;i++)api.record(state,host,'command.completed',{confirmed:true},i,i);
+  api.command(state,host,{type:'logs-request'},roster,['p'],'closed','collection');
+  api.record(state,host,'connection.closed',{},99,99);
+  const common={type:'logs-server-read',index:0,count:20};
+  assert.equal(invoke(host,{type:'logs-summary'}).readBatchSize,20);
+  const first=invoke(host,common).events,last=invoke(host,{...common,index:20}).events;
+  assert.equal(first.length,20);assert.equal(last.length,17);
+  assert.deepEqual([...first,...last].map(e=>e.seq),Array.from({length:37},(_,i)=>i+1));
+  assert.equal(invoke(host,{type:'logs-server-read',index:0}).event.seq,1);
+  for(const count of [0,21,1.5,null]){
+    assert.throws(()=>invoke(host,{...common,count}),/logs-invalid/);
+    assert.throws(()=>parseClientMessage(JSON.stringify({v:1,...common,count,collectionId:'collection'})),/invalid-message/);
+  }
+  assert.throws(()=>invoke(player,common),/logs-forbidden/);
+  assert.throws(()=>invoke(host,{...common,collectionId:'old'}),/logs-stale/);
+  assert.throws(()=>invoke(host,{...common,index:37}),/logs-invalid/);
+  const read={type:'logs-read',playerId:'p',index:0,count:20};
+  assert.throws(()=>invoke(host,read),/logs-invalid/); // Aucun journal partiel présenté comme reçu.
+  invoke(player,{type:'logs-begin',transferId:'t',count:1});
+  invoke(player,{type:'logs-item',transferId:'t',index:0,event});
+  invoke(player,{type:'logs-end',transferId:'t'});
+  assert.equal(invoke(host,read).events.length,1);
+  assert.throws(()=>invoke(player,read),/logs-forbidden/);
+  for(const index of [-1,0.5,300])assert.throws(()=>invoke(host,{...read,index}),/logs-invalid/);
+  for(const type of ['logs-read','logs-server-read']){
+    const wire={v:1,type,collectionId:'collection',playerId:'p',index:0,count:20};
+    assert.equal(parseClientMessage(JSON.stringify(wire)).count,20);
+    delete wire.count;assert.equal(parseClientMessage(JSON.stringify(wire)).count,undefined);
+  }
+});
 
 test('diagnostic serveur : laboratoire seulement, journal borné, secrets filtrés et fiche figée',()=>{
   const state=api.create();api.record(state,host,'command.received',{token:'SECRET'},1,0);assert.equal(state.server.events.length,0);

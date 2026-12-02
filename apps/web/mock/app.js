@@ -6,6 +6,7 @@
 import {readAccess,accessExpired} from '/saved-access.js';
 import {isLaboratory,setLaboratory} from '/laboratory.js';
 import {readHostContext} from '/hosting.js';
+import {createLatencyUI} from '/latency-ui.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
 import {journal,setJournalIdentity,setHostVersion} from '/diagnostic.js';
@@ -16,6 +17,10 @@ const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'
 document.getElementById('host-guide').hidden=role!=='host';
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
+// Le geste de création a déjà eu lieu dans le lanceur. Consommer cette intention avant la requête :
+// une recharge reprend l’accès enregistré, elle ne rejoue jamais automatiquement une création.
+const launcherCreation=role==='host'&&params.get('new')==='1'&&params.get('launch')==='1'&&['quiz','buzzer'].includes(params.get('mode'))&&['classic','music','music2'].includes(params.get('quiz'));
+if(params.has('launch')){const url=new URL(location.href);url.searchParams.delete('launch');history.replaceState(null,'',url.pathname+url.search+url.hash);}
 const hosting=role==='host'?readHostContext({params,notice:message=>error(message)}):null;
 let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
@@ -23,14 +28,15 @@ let archiveAvailable=false,localHttpPreparation=false;
 const resumeOnLoad=Boolean(credentials);
 let identifiedOnce=false,disconnectSince=null;
 function connectionEvent(name,details={}){journal.record(name,{roomId:snapshot?.roomId||credentials?.roomId,phase:snapshot?.phase,visibility:document.visibilityState,online:navigator.onLine,...details});if(['connection.closed','connection.restored','connection.identified','network.offline','network.online','session.restored'].includes(name))journal.flush();}
-function markDisconnect(){if(credentials?.roomId&&disconnectSince===null)disconnectSince=performance.now();}
+function markDisconnect(){metrics.update(snapshot,false);if(credentials?.roomId&&disconnectSince===null)disconnectSince=performance.now();}
 let socket,connected=false,identified=false,retry,stopped=false,generation=0,snapshot,selected='',pending=null,accepted=null,anchor=0,joinDetails=null,ackTimeout;
 let connectionError=false,closedKey='',revealUntil=0,animateCorrection=false,presentationReady=false,podiumMode='ready',podiumStart=0,podiumStep=-1;
 let preparationKey='',preparationRunning=false,preparationError='';
 const messages={'room-limit':'Ce serveur a atteint sa limite de parties conservées. Contactez l’hôte pour poursuivre.','create-rate-limit':'Veuillez patienter deux secondes avant de créer une autre partie.','preparation-incomplete':'La préparation est incomplète. Tous les inscrits doivent être prêts avant le lancement.','invalid-message':'Message non reconnu. Rechargez la page.','unknown-room':'Cette partie est introuvable. Rejoignez une autre salle.',unauthorized:'Cet accès à la partie n’est plus valide.',forbidden:'Cette action est réservée à l’animateur.','already-started':'La partie a déjà commencé. Seuls les joueurs inscrits peuvent revenir.','no-players':'Un joueur doit rejoindre avant le lancement.','not-started':'La question n’a pas encore commencé.','storage-failed':'La sauvegarde n’a pas abouti. Aucune nouvelle réponse n’est confirmée. Réessayez ou reconnectez-vous.'};
 let socketDeadline,networkNoticeTimer,lastReceived=performance.now();
 const buzzerUI=createBuzzerUI({send,role,journal,notice:error});
-const collection=createCollectionUI({send,role,onReady:()=>{if(snapshot)render();},generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
+const metrics=createLatencyUI(message=>send(message));
+const collection=createCollectionUI({send,role,beforePack:()=>metrics.flush(),onReady:()=>{if(snapshot)render();},generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
   if(!archiveAvailable||role!=='host'||!credentials)throw Error();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{const response=await fetch('/api/collections/archive',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+credentials.token,'X-Kuikuiz-Room':credentials.roomId},body:JSON.stringify(data)});if(!response.ok)throw Error();return await response.json();}finally{clearTimeout(timer);}
@@ -47,7 +53,7 @@ function save(value){credentials={...value,lastUsedAt:Date.now()};try{localStora
 function touchAccess(){if(!credentials||!key)return;credentials.lastUsedAt=Date.now();try{localStorage.setItem(key,JSON.stringify(credentials));}catch{}}
 function remember(key,value){try{sessionStorage.setItem(key,value);}catch{}}
 function remembered(key){try{return sessionStorage.getItem(key);}catch{return null;}}
-function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journal.record('command.unsent',{type:message.type,roomId:snapshot?.roomId});return false;}if(['start','pause','resume','reveal','next','answer','buzz','buzzer-arm','buzzer-close'].includes(message.type))touchAccess();socket.send(JSON.stringify({v:1,...message}));if(!['host','player','join'].includes(message.type)&&!message.type.startsWith('logs-'))journal.record('command.sent',{type:message.type,roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,ready:message.ready,check:message.check});return true;}
+function send(message){if(!connected||socket?.readyState!==WebSocket.OPEN){journal.record('command.unsent',{type:message.type,roomId:snapshot?.roomId});return false;}if(['start','pause','resume','reveal','next','answer','buzz','buzzer-arm','buzzer-close'].includes(message.type))touchAccess();if(message.type==='answer')metrics.answerSent(message);socket.send(JSON.stringify({v:1,...message}));if(!['host','player','join'].includes(message.type)&&!message.type.startsWith('logs-')&&message.type!=='latency-probe')journal.record('command.sent',{type:message.type,roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,ready:message.ready,check:message.check});return true;}
 function ownAnswer(){return snapshot?.ownAnswer||accepted;}
 function revealKey(){return `kuikuiz.reveal:${snapshot.roomId}:${snapshot.questionId}`;}
 function podiumKey(){return `kuikuiz.podium:${snapshot.roomId}:${snapshot.questionId}`;}
@@ -64,13 +70,13 @@ function resetPresentation(){closedKey='';revealUntil=0;animateCorrection=false;
 // Chaque génération invalide les callbacks de l’ancienne socket, même si sa fermeture arrive tard.
 async function connect(){
   if(identifiedOnce)markDisconnect();clearTimeout(retry);clearTimeout(socketDeadline);stopped=false;const attempt=++generation;identified=false;journal.record('connection.attempt',{attempt,role,roomId:credentials?.roomId});
-  const previous=socket;socket=null;previous?.close();connected=false;collection.disconnect();
+  const previous=socket;socket=null;previous?.close();connected=false;metrics.update(snapshot,false);collection.disconnect();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
     const response=await fetch('/connection.json',{signal:controller.signal});if(!response.ok)throw Error();
     const config=await response.json();setHostVersion(config);archiveAvailable=config.journalArchive===true;localHttpPreparation=location.protocol==='http:'&&config.preparationMode==='local-http';if(typeof config.socketPath!=='string')throw Error();
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
-    if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();
+    if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();metrics.host(config,endpoint);
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
     socketDeadline=setTimeout(()=>{if(attempt===generation&&!stopped&&socket?.readyState===WebSocket.CONNECTING){connectionEvent('connection.timeout',{attempt});markDisconnect();connect();}},5000);
   }catch{
@@ -91,6 +97,7 @@ async function connect(){
   socket.onmessage=({data})=>{
     if(attempt!==generation)return;
     lastReceived=performance.now();let message;try{message=JSON.parse(data);}catch{error('Réponse du serveur non reconnue.');return;}
+    if(metrics.message(message))return;
     if(message.type==='buzz-result'){buzzerUI.message(message);return;}
     if(message.type.startsWith('logs-')){collection.message(message);return;}
     if(message.type==='credentials'){journal.record('access.received',{roomId:message.roomId,role});save(message);joinDetails=null;}
@@ -107,7 +114,7 @@ async function connect(){
       if(snapshot?.answered!==message.answered)journal.record('answers.count',{roomId:message.roomId,round:message.round,questionId:message.questionId,count:message.answered});
       const changed=!snapshot||snapshot.roomId!==message.roomId||snapshot.questionId!==message.questionId;
       if(changed){selected='';pending=null;accepted=null;clearTimeout(ackTimeout);resetPresentation();$('choices').replaceChildren();error('');}
-      snapshot=message;anchor=performance.now();setJournalIdentity(role,message.playerName||'');collection.update(message);
+      snapshot=message;anchor=performance.now();setJournalIdentity(role,message.playerName||'');collection.update(message);metrics.update(message,connected&&identified);
       if(message.mode==='buzzer'){
         render();if(changed)navigate('play-panel');
         if(message.phase==='lobby'&&preparationKey!==generation+':'+message.roomId+':'+message.preparation?.revision+':'+message.preparation?.check&&!preparationRunning)prepareSession();return;
@@ -129,6 +136,7 @@ async function connect(){
     }
     // L’accusé peut arriver après un changement de question : vérifier les deux identifiants.
     if(message.type==='answer-result'){
+      metrics.answerReceipt(message);
       journal.record('answer.receipt',{roomId:snapshot?.roomId,round:message.round,questionId:message.questionId,submissionId:message.submissionId,confirmed:message.confirmed,status:message.status});
       if(message.questionId!==snapshot?.questionId||message.submissionId!==pending?.id)return;
       const submitted=pending;clearTimeout(ackTimeout);pending=null;
@@ -345,7 +353,9 @@ function leave(){clearTimeout(socketDeadline);stopped=true;++generation;clearTim
 $('join-form').onsubmit=event=>{event.preventDefault();journal.record('join.requested');error('');joinDetails={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim()};if(!joinDetails.name)return;event.submitter.disabled=true;connect();};
 function describeMode(){const buzzer=$('room-mode').value==='buzzer';$('quiz-theme').disabled=buzzer;$('mode-description').textContent=buzzer?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':['music','music2'].includes($('quiz-theme').value)?'Cinq questions de musique, 30 secondes par question.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';}
 $('room-mode').onchange=describeMode;$('quiz-theme').onchange=describeMode;
+let creating=false;
 $('create').onclick=async()=>{
+  if(creating)return;creating=true;
   error('');$('create').disabled=true;
   try{
     const canCreate=await hosting.canCreate();
@@ -356,17 +366,19 @@ $('create').onclick=async()=>{
     if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}
     const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,trial);connect();
   }catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}
-  finally{$('create').disabled=false;}
+  finally{creating=false;$('create').disabled=false;if(!credentials){setHidden('restoring',true);setHidden('setup',false);}}
 };
 // Les préférences non secrètes traversent les origines ; aucun accès de salle n’est transféré.
 hosting?.ready.then(local=>{
-  if(local&&params.get('laboratory')==='1'){
-    setLaboratory(true);
+  if((launcherCreation&&['0','1'].includes(params.get('laboratory')))||(local&&params.get('laboratory')==='1')){
+    setLaboratory(params.get('laboratory')==='1');
     for(const key of ['label','scenario','network'])$('setup-trial-'+key).value=(params.get(key)||'').slice(0,120);
   }
   describeMode();
   const clean=new URL(location.href);for(const key of ['mode','quiz','laboratory','label','scenario','network'])clean.searchParams.delete(key);
   history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
+  if(launcherCreation&&!credentials&&local!==null)void $('create').onclick();
+  else if(launcherCreation&&!credentials){setHidden('restoring',true);setHidden('setup',false);}
 });
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
 $('submit-answer').onclick=submitAnswer;
@@ -387,7 +399,7 @@ if(role){
   setHidden('create-panel',role!=='host');setHidden('join-form',role!=='player');if(role==='player')$('reset-access').textContent='Rejoindre une autre partie';$('code').value=requestedCode||'';
   const tabs=role==='host'?[['play-panel','Pilotage'],['ranking-panel','Classement'],['room-panel','Participants']]:[['play-panel','Question'],['ranking-panel','Classement']];
   for(const [panel,title] of tabs){const button=document.createElement('button');button.dataset.panel=panel;button.textContent=title;button.setAttribute('aria-current',String(panel==='play-panel'));button.onclick=()=>navigate(panel);$('panel-nav').append(button);}
-  if(credentials){setHidden('setup',true);connect();}else setHidden('restoring',true);
+  if(credentials){setHidden('setup',true);connect();}else if(launcherCreation){setHidden('setup',true);$('restoring').querySelector('h1').textContent='Création de la partie…';$('restoring').querySelector('p').textContent='Préparation de votre salle auprès de l’hôte choisi.';setHidden('restoring',false);}else setHidden('restoring',true);
 }else{setHidden('restoring',true);setHidden('welcome',false);}
 const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&entry.intersectionRatio>.6)for(const button of $('panel-nav').querySelectorAll('button'))button.setAttribute('aria-current',String(button.dataset.panel===entry.target.id));},{root:$('game'),threshold:.65});
 for(const panel of document.querySelectorAll('.scene'))observer.observe(panel);

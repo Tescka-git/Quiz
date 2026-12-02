@@ -1,5 +1,7 @@
 # Quiz musical en famille — 30 novembre 2026
 
+> Archive du protocole familial du 30 novembre, rangée le 2 décembre. Les versions et consignes ci-dessous décrivent cette séance passée. Pour les prochains essais, utiliser la [fiche terrain actuelle](../FICHE_ESSAI_MULTI_TELEPHONES.md) et le [bilan familial P49](../experiments/P49_ESSAIS_FAMILLE_5_TELEPHONES.md).
+
 Version préparée : Kuikuiz 0.39. Participants annoncés : Pixel, Redmi récent, Samsung et iPhone. Compter séparément l’hôte et les joueurs : le Pixel animateur/hôte n’est pas automatiquement un joueur.
 
 ## Avant l’arrivée des joueurs
@@ -38,7 +40,7 @@ Faire cette sauvegarde **après chaque run, avant de créer la salle suivante**.
 3. Si disponible, toucher **Enregistrer la collecte sur le serveur** et attendre la confirmation. En local isolé, remettre Internet sur le Pixel puis relancer cet envoi avant d’arrêter le service ; l’export local reste la sauvegarde de secours.
 4. Pour un appareil manquant, télécharger son journal individuel si possible. Nous pourrons analyser les JSON ensemble au retour ; les versions et la description de l’essai seront déjà présentes.
 
-Complément : [fiche terrain détaillée](FICHE_ESSAI_MULTI_TELEPHONES.md). Un résultat familial positif ne prouve pas une capacité de trente téléphones ; relever les observations sans inventer de seuil de latence.
+Complément : [fiche terrain détaillée](../FICHE_ESSAI_MULTI_TELEPHONES.md). Un résultat familial positif ne prouve pas une capacité de trente téléphones ; relever les observations sans inventer de seuil de latence.
 
 La lecture groupée des événements peut durer plus de 30 secondes sur Internet. La progression sous « Collecter les journaux » indique les événements lus ; laisser l’export se terminer sans fermer l’onglet. Ce délai observé lors de la préparation n’est pas un seuil garanti.
 

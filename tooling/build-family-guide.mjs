@@ -1,4 +1,4 @@
-/** Génère le guide public depuis les deux fiches Markdown du dépôt, sans dépendance. */
+/** Génère le guide des essais depuis la fiche terrain active, sans dépendance. */
 import {readFile,writeFile} from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
 const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -35,8 +35,7 @@ function markdown(source){
   }
   close();return output;
 }
-const family=await readFile(new URL('docs/ESSAI_FAMILLE_MUSIQUE.md',root),'utf8');
 const field=await readFile(new URL('docs/FICHE_ESSAI_MULTI_TELEPHONES.md',root),'utf8');
-const page='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuikuiz — Guide de l’essai familial</title><link rel="stylesheet" href="/guide-famille.css"></head><body><header><a href="/">kuikuiz<span>.</span></a><span>Guide animateur</span></header><main><nav aria-label="Dans cette page"><a href="#famille">Quiz en famille</a><a href="#fiche-terrain">Fiche terrain détaillée</a></nav><article id="famille">'+markdown(family)+'</article><details id="fiche-terrain"><summary>Fiche terrain détaillée</summary>'+markdown(field)+'</details></main><footer>Guide de préparation et de récupération des journaux · Kuikuiz</footer></body></html>\n';
+const page='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kuikuiz — Guide des essais</title><link rel="stylesheet" href="/guide-famille.css"></head><body><header><a href="/">kuikuiz<span>.</span></a><span>Guide animateur</span></header><main><article id="fiche-terrain">'+markdown(field)+'</article></main><footer>Guide de préparation et de récupération des journaux · Kuikuiz</footer></body></html>\n';
 await writeFile(new URL('apps/web/mock/guide-famille.html',root),page);
-console.log('Guide familial HTML généré depuis les fiches Markdown.');
+console.log('Guide des essais généré depuis la fiche terrain active.');

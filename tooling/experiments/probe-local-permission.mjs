@@ -6,10 +6,10 @@ import {chromium} from 'playwright-core';
 import {WebSocketServer} from 'ws';
 import assert from 'node:assert/strict';
 import {X509Certificate,createHash} from 'node:crypto';
-import {createDiagnosticServer} from './serve-diagnostic.mjs';
+import {createDiagnosticServer} from '../serve-diagnostic.mjs';
 
-const tls={pfx:await readFile(new URL('../.tools/tls/pc.p12',import.meta.url)),passphrase:(await readFile(new URL('../.tools/tls/password.txt',import.meta.url),'utf8')).trim()};
-const cert=new X509Certificate(await readFile(new URL('../.tools/tls/pc.pem',import.meta.url)));
+const tls={pfx:await readFile(new URL('../../.tools/tls/pc.p12',import.meta.url)),passphrase:(await readFile(new URL('../../.tools/tls/password.txt',import.meta.url),'utf8')).trim()};
+const cert=new X509Certificate(await readFile(new URL('../../.tools/tls/pc.pem',import.meta.url)));
 const spki=createHash('sha256').update(cert.publicKey.export({type:'spki',format:'der'})).digest('base64');
 const pageServer=createDiagnosticServer(tls),target=createServer((req,res)=>res.writeHead(404).end());
 const wss=new WebSocketServer({server:target,maxPayload:1024});

@@ -4,8 +4,8 @@
  * La préparation de session doit accéder directement aux octets fournis par l’hôte.
  */
 // Changer cette version à chaque modification des ressources de l'interface.
-const CACHE='kuikuiz-mock-shell-v52';
-const FILES=['/','/app.js','/hosting.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/saved-access.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v56';
+const FILES=['/','/app.js','/hosting.js','/latency.js','/latency-ui.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/saved-access.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 const PAGES=['/','/animateur','/joueur'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(path=>new Request(path,{cache:'reload'})))));

@@ -23,16 +23,25 @@ public final class HostingActivity extends Activity {
     private String selectedNetworkKey,networkSignature="",discoveryStatus="Lecture du point d’accès en cours…";
     private int networkGeneration,discoveryGeneration;
     private Spinner operation,mode,quiz,network;
-    private TextView message,networkState,networkDetails;
-    private Button launch,refresh;
-    private LinearLayout localOptions;
+    private TextView message,networkState,networkDetails,preparationState;
+    private Button launch,refresh,prepare,download,stop;
+    private ProgressBar preparationProgress;
+    private LinearLayout localOptions,preparationPanel,trialFields;
+    private CheckBox laboratory;
+    private EditText trialLabel,trialScenario;
+    private Spinner trialNetwork;
     private Uri request;
-    private boolean waiting;
+    private boolean waiting,launchAfterPreparation;
     private long deadline;
     private String selectedAddress;
     private LocalNetworkSelection.Choice launchNetwork;
     private final Runnable networkRefresh=new Runnable(){public void run(){
         if(operation.getSelectedItemPosition()==0&&!waiting)refreshAddresses();
+        renderPreparation();
+        if(launchAfterPreparation&&!QuizService.preparation().busy){
+            launchAfterPreparation=false;
+            if(QuizService.preparation().ready&&quizKey().equals(QuizService.preparation().quiz))startLocal();
+        }
         handler.postDelayed(this,1000);
     }};
     private final Runnable awaitHost=new Runnable(){public void run(){
@@ -60,6 +69,16 @@ public final class HostingActivity extends Activity {
         operation=select(layout,"Mode de fonctionnement","Local · ce téléphone héberge","Serveur Internet");
         quiz=select(layout,"Choix du quiz","Culture générale · 3 questions","Musique 1 · 5 questions","Musique 2 · 5 questions");
         mode.setSelection("buzzer".equals(param("mode"))?1:0);quiz.setSelection("music2".equals(param("quiz"))?2:"music".equals(param("quiz"))?1:0);
+        preparationPanel=new LinearLayout(this);preparationPanel.setOrientation(LinearLayout.VERTICAL);layout.addView(preparationPanel);
+        preparationState=new TextView(this);preparationState.setTextSize(18);preparationPanel.addView(preparationState);
+        preparationProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);preparationProgress.setMax(100);preparationPanel.addView(preparationProgress);
+        prepare=new Button(this);prepare.setText("Préparer sur ce téléphone");preparationPanel.addView(prepare);prepare.setOnClickListener(v->{QuizService.prepareLocal(this,quizKey(),false);renderPreparation();});
+        download=new Button(this);download.setText("Télécharger le quiz depuis le serveur");preparationPanel.addView(download);download.setOnClickListener(v->{QuizService.prepareLocal(this,quizKey(),true);renderPreparation();});
+        stop=new Button(this);stop.setText("Arrêter l’hébergement");preparationPanel.addView(stop);stop.setOnClickListener(v->{
+            new android.app.AlertDialog.Builder(this).setMessage("Arrêter l’hébergement ? Les joueurs seront déconnectés ; les réponses enregistrées seront conservées.")
+                .setPositiveButton("Arrêter",(dialog,which)->{startService(new Intent(this,QuizService.class).setAction("STOP"));message.setText("Arrêt de l’hébergement demandé…");})
+                .setNegativeButton("Annuler",null).show();
+        });
         localOptions=new LinearLayout(this);localOptions.setOrientation(LinearLayout.VERTICAL);layout.addView(localOptions);
         TextView explanation=new TextView(this);explanation.setText("Les joueurs doivent rejoindre le même réseau local. Le point d’accès de ce téléphone est recommandé lorsqu’il est disponible. Les réponses restent sur ce téléphone, même si Internet reste actif.");localOptions.addView(explanation);
         networkState=new TextView(this);localOptions.addView(networkState);
@@ -68,20 +87,47 @@ public final class HostingActivity extends Activity {
         Button details=new Button(this);details.setText("Détails techniques du réseau");localOptions.addView(details);
         networkDetails=new TextView(this);networkDetails.setTextIsSelectable(true);networkDetails.setVisibility(android.view.View.GONE);localOptions.addView(networkDetails);
         details.setOnClickListener(v->networkDetails.setVisibility(networkDetails.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
+        laboratory=new CheckBox(this);laboratory.setText("Mode laboratoire");layout.addView(laboratory);
+        laboratory.setChecked("1".equals(param("laboratory"))||getPreferences(MODE_PRIVATE).getBoolean("laboratory",false));
+        trialFields=new LinearLayout(this);trialFields.setOrientation(LinearLayout.VERTICAL);layout.addView(trialFields);
+        trialLabel=new EditText(this);trialLabel.setHint("Nom de l’essai (facultatif)");trialFields.addView(trialLabel);
+        trialScenario=new EditText(this);trialScenario.setHint("Scénario (facultatif)");trialFields.addView(trialScenario);
+        trialNetwork=select(trialFields,"Réseau de l’essai","Non renseigné","Wi-Fi local du serveur","Autre réseau Wi-Fi","Données mobiles (3G / 4G / 5G)","Point d’accès de l’animateur","Réseaux mixtes","Autre réseau");
+        for(EditText field:new EditText[]{trialLabel,trialScenario}){field.setSingleLine(true);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});}
+        trialLabel.setText(param("label"));trialScenario.setText(param("scenario"));
+        for(int i=1;i<trialNetwork.getCount();i++)if(trialNetwork.getItemAtPosition(i).equals(param("network")))trialNetwork.setSelection(i);
+        laboratory.setOnCheckedChangeListener((button,checked)->{getPreferences(MODE_PRIVATE).edit().putBoolean("laboratory",checked).apply();trialFields.setVisibility(checked?android.view.View.VISIBLE:android.view.View.GONE);});
+        trialFields.setVisibility(laboratory.isChecked()?android.view.View.VISIBLE:android.view.View.GONE);
         message=new TextView(this);message.setTextIsSelectable(true);layout.addView(message);
         launch=new Button(this);launch.setText("Continuer vers la création de partie");layout.addView(launch);launch.setOnClickListener(v->begin());
         Button diagnostic=new Button(this);diagnostic.setText("Diagnostic Android");layout.addView(diagnostic);diagnostic.setOnClickListener(v->startActivity(new Intent(this,MainActivity.class)));
         operation.setSelection(request!=null?0:getPreferences(MODE_PRIVATE).getInt("operation",1));
         android.widget.AdapterView.OnItemSelectedListener selection=new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){}public void onItemSelected(android.widget.AdapterView<?> a,android.view.View v,int p,long id){renderMode();}};
-        operation.setOnItemSelectedListener(selection);mode.setOnItemSelectedListener(selection);
+        operation.setOnItemSelectedListener(selection);mode.setOnItemSelectedListener(selection);quiz.setOnItemSelectedListener(selection);
         setContentView(scroll);refreshAddresses();renderMode();
     }
     private void renderMode(){
         boolean local=operation.getSelectedItemPosition()==0;
         localOptions.setVisibility(local?android.view.View.VISIBLE:android.view.View.GONE);
-        launch.setText(local?"Démarrer l’hébergement local":"Ouvrir l’animation Internet");
-        launch.setEnabled(!waiting);operation.setEnabled(!waiting);mode.setEnabled(!waiting);
-        quiz.setEnabled(!waiting&&mode.getSelectedItemPosition()==0);network.setEnabled(!waiting);refresh.setEnabled(!waiting);
+        launch.setText(local?"Préparer et créer la partie locale":"Créer la partie sur Internet");
+        renderPreparation();
+    }
+    private String quizKey(){return mode.getSelectedItemPosition()==1?"classic":quiz.getSelectedItemPosition()==2?"music2":quiz.getSelectedItemPosition()==1?"music":"classic";}
+    private void renderPreparation(){
+        if(prepare==null||launch==null)return;
+        boolean local=operation.getSelectedItemPosition()==0;QuizService.Preparation p=QuizService.preparation();
+        boolean busy=waiting||p.busy||launchAfterPreparation,matching=quizKey().equals(p.quiz);
+        preparationPanel.setVisibility(local?android.view.View.VISIBLE:android.view.View.GONE);
+        preparationState.setText(matching?(mode.getSelectedItemPosition()==1&&p.ready?"Buzzer prêt hors Internet · interface vérifiée.":(p.title.isEmpty()?"":p.title+"\n")+p.detail):"Préparation locale à vérifier sur ce téléphone.");
+        preparationProgress.setVisibility(matching&&(p.busy||p.ready)?android.view.View.VISIBLE:android.view.View.GONE);
+        preparationProgress.setIndeterminate(p.percent<0);if(p.percent>=0)preparationProgress.setProgress(p.percent);
+        prepare.setEnabled(!busy);
+        download.setVisibility(mode.getSelectedItemPosition()==0&&"classic".equals(quizKey())&&HostPreparation.hasSource(this)?android.view.View.VISIBLE:android.view.View.GONE);
+        download.setEnabled(!busy&&!QuizService.hosting());
+        stop.setVisibility(QuizService.hosting()?android.view.View.VISIBLE:android.view.View.GONE);stop.setEnabled(!busy);
+        launch.setEnabled(!busy);operation.setEnabled(!busy);mode.setEnabled(!busy);
+        quiz.setEnabled(!busy&&mode.getSelectedItemPosition()==0);network.setEnabled(!busy);refresh.setEnabled(!busy);
+        laboratory.setEnabled(!busy);trialLabel.setEnabled(!busy);trialScenario.setEnabled(!busy);trialNetwork.setEnabled(!busy);
     }
     private String param(String key){return request==null?null:request.getQueryParameter(key);}
     private void refreshAddresses(){
@@ -145,19 +191,25 @@ public final class HostingActivity extends Activity {
         networkState.setText(networks.isEmpty()?"Aucun réseau local disponible. Activez le Wi-Fi ou le point d’accès.":selected==null?"Choisissez le réseau des joueurs. Activez le point d’accès ou consultez les détails techniques si nécessaire.":selected.kind==LocalNetworkSelection.Kind.HOTSPOT?"Point d’accès détecté. Connectez les joueurs au point d’accès de ce téléphone.":selected.kind==LocalNetworkSelection.Kind.WIFI?"Réseau Wi-Fi connecté choisi. Connectez les joueurs au même réseau Wi-Fi.":"Les joueurs doivent pouvoir joindre le réseau choisi. Consultez les détails techniques si nécessaire.");
     }
     private void begin(){
-        if(waiting)return;
+        if(waiting||QuizService.preparation().busy||launchAfterPreparation)return;
         if(operation.getSelectedItemPosition()==1){
             try{openAnimator("https://jeu.ddns.net");getPreferences(MODE_PRIVATE).edit().putInt("operation",1).apply();}
             catch(Exception e){message.setText("Impossible d’ouvrir le navigateur. Installez ou activez un navigateur puis réessayez.");}
             return;
         }
+        // Toujours relire les ressources avant création, même si une vérification antérieure était positive.
+        launchAfterPreparation=true;QuizService.prepareLocal(this,quizKey(),false);renderPreparation();
+    }
+    private void startLocal(){
+        QuizService.Preparation p=QuizService.preparation();
+        if(!p.ready||!quizKey().equals(p.quiz)){message.setText("Préparez le quiz sélectionné avant de créer la partie.");return;}
         int index=network.getSelectedItemPosition();
         if(index<=0||index>networks.size()){message.setText("Activez le point d’accès, actualisez et choisissez le réseau des joueurs.");return;}
         LocalNetworkSelection.Choice choice=networks.get(index-1);selectedAddress=choice.address;launchNetwork=choice;
         // Refuser une adresse devenue obsolète, sans choisir silencieusement le Wi-Fi amont.
         if(!networkStillAvailable(choice)){message.setText("Ce réseau n’est plus actif. Actualisez les réseaux.");return;}
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},20);return;}
-        if(QuizService.secureRunning()){message.setText("Un hébergement HTTPS de laboratoire est actif. Arrêtez-le depuis le diagnostic Android avant de lancer le mode local.");return;}
+        if(QuizService.secureRunning()){message.setText("Un hébergement HTTPS de laboratoire est actif. Touchez Arrêter l’hébergement avant de lancer le mode local.");return;}
         try{
             startForegroundService(new Intent(this,QuizService.class));getPreferences(MODE_PRIVATE).edit().putInt("operation",0).apply();waiting=true;renderMode();deadline=android.os.SystemClock.elapsedRealtime()+45000;
             message.setText("Démarrage de l’hébergement local…");handler.post(awaitHost);
@@ -165,13 +217,16 @@ public final class HostingActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
-        if(code==20){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)begin();else message.setText("Autorisez les notifications de l’hôte dans les réglages Android, puis réessayez.");}
+        if(code==20){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)startLocal();else message.setText("Autorisez les notifications de l’hôte dans les réglages Android, puis réessayez.");}
     }
     private void openAnimator(String origin){
         Uri.Builder url=Uri.parse(origin+"/animateur").buildUpon().appendQueryParameter("new","1")
+            .appendQueryParameter("launch","1")
             .appendQueryParameter("mode",mode.getSelectedItemPosition()==1?"buzzer":"quiz")
             .appendQueryParameter("quiz",quiz.getSelectedItemPosition()==2?"music2":quiz.getSelectedItemPosition()==1?"music":"classic");
-        if("1".equals(param("laboratory"))){url.appendQueryParameter("laboratory","1");for(String key:new String[]{"label","scenario","network"}){String value=param(key);if(value!=null)url.appendQueryParameter(key,value.substring(0,Math.min(120,value.length())));}}
+        url.appendQueryParameter("laboratory",laboratory.isChecked()?"1":"0");
+        if(laboratory.isChecked())url.appendQueryParameter("label",trialLabel.getText().toString()).appendQueryParameter("scenario",trialScenario.getText().toString())
+            .appendQueryParameter("network",trialNetwork.getSelectedItemPosition()==0?"":trialNetwork.getSelectedItem().toString());
         startActivity(new Intent(Intent.ACTION_VIEW,url.build()).addCategory(Intent.CATEGORY_BROWSABLE));
     }
     private boolean networkStillAvailable(LocalNetworkSelection.Choice choice){

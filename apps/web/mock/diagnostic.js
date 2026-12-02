@@ -9,20 +9,23 @@ let exportRole=location.pathname==='/animateur'?'host':location.pathname==='/jou
 const clearKey='kuikuiz.debug.clear';
 export function clearJournal(roomId){
   const cleared=journal.clear(roomId);
+  document.dispatchEvent(new Event('journal-cleared'));
   try{localStorage.setItem(clearKey,JSON.stringify({roomId:roomId||null,id:crypto.getRandomValues(new Uint32Array(2)).join('-')}));}catch{}
   refresh();
   return cleared;
 }
 addEventListener('storage',event=>{if(event.key===clearKey&&event.newValue){try{const value=JSON.parse(event.newValue);journal.clear(typeof value.roomId==='string'?value.roomId:undefined);refresh();}catch{}}});
 export function setJournalIdentity(role,name=''){exportRole=role;exportName=name;}
+let beforeExport=()=>{};
+export function registerJournalFlush(callback){beforeExport=callback;}
 const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
 let storage;try{storage=localStorage;}catch{}
 const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
 try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
-export const journal=createJournal({storage,id:runId,metadata:{version:'0.41 (web52)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.46 (web56)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
 journal.record('page.loaded');
-document.getElementById('interface-version').textContent='Kuikuiz 0.41';
-document.getElementById('web-version').textContent='Interface : web52';
+document.getElementById('interface-version').textContent='Kuikuiz 0.46';
+document.getElementById('web-version').textContent='Interface : web56';
 export function setHostVersion(config){
   const platform=['Android','Node.js'].includes(config.hostPlatform)?config.hostPlatform:'inconnu';
   const version=typeof config.hostVersion==='string'&&/^\d+\.\d+(?:\.\d+)?$/.test(config.hostVersion)?config.hostVersion:null;
@@ -39,6 +42,7 @@ document.getElementById('clear-local-journal').onclick=()=>{
 };
 document.getElementById('close-journal').onclick=()=>dialog.close();
 document.getElementById('export-journal').onclick=()=>{
+  beforeExport();
   journal.record('journal.exported');refresh();const url=URL.createObjectURL(new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),reports:journal.reports()},null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download=journalFilename(exportRole,exportName);link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
 };

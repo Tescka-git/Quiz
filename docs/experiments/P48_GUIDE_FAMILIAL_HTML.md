@@ -1,5 +1,7 @@
 # P48 — Guide familial HTML et accès animateur
 
+**Suivi du 2 décembre :** le protocole familial est désormais [archivé](../archives/ESSAI_FAMILLE_MUSIQUE_2026-11-30.md). Le guide actif est recentré sur les essais terrain dans [P54](P54_ARCHIVAGE_GUIDE_FAMILIAL.md) ; les paragraphes ci-dessous décrivent la version historique 0.39.
+
 30 novembre 2026, demande de publication du guide de l’essai sur la Raspberry.
 
 0.39/web50 ajoute https://jeu.ddns.net/guide-famille et un lien à la création de partie, ainsi que dans Diagnostic côté animateur. Le lien ouvre un autre onglet et vise le serveur Internet, y compris depuis l’interface Android locale : il nécessite alors un accès Internet. Le guide est facultatif et n’est pas une ressource requise pour préparer ou jouer le quiz.

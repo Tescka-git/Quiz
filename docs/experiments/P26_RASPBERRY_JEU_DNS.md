@@ -18,7 +18,7 @@ Pour arrêter : se placer dans le dossier d'essai, lire server.pid et vérifier 
 
 - Empreinte moteur distante identique au projet : 0bf772f90d20bb846f8b00981a52a5817bb477ffa08fe08a3de84758b3390f10.
 - Depuis le PC, KUIKUIZ_ORIGIN=http://192.168.1.34:4180 npm run test:mock:live : PASS, trois questions, 3 000 points, droits, masquage des corrections, confirmation durable, doublons et reconnexion. Confirmations observées environ 40/118/38 ms pour cet essai unique ; aucune garantie de performance.
-- node tooling/probe-rpi-dns.mjs : PASS, A correct, AAAA sans donnée (ENODATA), nom inconnu NXDOMAIN, accès HTTP avec résolution explicite par cette sonde. Un premier essai UDP avec une seule tentative a expiré sur le nom inconnu ; répétition positive avec retransmission, sans diagnostic certain de la perte initiale.
+- node tooling/experiments/probe-rpi-dns.mjs : PASS, A correct, AAAA sans donnée (ENODATA), nom inconnu NXDOMAIN, accès HTTP avec résolution explicite par cette sonde. Un premier essai UDP avec une seule tentative a expiré sur le nom inconnu ; répétition positive avec retransmission, sans diagnostic certain de la perte initiale.
 - Processus jeu + DNS : environ 65 Mo RSS au relevé, sans test de charge ni endurance. Ports 4180/TCP et 53535/UDP actifs.
 
 ## Ce qui reste à démontrer

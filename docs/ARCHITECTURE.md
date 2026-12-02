@@ -6,6 +6,7 @@
 - [Cahier des charges](SPECIFICATIONS.md) : règles fonctionnelles validées, dont le buzzer à développer.
 - [Questions ouvertes](QUESTIONS_OUVERTES.md) : inconnues actuelles regroupées ; chronologie conservée dans une archive séparée.
 - [Guide de lecture du code](LIRE_LE_CODE.md) : points d’entrée, chemin d’une réponse et conventions de commentaires.
+- [Parcours Android intégré](experiments/P59_PREPARATION_LANCEUR_ANDROID.md) : préparation dans le lanceur, vérification native sur le moteur partagé et création directe dans le navigateur ; limites du téléchargement actuel.
 - [Historique archivé de l'architecture](archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md) et [index des expériences](experiments/README.md) : preuves, incidents et limites détaillés.
 
 ## Les deux configurations de jeu
@@ -120,6 +121,8 @@ L’animateur active la collecte pour sa salle puis la demande. Les joueurs conn
 Les [spécifications](SPECIFICATIONS.md#42-préparation-commune-et-modes-de-connexion--validé-le-28-novembre-2026) distinguent Internet, local autonome et connexion limitée, avec une préparation commune. Les ressources lourdes sont préchargées ; le serveur reste autoritaire et joignable pendant le jeu. Le lancement est bloqué si l'hôte ou un joueur inscrit n'a pas terminé sa préparation ; l'exclusion préalable d'un joueur non prêt reste possible. [P27](experiments/P27_PREPARATION_RESSOURCES.md) intègre le contrôle dans les adaptateurs Node/Android : manifeste public à empreintes, préparation par connexion et vérification finale numérotée avant lancement. Parcours 0.22 validé sur Chrome et Firefox Redmi avec hôte Pixel ; exclusion des joueurs non prêts encore à implémenter. Un premier accès sans Internet exige que l'hôte serve aussi l'interface. Un réseau mobile implique un chemin vers un serveur accessible, pas une connexion directe supposée au serveur privé du Pixel. Aucun adaptateur ou relais nouveau n'est choisi ici.
 
 ## Diagnostic et collecte laboratoire
+
+**Instrumentation 0.43 :** `latency.js` porte les compteurs bornés et calculs sur horloge injectée ; `latency-ui.js` adapte visibilité, préférence de réseau déclarée et panneau Diagnostic. Les hôtes Node/Android traitent `latency-probe` après identification et contrôle du laboratoire, sans moteur ni transaction métier. Les événements de synthèse passent par le filtrage commun `log-collection.js`, qui recalcule le bilan des collectes et archives. L’export fige les mesures avec le journal correspondant ; aucun transfert continu vers la Raspberry. Voir [P53](experiments/P53_MESURES_LATENCE.md).
 
 **Évolution 0.36 (P45) :** les clients joueurs suivent le mode laboratoire annoncé par leur salle, et l’animateur dispose d’un nettoyage explicite des traces de cette partie sur les clients connectés. La commande et les accusés passent par le protocole de diagnostic partagé ; les absents ne sont pas annoncés comme effacés. Les collectes déjà reçues et les archives privées sont conservées. Le journal local peut aussi être vidé sur demande confirmée, sans toucher aux accès ni aux caches.
 

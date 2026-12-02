@@ -6,9 +6,9 @@
 import {isLaboratory} from '/laboratory.js';
 import {journal} from '/diagnostic.js';
 const status=document.getElementById('offline-status'),button=document.getElementById('check-offline');
-const CACHE='kuikuiz-mock-shell-v52';
-document.getElementById('expected-cache-version').textContent='Cache attendu : v52';
-const FILES=['/','/app.js','/hosting.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/saved-access.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
+const CACHE='kuikuiz-mock-shell-v56';
+document.getElementById('expected-cache-version').textContent='Cache attendu : v56';
+const FILES=['/','/app.js','/hosting.js','/latency.js','/latency-ui.js','/local-preparation.js','/join-card.js','/qr-generator.js','/offline.js','/journal.js','/diagnostic.js','/buzzer-ui.js','/collection.js','/laboratory.js','/saved-access.js','/log-collection.js','/preparation.js','/style.css','/manifest.webmanifest','/icon.svg','/connection.json'];
 async function check(){
   try{
     if(!isSecureContext||!('serviceWorker' in navigator)||!('caches' in globalThis)){

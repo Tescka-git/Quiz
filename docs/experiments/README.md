@@ -6,6 +6,8 @@ Pour savoir où en est le projet et quoi faire ensuite : [état des lieux](../ET
 
 Pour organiser une séance avec cinq ou six téléphones : [fiche d’essai terrain](../FICHE_ESSAI_MULTI_TELEPHONES.md), avec parcours local/Internet, incident réseau et récupération des journaux.
 
+L’ancienne fiche familiale du 30 novembre est [archivée](../archives/ESSAI_FAMILLE_MUSIQUE_2026-11-30.md). Les résultats de cette séance restent dans P49 ; le guide actif utilise désormais la fiche terrain générale.
+
 L'ancien registre des questions ouvertes est aussi conservé dans [une archive datée](../archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md). Les synthèses actuelles priment sur ses attentes intermédiaires.
 
 Le suivi chronologique de l’état des lieux est conservé dans [l’archive du 28 novembre](../archives/ETAT_DES_LIEUX_HISTORIQUE_2026-11-28.md). Pour entrer dans les sources actives : [guide de lecture du code](../LIRE_LE_CODE.md).
@@ -82,3 +84,10 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P50 — Choix d’hébergement local](P50_CHOIX_HEBERGEMENT_LOCAL.md) : choix Serveur/Local, lancement Android et adresse du lien/QR joueurs.
 - [P51 — Entrée par l’application Android](P51_ENTREE_APPLICATION_ANDROID.md) : choix natif au lancement, diagnostic séparé et suppression du choix dans la maquette web.
 - [P52 — Détection du réseau Android](P52_DETECTION_RESEAU_ANDROID.md) : point d’accès identifié et présélectionné, libellés lisibles et repli manuel.
+- [P53 — Mesures de latence](P53_MESURES_LATENCE.md) : réseau déclaré par appareil, sonde bornée, confirmation des réponses et bilan des collectes.
+- [P54 — Archivage de la fiche familiale](P54_ARCHIVAGE_GUIDE_FAMILIAL.md) : guide actif général et nettoyage autorisé de sept salles vides.
+- [P55 — Rangement du dépôt](P55_RANGEMENT_DEPOT.md) : sondes regroupées, index des outils et README actualisé, sans suppression de données.
+- [P56 — Pixel/Redmi réels et mesures](P56_ESSAI_PIXEL_REDMI_MESURES.md) : trois réponses confirmées et sondes conservées, hôte Android 0.43 avec Internet encore disponible.
+- [P57 — Pixel/Redmi sans Internet](P57_PIXEL_REDMI_SANS_INTERNET.md) : parcours isolé déclaré positif, collecte locale et archivage au retour du réseau ; lenteur de l’export expliquée.
+- [P58 — Export de collecte par lots](P58_EXPORT_COLLECTE_PAR_LOTS.md) : lectures bornées, compatibilité conservée, vérifications Node/public/Android et version 0.45.
+- [P59 — Préparation et création depuis le lanceur Android](P59_PREPARATION_LANCEUR_ANDROID.md) : vérification locale, téléchargement existant accessible, création directe et fiche d’essai centralisée en 0.46.

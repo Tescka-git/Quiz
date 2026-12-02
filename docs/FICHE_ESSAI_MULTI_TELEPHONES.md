@@ -1,6 +1,8 @@
 # Fiche d’essai — cinq ou six téléphones
 
-Préparée le 30 novembre 2026 pour le prototype trois questions. Référence préparée : Kuikuiz 0.39 ; installation locale sur Pixel à vérifier. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
+Actualisée le 2 décembre 2026 pour le prototype jouable. Référence : Kuikuiz 0.43, installée sur le Pixel et déployée sur la Raspberry ; quiz classique ou séries musicales disponibles. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
+
+**Mesures de délais :** instrumentation 0.43 testée sur hôtes Node/Android et archivage central vérifié. Contrôler les versions de chaque client avant de partir ; les essais automatisés avec clients PC ne remplacent pas ceux des téléphones. Voir [P53](experiments/P53_MESURES_LATENCE.md).
 
 But : vérifier le parcours et récupérer des journaux exploitables. Cet essai ne valide ni trente téléphones, ni les médias, ni une égalité parfaite des temps de réponse. Aucun seuil de performance n’est fixé à ce stade.
 
@@ -39,7 +41,17 @@ Utiliser des pseudos d’essai (J1, J2…) et un nom d’appareil dans le journa
 
 ## Choisir le montage
 
-**Local, priorité de cet essai :** lancer « Héberger en HTTP local » dans l’application Pixel. Tous les clients, y compris un PC animateur éventuel, doivent avoir un chemin vers ce point d’accès. Ouvrir dans le navigateur animateur l’adresse HTTP du point d’accès affichée par l’application, port 8080. Ne pas recopier une ancienne adresse sans la vérifier. Le QR de la salle reprend l’origine ouverte par l’animateur ; connecter les joueurs au bon Wi-Fi **avant** de scanner. Le QR ne configure pas le réseau.
+### Comparer les délais
+
+1. Utiliser autant que possible les mêmes téléphones, le même quiz et le même nombre de joueurs dans trois salles distinctes : Raspberry par Wi-Fi, même Raspberry par données mobiles, puis Pixel hôte local par son point d’accès.
+2. Sur chaque appareil, ouvrir Diagnostic en laboratoire et vérifier « Réseau de cet appareil (déclaré) ». Renseigner aussi son modèle. Ce choix est indépendant du réseau général décrit dans la fiche d’essai.
+3. En mode mobile, couper le Wi-Fi des joueurs pour éviter un trajet Wi-Fi involontaire. En local, démarrer l’hébergement depuis l’application, choisir le point d’accès et vérifier que le lien/QR utilisent son IP locale, pas `jeu.ddns.net`.
+4. Attendre si possible les 20 tentatives de sonde avant lancement, puis jouer normalement. Les mesures pendant le jeu s’arrêtent à leur limite ou à la fin ; les compteurs indiquent les séries incomplètes. Ne pas considérer le délai diagnostique de cinq secondes comme un seuil de qualité.
+5. Collecter et enregistrer les journaux après chaque salle, avant toute remise à zéro. Les exports sont filtrés par salle : la dernière collecte ne remplace pas celles des scénarios précédents. Vérifier le champ `measurements`, les réseaux et les hôtes dans chaque archive.
+
+Les deux premiers scénarios comparent des accès vers le même hôte. Le troisième change aussi le serveur : son résultat compare l’expérience complète en local, pas uniquement la technologie radio. Relever les accès Internet restés actifs ; un point d’accès ne prouve pas à lui seul un fonctionnement isolé. Ne jamais bloquer le lancement du jeu sur une série de mesure incomplète : seule la préparation des ressources conditionne ce lancement.
+
+**Local, priorité de cet essai :** ouvrir l’application Pixel, choisir Local puis le point d’accès et démarrer l’hébergement. Tous les clients, y compris un PC animateur éventuel, doivent avoir un chemin vers ce point d’accès. Vérifier dans le navigateur animateur l’adresse HTTP du point d’accès, port 8080. Ne pas recopier une ancienne adresse sans la vérifier. Le QR de la salle reprend l’origine ouverte par l’animateur ; connecter les joueurs au bon Wi-Fi **avant** de scanner. Le QR ne configure pas le réseau.
 
 Pour un essai isolé, couper le Wi-Fi habituel et les données mobiles du Pixel, garder son point d’accès, puis vérifier que les joueurs y restent connectés. Désactiver leur retour automatique vers un autre Wi-Fi pour la durée de l’essai ; relever l’état de leurs données mobiles. Un PC peut conserver Ethernet pour l’assistance : le noter, sans qualifier alors tous les appareils d’entièrement privés d’Internet. Aucun certificat ni réglage DNS joueur n’est nécessaire en HTTP local. L’absence de service worker actif à cette adresse est attendue.
 

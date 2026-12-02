@@ -18,7 +18,7 @@ import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-const HOST_VERSION='0.41';
+const HOST_VERSION='0.46';
 export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
@@ -47,7 +47,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
     {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
-  const routes=new Map([['/guide-famille','guide-famille.html'],['/guide-famille.css','guide-famille.css'],['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/hosting.js','hosting.js'],['/style.css','style.css'],
+  const routes=new Map([['/guide-famille','guide-famille.html'],['/guide-famille.css','guide-famille.css'],['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/hosting.js','hosting.js'],['/latency.js','latency.js'],['/latency-ui.js','latency-ui.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
     ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/laboratory.js','laboratory.js'],['/saved-access.js','saved-access.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
   const expected=publicOrigin?new URL(publicOrigin):null;
@@ -63,7 +63,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
       const path=new URL(request.url,'http://localhost').pathname;
       if(path==='/api/collections/import'&&request.method==='POST'){if(!receiveCollection){response.writeHead(404).end();return;}await receiveCollection(request,response);return;}
       if(path==='/connection.json'&&request.method==='GET'){
-        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',hostPlatform:'Node.js',hostVersion:HOST_VERSION,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
+        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',latencyProbe:true,hostPlatform:'Node.js',hostVersion:HOST_VERSION,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
       }
       if(path==='/api/collections/archive'&&request.method==='POST'){
         if(!archive){response.writeHead(404).end();return;}
@@ -82,6 +82,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         const online=[...wss.clients].filter(p=>p.readyState===WebSocket.OPEN&&p.identity?.roomId===identity.roomId&&p.identity.role==='player').map(p=>p.identity.playerId);
         const view=context.KuikuizLogs.view(lab,identity,online,false);
         const output=JSON.parse(JSON.stringify({schema:2,roomId:identity.roomId,collectionId:collection.id,session:collection.session,server:collection.server,storage:'raspberry-private-archive',animateur:clean,participants:collection.players.map(p=>({...view.players.find(x=>x.id===p.id),events:p.done?p.events:[]}))}));
+        output.measurements=context.KuikuizLogs.measurements([output.animateur,...output.participants]);
         try{const result=await archive(output);response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({...result,received:output.participants.filter(p=>p.received).length,total:output.participants.length}));}catch(error){response.writeHead(error.message==='archive-limit'?507:500).end();}return;
       }
       if(path==='/api/rooms'&&request.method==='POST') {
@@ -165,6 +166,12 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
           socket.authOrder=++authenticationOrder;record(socket.identity,'connection.authenticated');clearTimeout(authenticationTimeout);publish();return;
         }
         if(['host','player','join'].includes(message.type))throw new Error('forbidden');
+        if(message.type==='latency-probe'){
+          const enabled=labRooms.get(socket.identity.roomId)?.enabled===true;
+          const allowed=enabled&&(socket.latencyCount||0)<120&&(socket.latencyAt===undefined||time-socket.latencyAt>=250);
+          if(allowed){socket.latencyAt=time;socket.latencyCount=(socket.latencyCount||0)+1;}
+          send(socket,{v:1,type:'latency-result',id:message.id,status:allowed?'ok':enabled?'limited':'disabled'});return;
+        }
         if(message.type==='lab-mode'||message.type.startsWith('logs-')){
           if(expected&&!allowPublicCollection){send(socket,{v:1,type:'logs-error',code:'logs-disabled'});return;}
           try{

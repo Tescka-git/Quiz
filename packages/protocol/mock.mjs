@@ -9,6 +9,7 @@ export function parseClientMessage(raw) {
   let message;try{message=JSON.parse(raw);}catch{throw new Error('invalid-message');}
   if (!message || Array.isArray(message) || message.v !== 1) throw new Error('invalid-message');
   const { type } = message;
+  if(type==='latency-probe'&&typeof message.id==='string'&&/^[a-f0-9]{24}$/.test(message.id))return {v:1,type,id:message.id};
   if (type === 'join' && text(message.code, 12) && text(message.name, 24) && message.name.trim().length)
     return {v:1,type,code:message.code.toUpperCase(),name:message.name.trim()};
   if ((type === 'host' || type === 'player') && text(message.roomId) && text(message.token))
@@ -23,9 +24,11 @@ export function parseClientMessage(raw) {
   if(type==='logs-request')return {v:1,type};
   if(type==='logs-session'&&message.session&&typeof message.session==='object'&&!Array.isArray(message.session))return {v:1,type,session:message.session};
   if(type==='logs-summary'&&text(message.collectionId,64))return {v:1,type,collectionId:message.collectionId};
-  if(type==='logs-server-read'&&text(message.collectionId,64)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,index:message.index};
+  // Lecture diagnostique bornée ; sans count, conserver le protocole unitaire historique.
+  const readCount=message.count===undefined||Number.isSafeInteger(message.count)&&message.count>=1&&message.count<=20;
+  if(type==='logs-server-read'&&readCount&&text(message.collectionId,64)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,index:message.index,...(message.count===undefined?{}:{count:message.count})};
   if(['logs-begin','logs-item','logs-end','logs-fail','logs-read'].includes(type)&&text(message.collectionId,64)){
-    if(type==='logs-read'&&text(message.playerId)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,playerId:message.playerId,index:message.index};
+    if(type==='logs-read'&&readCount&&text(message.playerId)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,playerId:message.playerId,index:message.index,...(message.count===undefined?{}:{count:message.count})};
     if(text(message.transferId,64)){
       if(type==='logs-begin'&&Number.isSafeInteger(message.count)&&message.count>=0&&message.count<=300)return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,count:message.count,metadata:message.metadata,truncated:message.truncated===true};
       if(type==='logs-item'&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300&&message.event&&typeof message.event==='object')return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,index:message.index,event:message.event};

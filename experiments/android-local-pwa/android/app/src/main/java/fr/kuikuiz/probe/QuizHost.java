@@ -33,6 +33,7 @@ final class QuizHost implements AutoCloseable {
     private final ScheduledThreadPoolExecutor worker = new ScheduledThreadPoolExecutor(1);
     private final Map<WebSocket,JSONObject> identities = new HashMap<>();
     private final Map<WebSocket,long[]> limits = new HashMap<>();
+    private final Map<WebSocket,long[]> latencyLimits = new HashMap<>();
     private final Map<String,Double> reveals = new HashMap<>();
     private final Map<WebSocket,String> prepared = new HashMap<>();
     private final Map<String,Integer> preparationChecks = new HashMap<>();
@@ -53,6 +54,12 @@ final class QuizHost implements AutoCloseable {
     private NanoHTTPD http;
     private JSONArray questions;
     private volatile boolean closing;
+    /** Réutiliser la VM active, sur son worker, plutôt que créer un deuxième sandbox Android. */
+    JSONObject inspectPackage(String quiz,HostPreparation.Progress progress) throws Exception {
+        java.util.concurrent.CompletableFuture<JSONObject> result=new java.util.concurrent.CompletableFuture<>();
+        worker.execute(()->{try{if(closing)throw new Exception("Hôte arrêté");result.complete(HostPreparation.inspect(context,engine,quiz,progress));}catch(Exception e){result.completeExceptionally(e);}});
+        return result.get(90,TimeUnit.SECONDS);
+    }
     QuizHost(Context context,boolean secure) {
         this.context=context.getApplicationContext();this.secure=secure;
         httpPort=secure?8443:8080;socketPort=secure?8789:8788;
@@ -315,6 +322,12 @@ final class QuizHost implements AutoCloseable {
                 else throw new Exception("unauthorized");identities.put(socket,identity);authenticationOrders.put(socket,++authenticationOrder);record(identity,"connection.authenticated",new JSONObject());publish();return;
             }
             if(java.util.Arrays.asList("host","player","join").contains(type))throw new Exception("forbidden");
+            if("latency-probe".equals(type)){
+                JSONObject lab=labRooms.get(identity.getString("roomId"));boolean enabled=lab!=null&&lab.optBoolean("enabled");
+                long[] probe=latencyLimits.get(socket);boolean allowed=enabled&&(probe==null||(probe[1]<120&&time-probe[0]>=250));
+                if(allowed)latencyLimits.put(socket,new long[]{time,probe==null?1:probe[1]+1});
+                send(socket,new JSONObject().put("v",1).put("type","latency-result").put("id",parsed.getString("id")).put("status",allowed?"ok":enabled?"limited":"disabled"));return;
+            }
             if("lab-mode".equals(type)||type.startsWith("logs-")){handleLogs(socket,identity,parsed);return;}
             if(!"sync".equals(type))record(identity,"command.received",parsed);
             JSONObject result=command(identity,parsed,socket);
@@ -368,7 +381,7 @@ final class QuizHost implements AutoCloseable {
                 worker.schedule(()->{if(!identities.containsKey(socket))socket.close(1008,"Identification requise");},10,TimeUnit.SECONDS);
             }
             @Override public void onMessage(WebSocket socket,String raw){if(!closing)worker.execute(()->message(socket,raw));}
-            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{record(identities.get(socket),"connection.closed",new JSONObject());identities.remove(socket);authenticationOrders.remove(socket);limits.remove(socket);prepared.remove(socket);pendingStarts.values().removeIf(peer->peer==socket);publish();});}
+            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{record(identities.get(socket),"connection.closed",new JSONObject());identities.remove(socket);authenticationOrders.remove(socket);limits.remove(socket);latencyLimits.remove(socket);prepared.remove(socket);pendingStarts.values().removeIf(peer->peer==socket);publish();});}
             @Override public void onError(WebSocket socket,Exception e){if(socket==null)socketReady.completeExceptionally(e);QuizService.write("Erreur réseau : "+e.getClass().getSimpleName());}
         };
         sockets.setReuseAddr(true);
@@ -380,7 +393,7 @@ final class QuizHost implements AutoCloseable {
                 try{
                     String path=request.getUri(),host=request.getHeaders().get("host");Response response;
                     if("/connection.json".equals(path)&&request.getMethod()==Method.GET){
-                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("hostPlatform","Android").put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
+                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
                     }else if("/api/collections/archive".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
                         if(!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
@@ -407,7 +420,7 @@ final class QuizHost implements AutoCloseable {
                         JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/hosting.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/hosting.js","/latency.js","/latency-ui.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }

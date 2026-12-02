@@ -7,7 +7,7 @@ import {isLaboratory,setLaboratory} from '/laboratory.js';
 import {journal,clearJournal} from '/diagnostic.js';
 const $=id=>document.getElementById(id),pause=()=>new Promise(resolve=>setTimeout(resolve,70));
 function id(){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
-export function createCollectionUI({send,role,generation,available,canArchive=()=>false,archive,onReady=()=>{}}){
+export function createCollectionUI({send,role,generation,available,beforePack=()=>{},canArchive=()=>false,archive,onReady=()=>{}}){
   let state,pending,lastUpload='',downloading=false,sentLab='',trialPending=null,trialSent=false,readProgress='',lastCleanup='',cleanupAckKey='';
   let pendingHostCopy=null,hostCopy=null;
   // Copie de collecte distincte du journal vivant : survivre au rinçage et à une recharge de l’onglet.
@@ -34,7 +34,7 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
   }
   async function upload(snapshot,key){
     const currentGeneration=generation(),collectionId=snapshot.lab.collectionId,transferId=id();
-    const data=globalThis.KuikuizLogs.pack(journal.reports(),snapshot.roomId);
+    beforePack();const data=globalThis.KuikuizLogs.pack(journal.reports(),snapshot.roomId);
     // Une collecte remplacée ou une nouvelle connexion invalide le transfert en cours.
     const active=()=>{if(generation()!==currentGeneration||!available()||!state?.lab?.enabled||state.lab.collectionId!==collectionId)throw Error('logs-disconnected');};
     const ack=kind=>value=>value.type==='logs-ack'&&value.kind===kind&&value.collectionId===collectionId&&value.transferId===transferId;
@@ -87,7 +87,7 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
     if(role==='host'&&state&&available()){sentLab=generation()+':'+state.roomId+':'+isLaboratory();if(!isLaboratory())trialPending=null;send({type:'lab-mode',enabled:isLaboratory()});}
   });
   $('collect-logs').onclick=()=>{
-    journal.record('collection.requested',{roomId:state?.roomId});
+    beforePack();journal.record('collection.requested',{roomId:state?.roomId});
     pendingHostCopy={roomId:state?.roomId,previous:state?.lab?.collectionId,report:globalThis.KuikuizLogs.pack(journal.reports(),state?.roomId)};
     $('collection-notice').textContent='Collecte demandée. Les journaux manquants resteront signalés.';if(!send({type:'logs-request'}))pendingHostCopy=null;
   };
@@ -104,19 +104,28 @@ export function createCollectionUI({send,role,generation,available,canArchive=()
       const summary=await rpc({type:'logs-summary',collectionId},reply=>reply.type==='logs-summary'&&reply.collectionId===collectionId);
       const serverEvents=[];let readCount=0;const readTotal=summary.server.count+(snapshot.lab.players||[]).filter(p=>p.received).reduce((n,p)=>n+p.count,0);
       const progress=()=>{readProgress='Préparation de l’export : '+readCount+' / '+readTotal+' événements lus…';update(state);};progress();
-      for(let index=0;index<summary.server.count;index++){
-        await pause();const value=await rpc({type:'logs-server-read',collectionId,index},reply=>reply.type==='logs-server-data'&&reply.collectionId===collectionId&&reply.index===index);serverEvents.push(value.event);readCount++;progress();
+      // Les anciens hôtes restent lisibles à l’unité ; les nouveaux annoncent leur plafond.
+      const batchSize=summary.readBatchSize===20?20:1;
+      async function read(type,total,playerId){
+        const events=[];
+        for(let index=0;index<total;index+=batchSize){
+          const count=Math.min(batchSize,total-index);
+          await pause();const value=await rpc({type,collectionId,index,...(playerId?{playerId}:{}),...(batchSize>1?{count}:{})},reply=>reply.type===(playerId?'logs-data':'logs-server-data')&&reply.collectionId===collectionId&&reply.index===index&&(!playerId||reply.playerId===playerId));
+          const batch=batchSize>1?value.events:[value.event];
+          if(!Array.isArray(batch)||batch.length!==count||batch.some(e=>!globalThis.KuikuizLogs.cleanEvent(e,snapshot.roomId)))throw Error('logs-incomplete');
+          events.push(...batch);readCount+=batch.length;progress();
+        }
+        return events;
       }
+      serverEvents.push(...await read('logs-server-read',summary.server.count));
       const participants=[];
       for(const player of snapshot.lab.players||[]){
-        const events=[];
-        if(player.received)for(let index=0;index<player.count;index++){
-          await pause();const value=await rpc({type:'logs-read',collectionId,playerId:player.id,index},reply=>reply.type==='logs-data'&&reply.collectionId===collectionId&&reply.playerId===player.id&&reply.index===index);events.push(value.event);readCount++;progress();
-        }
+        const events=player.received?await read('logs-read',player.count,player.id):[];
         participants.push({...player,events});
       }
       journal.record('collection.exported',{roomId:snapshot.roomId,count:participants.filter(p=>p.received).length});
       const output={schema:2,roomId:snapshot.roomId,collectionId,session:summary.session,server:{...summary.server,events:serverEvents},exportedAt:new Date().toISOString(),storage:'host-memory-only',animateur:hostReport(snapshot),participants};
+      output.measurements=globalThis.KuikuizLogs.measurements([output.animateur,...participants]);
       const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kuikuiz-journaux-animateur-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
       $('collection-notice').textContent='Export groupé téléchargé ; les participants manquants figurent dans le fichier.';
     }catch{$('collection-notice').textContent='Export groupé interrompu. Réessayez avec la même collecte.';}

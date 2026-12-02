@@ -19,4 +19,10 @@
 - Préférer des changements petits, testables et documentés ; mettre à jour la documentation si une décision est validée.
 - Ne pas introduire d'infrastructure (Docker, PostgreSQL, cloud, comptes joueurs) sans besoin démontré ou accord.
 - Signaler clairement les inconnues et demander validation pour les choix structurants.
-- Ne pas publier, déployer ni modifier des secrets sans accord explicite.
+- Les déploiements de Kuikuiz sur la Raspberry de laboratoire existante
+  sont autorisés sans confirmation supplémentaire, avec sauvegarde préalable,
+  conservation des données et archives, et vérification après redémarrage.
+- Cette autorisation ne couvre pas la modification des secrets, clés,
+  certificats ou accès réseau, ni la suppression de données.
+- Toute publication en production, sur un store ou sur un nouvel
+  hébergement nécessite un accord explicite.

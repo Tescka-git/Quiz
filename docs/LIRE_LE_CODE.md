@@ -2,6 +2,8 @@
 
 Le parcours jouable porte encore le nom `mock` dans les chemins. Il utilise de vrais WebSockets et SQLite. L’atelier `apps/web/layout` est une simulation visuelle séparée ; ses autres types de questions ne sont pas implémentés par le moteur.
 
+Pour trouver une commande : [index des outils](../tooling/README.md). Les [supports d’expérimentation](../experiments/README.md) distinguent l’hôte Android et les scripts Raspberry encore actifs des anciens montages. Les anciennes sondes DNS/permissions sont regroupées dans `tooling/experiments/` ; le README principal ne rejoue plus toute la chronologie du prototype.
+
 ## Points d’entrée
 
 | Chemin depuis la racine | Rôle et environnement |
@@ -15,10 +17,12 @@ Le parcours jouable porte encore le nom `mock` dans les chemins. Il utilise de v
 | `apps/server-node/persistence/sqlite-quiz-store.mjs` | Transactions du quiz multi-question et registre des réponses |
 | `experiments/android-local-pwa/android/app/src/main/java/fr/kuikuiz/probe/QuizHost.java` | Hôte Android jouable, réseau et SQLite natifs sur un worker unique |
 | Même dossier : `EngineBridge.java`, `QuizService.java`, `LocalTls.java` | Runtime JavaScript, cycle de vie du service et chargement TLS de laboratoire |
+| Même dossier : `HostingActivity.java`, `AndroidHotspotDiscovery.java`, `LocalNetworkSelection.java` | Entrée de l’application, détection réseau Android et sélection pure testable |
 | `apps/web/mock/index.html`, `app.js`, `style.css` | Écrans et interactions du navigateur ; aucun calcul autoritaire du score |
 | `apps/web/mock/preparation.js` | Contrôle du contenu effectivement disponible dans le cache de session |
 | `apps/web/mock/sw.js`, `offline.js` | Cache des écrans et réparation explicite ; distincts du prêt de session |
 | `apps/web/mock/journal.js`, `diagnostic.js`, `collection.js` | Journal local, adaptation au navigateur, collecte et export groupé |
+| `apps/web/mock/latency.js`, `latency-ui.js` | Mesures bornées sur horloge client et adaptation du Diagnostic ; aucune règle de score |
 | `tests/engine`, `tests/integration`, `tests/persistence` | Invariants du moteur, transport/diagnostic/préparation et durabilité |
 
 Les stockages `sqlite-session-store.mjs` et `AndroidSessionStore.java` servent aux sondes de question isolée. Ils restent utiles aux tests de faisabilité et de panne, mais ne sont pas le stockage multi-question du parcours jouable.

@@ -21,8 +21,9 @@ export function createCollectionImport({keyHash,archive,logs}){
     });
     const session={id:value.collectionId,roomId:value.roomId,expectedPlayers:participants.length};
     for(const key of ['label','scenario','network'])if(typeof value.session?.[key]==='string')session[key]=value.session[key].slice(0,120);
-    return {schema:2,roomId:value.roomId,collectionId:value.collectionId,session,storage:'raspberry-private-archive',source:'android-upload',
+    const output={schema:2,roomId:value.roomId,collectionId:value.collectionId,session,storage:'raspberry-private-archive',source:'android-upload',
       server:journal(value.server),animateur:journal(value.animateur),participants};
+    output.measurements=logs.measurements([output.animateur,...participants]);return output;
   }
   return async(request,response)=>{
     response.setHeader('Cache-Control','no-store');

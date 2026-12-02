@@ -15,7 +15,7 @@
 
 Parcours Chrome avec trois joueurs simulés positif : laboratoire mémorisé, fiche enregistrée à la création, cinq questions, 5 000 points chacun, recharge et collecte avec les trois journaux et la fiche. Création d’une deuxième salle positive sans reprendre la fiche de la première. Migration du cache vers v45 positive ; bouton de mise à jour grisé hors laboratoire puis activé par l’option. Message d’échec d’archive toujours lisible dans le test mobile simulé.
 
-APK 0.35 compilé, moteur identique. Installation Android et recette physique non effectuées faute de téléphone disponible à ce stade. Déploiement Raspberry autorisé et vérifié ci-dessous ; pas de nouvelle clé ni de nouveau certificat requis. Le [guide familial](../ESSAI_FAMILLE_MUSIQUE.md) distingue les deux montages et rappelle l’incertitude Safari HTTP local.
+APK 0.35 compilé, moteur identique. Installation Android et recette physique non effectuées faute de téléphone disponible à ce stade. Déploiement Raspberry autorisé et vérifié ci-dessous ; pas de nouvelle clé ni de nouveau certificat requis. Le [guide familial](../archives/ESSAI_FAMILLE_MUSIQUE_2026-11-30.md) distingue les deux montages et rappelle l’incertitude Safari HTTP local.
 
 ## Déploiement Internet
 
