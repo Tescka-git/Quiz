@@ -80,3 +80,5 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P48 — Guide familial HTML](P48_GUIDE_FAMILIAL_HTML.md) : guide public mobile sur la Raspberry et lien côté animateur, génération depuis les fiches Markdown.
 - [P49 — Essais familiaux à cinq téléphones](P49_ESSAIS_FAMILLE_5_TELEPHONES.md) : deux collectes, 40 réponses stockées, reconnexions et analyse des incidents ; hôte Raspberry dans les deux parcours.
 - [P50 — Choix d’hébergement local](P50_CHOIX_HEBERGEMENT_LOCAL.md) : choix Serveur/Local, lancement Android et adresse du lien/QR joueurs.
+- [P51 — Entrée par l’application Android](P51_ENTREE_APPLICATION_ANDROID.md) : choix natif au lancement, diagnostic séparé et suppression du choix dans la maquette web.
+- [P52 — Détection du réseau Android](P52_DETECTION_RESEAU_ANDROID.md) : point d’accès identifié et présélectionné, libellés lisibles et repli manuel.

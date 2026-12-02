@@ -18,7 +18,7 @@ import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-const HOST_VERSION='0.40';
+const HOST_VERSION='0.41';
 export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));

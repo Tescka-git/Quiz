@@ -5,7 +5,7 @@
  */
 import {readAccess,accessExpired} from '/saved-access.js';
 import {isLaboratory,setLaboratory} from '/laboratory.js';
-import {createHostingChoice} from '/hosting.js';
+import {readHostContext} from '/hosting.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
 import {journal,setJournalIdentity,setHostVersion} from '/diagnostic.js';
@@ -16,7 +16,7 @@ const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'
 document.getElementById('host-guide').hidden=role!=='host';
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
-const hosting=role==='host'?createHostingChoice({params,notice:message=>error(message)}):null;
+const hosting=role==='host'?readHostContext({params,notice:message=>error(message)}):null;
 let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
 let archiveAvailable=false,localHttpPreparation=false;
@@ -350,7 +350,7 @@ $('create').onclick=async()=>{
   try{
     const canCreate=await hosting.canCreate();
     const trial=Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)]));
-    if(!canCreate){if(hosting.wantsLocal)hosting.launch({mode:$('room-mode').value,quiz:$('quiz-theme').value,laboratory:isLaboratory(),trial});return;}
+    if(!canCreate)return;
     journal.record('room.create-requested');
     const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});
     if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}

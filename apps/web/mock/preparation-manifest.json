@@ -1,20 +1,20 @@
 {
-  "version": "6c3bc6bd986524c51056add23f04e1e0d55aacbf91929543e3de50f428b6eee9",
+  "version": "1c25d510bc4d07141f79056925cc6379b4dd688a6caf922a5f6f4d9d838347f6",
   "resources": [
     {
       "url": "/",
-      "bytes": 13522,
-      "sha256": "42e5c5bc6cbca9f998b76c544d7f1338b3d73c22c6f3547bf4a293773b2468e7"
+      "bytes": 13285,
+      "sha256": "054be5b42684c9d2567d8f3151f2f32f43c77491e968af9c9dd3db07e942d8d9"
     },
     {
       "url": "/app.js",
-      "bytes": 44116,
-      "sha256": "b2d8d2c01f5fef67b0226df16c5e985a235f1c245ff8daaa236f0448c9eeb2de"
+      "bytes": 43981,
+      "sha256": "441c9fbb7f3eca36bc162c5200cf71197db09eb53beccf1de93f606889703d3b"
     },
     {
       "url": "/hosting.js",
-      "bytes": 3017,
-      "sha256": "cbe2f495094c3ca5b4351c2e2d1c8a61195b5ae778cb14cafb985f4338127d9c"
+      "bytes": 1212,
+      "sha256": "b9d13ee743e5e570c590e8daee754f96306727166ebd6ffcb7ac08cf2118565d"
     },
     {
       "url": "/local-preparation.js",
@@ -64,12 +64,12 @@
     {
       "url": "/diagnostic.js",
       "bytes": 4762,
-      "sha256": "337bc75a8cb94a0f606b34de8f442264f67798e7c7a7db6fe4b2501283823ce5"
+      "sha256": "d4ca2608341a5ed34dfdfdaf7caee4c6fa647ec49a06df64888690b4ce5edfff"
     },
     {
       "url": "/offline.js",
       "bytes": 4339,
-      "sha256": "19daef6c310b5a7c46ed44fabc6b46d80c31fbbb018d443a43142d8c1ec17b9c"
+      "sha256": "92e0cfb1a48cf3aa94773ef1c45952fb1aa24dbfcb2ea548938218b59500d652"
     },
     {
       "url": "/preparation.js",
@@ -84,7 +84,7 @@
     {
       "url": "/sw.js",
       "bytes": 3307,
-      "sha256": "677bfef1435a7ac78abee92f4660b249a002d5eb8428a239df29db4c547953d4"
+      "sha256": "a46c646f0527a9bf8b43d8590097d673cc5732a8ec10def4b50d32ede1fdd6d5"
     },
     {
       "url": "/manifest.webmanifest",

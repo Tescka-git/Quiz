@@ -18,7 +18,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout layout = new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(28,64,28,28);
-        TextView title = new TextView(this); title.setText("Kuikuiz — Prototype local\nMaquette : 3 questions, moteur partagé, SQLite. HTTP/ws ou HTTPS/WSS de laboratoire ; cache PWA à tester."); layout.addView(title);
+        TextView title = new TextView(this); title.setText("Kuikuiz — Diagnostic Android\nOutils de développement : hébergement, préparation et sondes techniques."); layout.addView(title);
         Button newGame=new Button(this);newGame.setText("Animer une partie · Serveur ou Local");layout.addView(newGame);newGame.setOnClickListener(view->startActivity(new Intent(this,HostingActivity.class)));
         Button prepare=new Button(this);prepare.setText("Préparer le quiz depuis la Raspberry");layout.addView(prepare);prepare.setOnClickListener(view->QuizService.preparePackage(this));
         Button game=new Button(this);game.setText("Héberger en HTTP local");layout.addView(game);

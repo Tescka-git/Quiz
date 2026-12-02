@@ -16,22 +16,34 @@ import java.util.*;
 
 public final class HostingActivity extends Activity {
     private final Handler handler=new Handler();
-    private final List<String> addresses=new ArrayList<>();
+    private List<LocalNetworkSelection.Choice> networks=new ArrayList<>();
+    private Set<String> hotspotInterfaces=new HashSet<>();
+    private AutoCloseable hotspotObserver;
+    private boolean observing,manualNetworkChoice;
+    private String selectedNetworkKey,networkSignature="",discoveryStatus="Lecture du point d’accès en cours…";
+    private int networkGeneration,discoveryGeneration;
     private Spinner operation,mode,quiz,network;
-    private TextView message;
-    private Button launch;
+    private TextView message,networkState,networkDetails;
+    private Button launch,refresh;
+    private LinearLayout localOptions;
     private Uri request;
     private boolean waiting;
     private long deadline;
     private String selectedAddress;
+    private LocalNetworkSelection.Choice launchNetwork;
+    private final Runnable networkRefresh=new Runnable(){public void run(){
+        if(operation.getSelectedItemPosition()==0&&!waiting)refreshAddresses();
+        handler.postDelayed(this,1000);
+    }};
     private final Runnable awaitHost=new Runnable(){public void run(){
         if(!waiting)return;
         if(QuizService.localReady()){
-            waiting=false;launch.setEnabled(true);
+            waiting=false;renderMode();
+            if(!networkStillAvailable(launchNetwork)||(launchNetwork.kind==LocalNetworkSelection.Kind.HOTSPOT&&!hotspotInterfaces.contains(launchNetwork.iface))){message.setText("L’hébergement est actif mais le réseau choisi a changé. Actualisez les réseaux avant de continuer.");return;}
             try{openAnimator("http://"+selectedAddress+":8080");}
             catch(Exception e){message.setText("Hébergement actif. Impossible d’ouvrir le navigateur ; réessayez.");}
         }else if(android.os.SystemClock.elapsedRealtime()>deadline){
-            waiting=false;launch.setEnabled(true);message.setText("Démarrage non confirmé. Consultez le diagnostic dans l’application ; aucune partie Internet n’a été créée.");
+            waiting=false;renderMode();message.setText("Démarrage non confirmé. Consultez le diagnostic dans l’application ; aucune partie Internet n’a été créée.");
         }else handler.postDelayed(this,300);
     }};
 
@@ -48,41 +60,106 @@ public final class HostingActivity extends Activity {
         operation=select(layout,"Mode de fonctionnement","Local · ce téléphone héberge","Serveur Internet");
         quiz=select(layout,"Choix du quiz","Culture générale · 3 questions","Musique 1 · 5 questions","Musique 2 · 5 questions");
         mode.setSelection("buzzer".equals(param("mode"))?1:0);quiz.setSelection("music2".equals(param("quiz"))?2:"music".equals(param("quiz"))?1:0);
-        mode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){}public void onItemSelected(android.widget.AdapterView<?> a,android.view.View v,int p,long id){quiz.setEnabled(p==0);}});
-        TextView explanation=new TextView(this);explanation.setText("En local, activez le point d’accès du téléphone et choisissez son adresse ci-dessous. Les joueurs devront s’y connecter. Les réponses resteront sur ce téléphone, même si Internet reste actif. Le quiz embarqué ou déjà préparé sera utilisé.");layout.addView(explanation);
-        network=select(layout,"Adresse à partager aux joueurs","Actualiser les adresses");
-        Button refresh=new Button(this);refresh.setText("Actualiser les adresses réseau");layout.addView(refresh);refresh.setOnClickListener(v->refreshAddresses());
+        localOptions=new LinearLayout(this);localOptions.setOrientation(LinearLayout.VERTICAL);layout.addView(localOptions);
+        TextView explanation=new TextView(this);explanation.setText("Les joueurs doivent rejoindre le même réseau local. Le point d’accès de ce téléphone est recommandé lorsqu’il est disponible. Les réponses restent sur ce téléphone, même si Internet reste actif.");localOptions.addView(explanation);
+        networkState=new TextView(this);localOptions.addView(networkState);
+        network=select(localOptions,"Réseau des joueurs","Choisir un réseau");
+        refresh=new Button(this);refresh.setText("Actualiser les réseaux");localOptions.addView(refresh);refresh.setOnClickListener(v->{if(selectedNetworkKey==null)manualNetworkChoice=false;networkSignature="";refreshAddresses();});
+        Button details=new Button(this);details.setText("Détails techniques du réseau");localOptions.addView(details);
+        networkDetails=new TextView(this);networkDetails.setTextIsSelectable(true);networkDetails.setVisibility(android.view.View.GONE);localOptions.addView(networkDetails);
+        details.setOnClickListener(v->networkDetails.setVisibility(networkDetails.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE));
         message=new TextView(this);message.setTextIsSelectable(true);layout.addView(message);
         launch=new Button(this);launch.setText("Continuer vers la création de partie");layout.addView(launch);launch.setOnClickListener(v->begin());
-        setContentView(scroll);refreshAddresses();
+        Button diagnostic=new Button(this);diagnostic.setText("Diagnostic Android");layout.addView(diagnostic);diagnostic.setOnClickListener(v->startActivity(new Intent(this,MainActivity.class)));
+        operation.setSelection(request!=null?0:getPreferences(MODE_PRIVATE).getInt("operation",1));
+        android.widget.AdapterView.OnItemSelectedListener selection=new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){}public void onItemSelected(android.widget.AdapterView<?> a,android.view.View v,int p,long id){renderMode();}};
+        operation.setOnItemSelectedListener(selection);mode.setOnItemSelectedListener(selection);
+        setContentView(scroll);refreshAddresses();renderMode();
+    }
+    private void renderMode(){
+        boolean local=operation.getSelectedItemPosition()==0;
+        localOptions.setVisibility(local?android.view.View.VISIBLE:android.view.View.GONE);
+        launch.setText(local?"Démarrer l’hébergement local":"Ouvrir l’animation Internet");
+        launch.setEnabled(!waiting);operation.setEnabled(!waiting);mode.setEnabled(!waiting);
+        quiz.setEnabled(!waiting&&mode.getSelectedItemPosition()==0);network.setEnabled(!waiting);refresh.setEnabled(!waiting);
     }
     private String param(String key){return request==null?null:request.getQueryParameter(key);}
     private void refreshAddresses(){
-        addresses.clear();List<String> labels=new ArrayList<>();labels.add("Choisir l’adresse du réseau des joueurs");addresses.add(null);
+        if(waiting)return;
+        List<LocalNetworkSelection.Choice> found=new ArrayList<>();Set<String> wifi=new HashSet<>(),ethernet=new HashSet<>();
+        String failure="";
+        try{
+            android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+            for(android.net.Network connected:cm.getAllNetworks()){
+                android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(connected);android.net.LinkProperties links=cm.getLinkProperties(connected);
+                if(caps==null||links==null)continue;
+                if(caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))wifi.add(links.getInterfaceName());
+                if(caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))ethernet.add(links.getInterfaceName());
+            }
+        }catch(RuntimeException e){failure="Type du réseau connecté non accessible. ";}
         try{
             for(NetworkInterface nic:Collections.list(NetworkInterface.getNetworkInterfaces())){
                 if(!nic.isUp()||nic.isLoopback()||nic.isPointToPoint())continue;
                 String name=nic.getName();if(name.startsWith("rmnet")||name.startsWith("ccmni")||name.startsWith("tun")||name.startsWith("p2p"))continue;
                 for(InetAddress ip:Collections.list(nic.getInetAddresses()))if(ip instanceof Inet4Address&&ip.isSiteLocalAddress()){
-                    addresses.add(ip.getHostAddress());labels.add(ip.getHostAddress()+" · "+name);
+                    LocalNetworkSelection.Kind kind=hotspotInterfaces.contains(name)?LocalNetworkSelection.Kind.HOTSPOT:wifi.contains(name)?LocalNetworkSelection.Kind.WIFI:ethernet.contains(name)?LocalNetworkSelection.Kind.ETHERNET:LocalNetworkSelection.Kind.OTHER;
+                    found.add(new LocalNetworkSelection.Choice(ip.getHostAddress(),name,kind));
                 }
             }
-        }catch(Exception e){message.setText("Impossible de lire les adresses. Activez le point d’accès puis actualisez.");}
+        }catch(Exception e){failure+="Lecture des adresses incomplète. ";found.clear();}
+        found.sort(java.util.Comparator.comparing(c->c.key()));
+        String signature=failure+discoveryStatus;for(LocalNetworkSelection.Choice c:found)signature+="|"+c.key();
+        if(signature.equals(networkSignature))return;networkSignature=signature;
+        LocalNetworkSelection.Choice old=null;for(LocalNetworkSelection.Choice c:networks)if(c.key().equals(selectedNetworkKey))old=c;
+        if(old!=null){
+            boolean present=false;for(LocalNetworkSelection.Choice c:found)if(c.key().equals(old.key()))present=true;
+            // Une adresse ou un point d’accès disparu exige un nouveau choix, sans repli silencieux.
+            if(!present&&(manualNetworkChoice||old.kind==LocalNetworkSelection.Kind.HOTSPOT)){manualNetworkChoice=true;selectedNetworkKey=null;message.setText("Le réseau sélectionné n’est plus disponible. Choisissez un réseau ou actualisez.");}
+        }
+        networks=found;List<String> labels=new ArrayList<>();labels.add("Choisir un réseau");String technical=failure+discoveryStatus;
+        for(int i=0;i<found.size();i++){
+            LocalNetworkSelection.Choice c=found.get(i);int count=0;for(LocalNetworkSelection.Choice other:found)if(c.kind==other.kind)count++;
+            String label=c.label()+(count>1?" · option "+(i+1):"");labels.add(label);technical+="\n"+label+" : "+c.address+" · "+c.iface;
+        }
+        networkDetails.setText(technical);
+        int chosen=LocalNetworkSelection.choose(found,selectedNetworkKey,manualNetworkChoice);
+        selectedNetworkKey=chosen==0?null:found.get(chosen-1).key();
+        final int generation=++networkGeneration;
+        network.setOnItemSelectedListener(null);
         network.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
-        if(addresses.size()==2)network.setSelection(1);
+        network.setSelection(chosen);
+        network.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            private int rendered=chosen;
+            public void onNothingSelected(android.widget.AdapterView<?> a){}
+            public void onItemSelected(android.widget.AdapterView<?> a,android.view.View v,int p,long id){
+                if(generation!=networkGeneration||network.getSelectedItemPosition()!=p||rendered==p)return;
+                rendered=p;manualNetworkChoice=true;selectedNetworkKey=p==0?null:networks.get(p-1).key();
+                updateNetworkHint();
+            }
+        });
+        updateNetworkHint();
+    }
+    private void updateNetworkHint(){
+        LocalNetworkSelection.Choice selected=null;
+        for(LocalNetworkSelection.Choice c:networks)if(c.key().equals(selectedNetworkKey))selected=c;
+        networkState.setText(networks.isEmpty()?"Aucun réseau local disponible. Activez le Wi-Fi ou le point d’accès.":selected==null?"Choisissez le réseau des joueurs. Activez le point d’accès ou consultez les détails techniques si nécessaire.":selected.kind==LocalNetworkSelection.Kind.HOTSPOT?"Point d’accès détecté. Connectez les joueurs au point d’accès de ce téléphone.":selected.kind==LocalNetworkSelection.Kind.WIFI?"Réseau Wi-Fi connecté choisi. Connectez les joueurs au même réseau Wi-Fi.":"Les joueurs doivent pouvoir joindre le réseau choisi. Consultez les détails techniques si nécessaire.");
     }
     private void begin(){
-        if(operation.getSelectedItemPosition()==1){openAnimator("https://jeu.ddns.net");return;}
+        if(waiting)return;
+        if(operation.getSelectedItemPosition()==1){
+            try{openAnimator("https://jeu.ddns.net");getPreferences(MODE_PRIVATE).edit().putInt("operation",1).apply();}
+            catch(Exception e){message.setText("Impossible d’ouvrir le navigateur. Installez ou activez un navigateur puis réessayez.");}
+            return;
+        }
         int index=network.getSelectedItemPosition();
-        if(index<=0||index>=addresses.size()){message.setText("Activez le point d’accès, actualisez et choisissez son adresse réseau.");return;}
-        selectedAddress=addresses.get(index);
+        if(index<=0||index>networks.size()){message.setText("Activez le point d’accès, actualisez et choisissez le réseau des joueurs.");return;}
+        LocalNetworkSelection.Choice choice=networks.get(index-1);selectedAddress=choice.address;launchNetwork=choice;
         // Refuser une adresse devenue obsolète, sans choisir silencieusement le Wi-Fi amont.
-        try{if(NetworkInterface.getByInetAddress(InetAddress.getByName(selectedAddress))==null)throw new Exception();}
-        catch(Exception e){message.setText("Cette adresse n’est plus active. Actualisez les adresses réseau.");return;}
+        if(!networkStillAvailable(choice)){message.setText("Ce réseau n’est plus actif. Actualisez les réseaux.");return;}
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},20);return;}
         if(QuizService.secureRunning()){message.setText("Un hébergement HTTPS de laboratoire est actif. Arrêtez-le depuis le diagnostic Android avant de lancer le mode local.");return;}
         try{
-            startForegroundService(new Intent(this,QuizService.class));waiting=true;launch.setEnabled(false);deadline=android.os.SystemClock.elapsedRealtime()+45000;
+            startForegroundService(new Intent(this,QuizService.class));getPreferences(MODE_PRIVATE).edit().putInt("operation",0).apply();waiting=true;renderMode();deadline=android.os.SystemClock.elapsedRealtime()+45000;
             message.setText("Démarrage de l’hébergement local…");handler.post(awaitHost);
         }catch(Exception e){message.setText("Impossible de démarrer l’hébergement local. Revenez dans l’application et réessayez.");}
     }
@@ -97,5 +174,17 @@ public final class HostingActivity extends Activity {
         if("1".equals(param("laboratory"))){url.appendQueryParameter("laboratory","1");for(String key:new String[]{"label","scenario","network"}){String value=param(key);if(value!=null)url.appendQueryParameter(key,value.substring(0,Math.min(120,value.length())));}}
         startActivity(new Intent(Intent.ACTION_VIEW,url.build()).addCategory(Intent.CATEGORY_BROWSABLE));
     }
+    private boolean networkStillAvailable(LocalNetworkSelection.Choice choice){
+        if(choice==null)return false;
+        try{NetworkInterface active=NetworkInterface.getByInetAddress(InetAddress.getByName(choice.address));return active!=null&&active.isUp()&&choice.iface.equals(active.getName());}
+        catch(Exception e){return false;}
+    }
+    @Override protected void onStart(){
+        super.onStart();observing=true;final int generation=++discoveryGeneration;
+        hotspotObserver=AndroidHotspotDiscovery.observe(this,names->{if(!observing||generation!=discoveryGeneration)return;hotspotInterfaces=names;discoveryStatus="Identification par l’API publique Android.";refreshAddresses();},reason->{if(!observing||generation!=discoveryGeneration)return;hotspotInterfaces=new HashSet<>();discoveryStatus=reason;refreshAddresses();});
+    }
+    @Override protected void onResume(){super.onResume();handler.post(networkRefresh);}
+    @Override protected void onPause(){handler.removeCallbacks(networkRefresh);super.onPause();}
+    @Override protected void onStop(){observing=false;++discoveryGeneration;if(hotspotObserver!=null)try{hotspotObserver.close();}catch(Exception ignored){}hotspotObserver=null;super.onStop();}
     @Override protected void onDestroy(){waiting=false;handler.removeCallbacks(awaitHost);super.onDestroy();}
 }

@@ -11,6 +11,7 @@ Les résultats intermédiaires et anciennes attentes sont conservés dans [l'arc
 | Podium partagé | Bascule automatique et classement validés sur Pixel/Redmi Chrome en 0.20, parcours Firefox positif | Vérifier sur iPhone et à plus de participants ; ne pas rouvrir le jalon comme non testé |
 | Navigateurs | Chrome Pixel/Redmi ; Firefox Redmi positif avec confiance de laboratoire | Quiz/préparation Firefox Redmi validés en 0.22 ; recette 0.27, hors Internet selon montage, incident historique Firefox Pixel, Samsung Browser et iOS |
 | iPhone joueur | Participation PWA prévue, distincte de l'hébergement | Safari, Chrome et Firefox, stockage/cache, permissions réseau et HTTPS/WSS ; appareil annoncé pour un essai d’environ une heure le 29 novembre, sans résultat acquis |
+| iPhone animateur et hôte local | Cible fonctionnelle explicitement confirmée le 2 décembre ; priorité initiale Android conservée | Recetter l’animation web distante ; étudier et éprouver séparément runtime du moteur partagé, serveur et stockage locaux, accès des joueurs via partage de connexion, adressage, permissions et cycle de vie iOS. Ne pas déduire ces capacités d’un essai iPhone joueur ni d’une API Android |
 | Hors Internet | Parcours locaux positifs documentés avec leurs conditions | Répéter les parcours sur chaque navigateur/version en relevant les accès réseau ; ne pas extrapoler une recette déclarative à une mesure indépendante |
 | Hôte appartenant à un joueur | Rôles animateur et hôte séparés | Endurance avec jeu simultané, changements d'application, batterie et écran verrouillé |
 | Cycle de vie Android | Reprise et reconnexions testées sur Pixel/Redmi dans les scénarios consignés | Veille prolongée de l'hôte, diversité des appareils et restrictions système ; priorité différée |
@@ -59,7 +60,7 @@ Restent ouverts : conservation durable des collectes et du journal serveur, coû
 
 - Conservation serveur des anciennes parties : la fenêtre de 24 heures de P45 ne concerne que l’affichage et la reprise automatique des accès locaux. Définir séparément archivage, durée de conservation et suppression des salles/réponses ; aucune purge automatique autorisée. Le quota serveur ne baisse pas quand une carte disparaît de l’accueil.
 
-- Hébergement iOS/iPhone : runtime du même moteur, serveur local, cycle de vie et chaîne Apple à étudier ; aucune faisabilité validée. Aucun choix Next.js associé.
+- Hébergement iOS/iPhone : **cible requise, développement différé**, confirmée le 2 décembre. Runtime du même moteur, serveur local, stockage, partage réseau, cycle de vie et chaîne Apple à étudier ; aucune faisabilité validée. L’animation web sur serveur distant est une recette distincte. Prévoir une solution de découverte/présentation du réseau propre à iOS ; pas de dépendance générale à la détection Android du point d’accès. Aucun choix Next.js associé.
 - Création de quiz, autres types de questions et médias, vrai QR code, statistiques et comptes : découper les prochaines étapes du produit après les expériences prioritaires.
 - Sélecteur d'historique des parties et parcours d'accès final : préciser le besoin avant développement.
 - Collaboration : invitation par compte, lien ou combinaison ; priorité basse.

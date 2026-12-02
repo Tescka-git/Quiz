@@ -2,13 +2,14 @@
 
 Décision complémentaire du 29 novembre 2026 pour les essais terrain : la collecte groupée des journaux doit aussi fonctionner sur l’hébergement Internet d’essai, après autorisation de l’hôte et activation explicite par l’animateur de la salle. Les participants répondent automatiquement à sa demande de collecte. Export réservé à l’animateur ; mêmes filtrage, plafonds et limites mémoire que le laboratoire local. Cette autorisation d’essai ne définit pas le partage du produit public final.
 
-**Dernière mise à jour : 29 novembre 2026**
+**Dernière mise à jour : 2 décembre 2026**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.
 
 Ce document décrit la **cible fonctionnelle** : une règle validée ne signifie pas qu’elle est déjà implémentée. Le prototype et ses limites sont suivis dans [l’état des lieux](ETAT_DES_LIEUX.md), les choix techniques dans [l’architecture](ARCHITECTURE.md), les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). Les preuves détaillées restent dans [les expériences](experiments/README.md).
 
 ## 1. Principes généraux
+- **Plateformes cibles — clarification du 2 décembre 2026 :** Android et iOS/iPhone sont visés pour participer, animer et, à terme, héberger localement une partie. Android est la première plateforme d’expérimentation, pas une restriction du produit final. L’animation dans un navigateur avec serveur distant et l’hébergement local sur le téléphone sont deux capacités distinctes, à tester sur chaque plateforme. L’hébergement et le partage réseau iOS restent à étudier et valider ; aucune faisabilité n’est acquise par cette exigence. Les choix fonctionnels Serveur/Local doivent rester compréhensibles sur les deux plateformes, avec des adaptateurs et permissions propres à chacune plutôt qu’une dépendance générale aux API Android.
 - Les créateurs disposent d'un compte ; les joueurs peuvent participer sans compte.
 - Créateur et animateur d'une session peuvent être deux personnes différentes.
 - Un quiz comporte des manches et des questions isolées, librement alternées.
@@ -97,6 +98,10 @@ Après démarrage de la partie, aucune nouvelle inscription n'est admise. Un jou
 ### 4.3. Transport local — décision du 29 novembre 2026
 
 **Choix explicite de l’hôte — validé le 30 novembre :** à la création, présenter dans cet ordre le mode de la partie (Quiz/Buzzer), le mode de fonctionnement (Serveur Internet/Local), puis le choix du quiz. Le mode Serveur utilise l’hôte distant ; le mode Local démarre l’hébergement dans l’application Android installée et ouvre l’animation sur l’adresse locale de cet hôte. Le lien et le QR code joueurs désignent cette adresse, jamais le serveur Internet par défaut. La disponibilité d’Internet ne doit pas déplacer la partie. Le point d’accès et l’hôte technique restent des rôles distincts ; ce premier parcours simplifie le cas où le téléphone choisi héberge lui-même. Pas de migration d’une partie existante entre hôtes.
+
+**Entrée par l’application — clarification du 2 décembre :** le choix Serveur/Local se fait dans l’application hôte, directement à son ouverture, et n’est plus dupliqué dans la maquette web. L’application ouvre ensuite l’animation sur l’hôte choisi, en conservant le type de partie et le quiz sélectionnés. Les réglages du réseau local ne sont affichés qu’en mode Local ; les sondes de développement restent accessibles dans un écran Diagnostic distinct. Le navigateur seul continue d’animer sur le serveur de l’adresse ouverte. Ce parcours Android précède son équivalent iOS à étudier.
+
+**Choix du réseau local — 2 décembre :** présenter le rôle du réseau avec un libellé compréhensible plutôt que son IP ou son nom d’interface. Présélectionner le point d’accès du téléphone lorsqu’il est identifié sans ambiguïté ; conserver un choix manuel en secours et ne pas remplacer silencieusement un réseau choisi devenu indisponible. Garder les adresses et interfaces dans les détails techniques. La détection utilise les capacités de chaque plateforme ; l’absence d’API ou l’impossibilité de lire le nom Wi-Fi réel ne doit pas empêcher le choix manuel.
 
 HTTPS/WSS reste la piste prioritaire pour le montage « Pixel seul », afin de conserver autant que possible les mêmes mécanismes de préparation et de communication que le mode Internet. Cette priorité n’est pas une exigence absolue de chiffrement pour le réseau local.
 
