@@ -19,10 +19,10 @@ const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);
 let storage;try{storage=localStorage;}catch{}
 const runId=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');let clientId=runId;
 try{const saved=storage.getItem('kuikuiz.debug.client-id');if(/^[a-f0-9]{24}$/.test(saved))clientId=saved;else storage.setItem('kuikuiz.debug.client-id',clientId);}catch{}
-export const journal=createJournal({storage,id:runId,metadata:{version:'0.39 (web50)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
+export const journal=createJournal({storage,id:runId,metadata:{version:'0.40 (web51)',clientId,role:location.pathname==='/animateur'?'host':location.pathname==='/joueur'?'player':'welcome',browser:navigator.userAgent,platform:navigator.platform,language:navigator.language,deviceLabel:(()=>{try{return storage.getItem('kuikuiz.debug.device-label')||'';}catch{return '';}})()}});
 journal.record('page.loaded');
-document.getElementById('interface-version').textContent='Kuikuiz 0.39';
-document.getElementById('web-version').textContent='Interface : web50';
+document.getElementById('interface-version').textContent='Kuikuiz 0.40';
+document.getElementById('web-version').textContent='Interface : web51';
 export function setHostVersion(config){
   const platform=['Android','Node.js'].includes(config.hostPlatform)?config.hostPlatform:'inconnu';
   const version=typeof config.hostVersion==='string'&&/^\d+\.\d+(?:\.\d+)?$/.test(config.hostVersion)?config.hostVersion:null;

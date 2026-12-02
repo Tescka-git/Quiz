@@ -4,12 +4,20 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:label="Kuikuiz — Sonde réseau" android:allowBackup="false"
+    <application android:label="Kuikuiz" android:allowBackup="false" android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <service android:name=".ProbeService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".QuizService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <activity android:name=".EngineProbeActivity" android:exported="false" />
         <activity android:name=".DurabilityProbeActivity" android:exported="false" />
+        <activity android:name=".HostingActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kuikuiz" android:host="host" />
+            </intent-filter>
+        </activity>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -4,7 +4,8 @@
  * Diagnostic et collecte sont délégués ; une sélection attend son accusé durable.
  */
 import {readAccess,accessExpired} from '/saved-access.js';
-import {isLaboratory} from '/laboratory.js';
+import {isLaboratory,setLaboratory} from '/laboratory.js';
+import {createHostingChoice} from '/hosting.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
 import {journal,setJournalIdentity,setHostVersion} from '/diagnostic.js';
@@ -15,6 +16,7 @@ const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'
 document.getElementById('host-guide').hidden=role!=='host';
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
+const hosting=role==='host'?createHostingChoice({params,notice:message=>error(message)}):null;
 let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
 if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
 let archiveAvailable=false,localHttpPreparation=false;
@@ -343,7 +345,29 @@ function leave(){clearTimeout(socketDeadline);stopped=true;++generation;clearTim
 $('join-form').onsubmit=event=>{event.preventDefault();journal.record('join.requested');error('');joinDetails={code:$('code').value.trim().toUpperCase(),name:$('name').value.trim()};if(!joinDetails.name)return;event.submitter.disabled=true;connect();};
 function describeMode(){const buzzer=$('room-mode').value==='buzzer';$('quiz-theme').disabled=buzzer;$('mode-description').textContent=buzzer?'Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.':['music','music2'].includes($('quiz-theme').value)?'Cinq questions de musique, 30 secondes par question.':'Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';}
 $('room-mode').onchange=describeMode;$('quiz-theme').onchange=describeMode;
-$('create').onclick=async()=>{journal.record('room.create-requested');error('');$('create').disabled=true;try{const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)])));connect();}catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}finally{$('create').disabled=false;}};
+$('create').onclick=async()=>{
+  error('');$('create').disabled=true;
+  try{
+    const canCreate=await hosting.canCreate();
+    const trial=Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)]));
+    if(!canCreate){if(hosting.wantsLocal)hosting.launch({mode:$('room-mode').value,quiz:$('quiz-theme').value,laboratory:isLaboratory(),trial});return;}
+    journal.record('room.create-requested');
+    const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});
+    if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}
+    const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,trial);connect();
+  }catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}
+  finally{$('create').disabled=false;}
+};
+// Les préférences non secrètes traversent les origines ; aucun accès de salle n’est transféré.
+hosting?.ready.then(local=>{
+  if(local&&params.get('laboratory')==='1'){
+    setLaboratory(true);
+    for(const key of ['label','scenario','network'])$('setup-trial-'+key).value=(params.get(key)||'').slice(0,120);
+  }
+  describeMode();
+  const clean=new URL(location.href);for(const key of ['mode','quiz','laboratory','label','scenario','network'])clean.searchParams.delete(key);
+  history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
+});
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
 $('submit-answer').onclick=submitAnswer;
 $('prepare-resources').onclick=()=>prepareSession();

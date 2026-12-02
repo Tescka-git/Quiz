@@ -96,6 +96,8 @@ Après démarrage de la partie, aucune nouvelle inscription n'est admise. Un jou
 
 ### 4.3. Transport local — décision du 29 novembre 2026
 
+**Choix explicite de l’hôte — validé le 30 novembre :** à la création, présenter dans cet ordre le mode de la partie (Quiz/Buzzer), le mode de fonctionnement (Serveur Internet/Local), puis le choix du quiz. Le mode Serveur utilise l’hôte distant ; le mode Local démarre l’hébergement dans l’application Android installée et ouvre l’animation sur l’adresse locale de cet hôte. Le lien et le QR code joueurs désignent cette adresse, jamais le serveur Internet par défaut. La disponibilité d’Internet ne doit pas déplacer la partie. Le point d’accès et l’hôte technique restent des rôles distincts ; ce premier parcours simplifie le cas où le téléphone choisi héberge lui-même. Pas de migration d’une partie existante entre hôtes.
+
 HTTPS/WSS reste la piste prioritaire pour le montage « Pixel seul », afin de conserver autant que possible les mêmes mécanismes de préparation et de communication que le mode Internet. Cette priorité n’est pas une exigence absolue de chiffrement pour le réseau local.
 
 Si l’investigation ne trouve pas de solution praticable avec une application Android ordinaire et les navigateurs joueurs, HTTP/ws est accepté comme repli explicite pour le mode local. Ce choix demande une validation de fonctionnement et l’adaptation de la préparation des ressources ; il ne doit pas désactiver silencieusement TLS sur une connexion qui échoue. Le mode Internet conserve HTTPS/WSS.

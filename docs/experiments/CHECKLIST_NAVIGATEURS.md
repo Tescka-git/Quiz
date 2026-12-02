@@ -2,6 +2,8 @@
 
 **Référence :** 23 novembre 2026. Document vivant : compléter les résultats à chaque essai, sans transformer un test partiel en compatibilité générale.
 
+**Complément du 30 novembre — [P49](P49_ESSAIS_FAMILLE_5_TELEPHONES.md) :** deux parcours familiaux, quatre joueurs et un animateur sur cinq téléphones physiques. Chrome Android, puis Safari iPhone, Samsung Internet 31.0 et Firefox 160 Android ont participé aux parcours Raspberry ; 20 réponses stockées par partie. Le premier navigateur iPhone est déclaré Chrome mais son agent utilisateur ressemble à Safari et son interface est ancienne : attribution à confirmer. Le deuxième parcours utilise le point d’accès du Pixel, mais reste hébergé sur Raspberry : **aucune nouvelle validation Safari/Samsung Internet sur hôte Pixel HTTP isolé**. Voir le rapport pour les interruptions récupérées et les limites des mesures.
+
 **Complément P16 :** Chrome 157 sur Pixel 7 a joué les trois questions depuis le serveur Node PC en HTTPS/WSS local, sans contournement TLS par le script côté téléphone. L'autorité de laboratoire était déjà installée ; `isSecureContext=true`, 3 000 points attendus. Cela valide ce parcours client, sans valider l'hôte Android WSS, Firefox, iOS ou le cache PWA de la maquette. Voir [le rapport](P16_MAQUETTE_TROIS_QUESTIONS.md).
 
 **Complément P17 :** le même Chrome Pixel a aussi joué les trois questions sur **l'hôte Android HTTPS/WSS**, à `192.168.1.21` sur le Wi-Fi habituel : 3 000 points et contexte sécurisé. Hôte et joueur sont sur le même Pixel, animateur automatisé sur PC. Pas de deuxième téléphone, cache PWA, WSS du point d'accès, Firefox ou iOS validés par ce résultat. Voir [P17](P17_HTTPS_WSS_ANDROID.md).

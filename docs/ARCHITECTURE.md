@@ -65,6 +65,8 @@ Exemple de l’essai P41 : `http://10.186.21.94:8080`, WebSocket sur `8788`. L�
 
 ### Préparation et lancement : même règle, stockages différents
 
+**Sélection de l’hôte, version 0.40 :** l’adaptateur navigateur `hosting.js` distingue Serveur et Local avant toute création de salle. Sur la page distante, Local ouvre le lien applicatif `kuikuiz://host` ; `HostingActivity` demande un geste explicite, démarre `QuizService` en HTTP/ws et ouvre le navigateur sur une IPv4 LAN sélectionnée. L’activité est aussi accessible directement depuis l’application. Les paramètres acceptés concernent seulement le type de partie, le quiz et la description facultative de l’essai : aucun jeton de salle, secret ou serveur arbitraire n’est transmis. Le client vérifie `connection.json` pour reconnaître l’hôte Android ; le QR reprend l’origine réellement ouverte. Pas de connexion HTTPS publique vers un ws local, de migration de partie ni de modification automatique des réglages du point d’accès. Voir [P50](experiments/P50_CHOIX_HEBERGEMENT_LOCAL.md).
+
 ```mermaid
 sequenceDiagram
   participant Source as Source du quiz

@@ -78,3 +78,5 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P46 — Rinçage global des journaux](P46_RINCAGE_GLOBAL_JOURNAUX.md) : toutes les parties et chargements côté clients, copies collectées conservées et anciens clients signalés.
 - [P47 — Deux séries musicales](P47_DEUX_SERIES_MUSICALES.md) : deux quiz de cinq questions, copie animateur conservée après rinçage et version regroupée 0.38.
 - [P48 — Guide familial HTML](P48_GUIDE_FAMILIAL_HTML.md) : guide public mobile sur la Raspberry et lien côté animateur, génération depuis les fiches Markdown.
+- [P49 — Essais familiaux à cinq téléphones](P49_ESSAIS_FAMILLE_5_TELEPHONES.md) : deux collectes, 40 réponses stockées, reconnexions et analyse des incidents ; hôte Raspberry dans les deux parcours.
+- [P50 — Choix d’hébergement local](P50_CHOIX_HEBERGEMENT_LOCAL.md) : choix Serveur/Local, lancement Android et adresse du lien/QR joueurs.
