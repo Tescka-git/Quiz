@@ -1,6 +1,6 @@
 # Kuikuiz — Plan du premier prototype de faisabilité
 
-> Plan de préparation historique. Les tâches initiales ne constituent pas l’état actuel : consulter [l’état des lieux](ETAT_DES_LIEUX.md) pour les acquis et prochaines actions, puis [les expériences](experiments/README.md) pour les preuves.
+> Plan de préparation historique. Les tâches, candidats et chemins initiaux ne constituent ni l’état actuel ni un périmètre complet de MVP produit : consulter [PROGRESS.md](../PROGRESS.md) pour les acquis et priorités, [l’état des lieux](ETAT_DES_LIEUX.md) pour le bilan de consolidation, puis [les expériences](experiments/README.md) pour les preuves. L’hôte Android conservé dans `experiments/` est nécessaire au prototype actuel ; ne pas le supprimer parce que ce plan envisageait une sonde jetable.
 
 **Date :** 16 novembre 2026  
 **Statut :** organisation validée pour préparer l'implémentation ; technologies candidates à vérifier avant sélection.  

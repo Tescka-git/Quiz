@@ -1,5 +1,7 @@
 # Kuikuiz — Comprendre l'architecture actuelle et cible
 
+> Schémas pédagogiques historiques du 22 novembre : « aujourd’hui » ci-dessous désigne ce jalon. Pour la situation consolidée du 3 décembre, lire [PROGRESS.md](../../PROGRESS.md) et les [schémas courants](../ARCHITECTURE.md). Les cibles des dessins ne sont pas toutes livrées.
+
 **État de référence :** 22 novembre 2026, maquette de trois questions jouable sur Node et sur Pixel hôte. Ces schémas expliquent l'organisation ; les choix techniques encore ouverts sont détaillés dans [l'architecture](../ARCHITECTURE.md).
 
 Les blocs marqués « cible » ne sont pas encore implémentés. Les schémas Mermaid peuvent être lus dans un aperçu Markdown compatible ; les paragraphes en donnent aussi la lecture.

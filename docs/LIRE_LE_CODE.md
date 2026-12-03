@@ -2,6 +2,8 @@
 
 Le parcours jouable porte encore le nom `mock` dans les chemins. Il utilise de vrais WebSockets et SQLite. L’atelier `apps/web/layout` est une simulation visuelle séparée ; ses autres types de questions ne sont pas implémentés par le moteur.
 
+Référence consolidée : 3 décembre 2026, 0.48/web59. Commencer par [PROGRESS.md](../PROGRESS.md) et les [prérequis du dépôt](../README.md) ; les paragraphes datés des rapports ne sont pas des validations universelles.
+
 Pour trouver une commande : [index des outils](../tooling/README.md). Les [supports d’expérimentation](../experiments/README.md) distinguent l’hôte Android et les scripts Raspberry encore actifs des anciens montages. Les anciennes sondes DNS/permissions sont regroupées dans `tooling/experiments/` ; le README principal ne rejoue plus toute la chronologie du prototype.
 
 ## Points d’entrée
@@ -23,6 +25,8 @@ Pour trouver une commande : [index des outils](../tooling/README.md). Les [suppo
 | `apps/web/mock/sw.js`, `offline.js` | Cache des écrans et réparation explicite ; distincts du prêt de session |
 | `apps/web/mock/journal.js`, `diagnostic.js`, `collection.js` | Journal local, adaptation au navigateur, collecte et export groupé |
 | `apps/web/mock/latency.js`, `latency-ui.js` | Mesures bornées sur horloge client et adaptation du Diagnostic ; aucune règle de score |
+| `apps/web/mock/route-audit.js`, `route-audit-ui.js` | Corrélation HTTP/WS, contrôle de ressources et indicateur local ; pas une attestation du trafic OS |
+| `apps/web/mock/hosting.js`, `saved-access.js` | Contexte de l’hôte et accès navigateur ; intention de création/reprise consommée par `app.js` |
 | `tests/engine`, `tests/integration`, `tests/persistence` | Invariants du moteur, transport/diagnostic/préparation et durabilité |
 
 Les stockages `sqlite-session-store.mjs` et `AndroidSessionStore.java` servent aux sondes de question isolée. Ils restent utiles aux tests de faisabilité et de panne, mais ne sont pas le stockage multi-question du parcours jouable.
@@ -66,3 +70,5 @@ La sonde reproductible `npm.cmd run test:buzzer:live` vise un hôte déjà déma
 ## Préparation depuis la Raspberry
 
 packages/protocol/host-package.js définit le format de données partagé. apps/server-node/host-package.mjs crée et publie le paquet réservé à l’hôte ; tooling/serve-host-package.mjs lance le service temporaire. Sur Android, HostPreparation.java télécharge, vérifie et active les données en SQLite privé, sur la file de cycle de vie de QuizService. QuizHost copie les questions dans une nouvelle salle et sert uniquement l’illustration publique. [P33](experiments/P33_PREPARATION_HOTE_RASPBERRY.md) précise les restrictions du laboratoire et la recette restante.
+
+Depuis [P59](experiments/P59_PREPARATION_LANCEUR_ANDROID.md), le lanceur porte préparation/progression et création directe ; depuis [P61](experiments/P61_REPRISE_LANCEUR_ANDROID.md), il reprend le dernier accès sur la même origine et affiche l’état de l’hébergement. Il ne détient pas les jetons animateur. La source de téléchargement est expérimentale et était indisponible au dernier essai ; ne pas assimiler le paquet classique téléchargé à un catalogue de tous les quiz.

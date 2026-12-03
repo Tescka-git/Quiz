@@ -2,7 +2,7 @@
 
 Les fiches conservent les preuves et les conditions de chaque essai, y compris ses échecs et ses limites. Leur numéro n'indique pas une fonctionnalité de production. Une attente ancienne peut avoir été résolue par une expérience ultérieure.
 
-Pour savoir où en est le projet et quoi faire ensuite : [état des lieux](../ETAT_DES_LIEUX.md). Pour comprendre les composants : [architecture](../ARCHITECTURE.md). L'ancien journal inséré dans l'architecture est conservé dans [l'archive](../archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md).
+Pour savoir où en est le projet et quoi faire ensuite : [PROGRESS.md](../../PROGRESS.md). Le [bilan de consolidation](../ETAT_DES_LIEUX.md) distingue les écarts et les vérifications nouvelles. Pour comprendre les composants : [architecture](../ARCHITECTURE.md). L'ancien journal inséré dans l'architecture est conservé dans [l'archive](../archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md).
 
 Pour organiser une séance avec cinq ou six téléphones : [fiche d’essai terrain](../FICHE_ESSAI_MULTI_TELEPHONES.md), avec parcours local/Internet, incident réseau et récupération des journaux.
 

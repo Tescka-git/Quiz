@@ -1,5 +1,7 @@
 # Contrat de persistance — première expérience
 
+**Portée du document : sonde de question isolée.** Le jeu multi-question actuel utilise `sqlite-quiz-store.mjs` côté Node et le stockage natif de `QuizHost.java` côté Android, avec checkpoints périodiques dans les adaptateurs. Les limites ci-dessous ne décrivent pas toutes l’état courant. Voir [le guide du code](../../docs/LIRE_LE_CODE.md) et [PROGRESS.md](../../PROGRESS.md) ; les preuves initiales restent attachées à leur scénario.
+
 Le moteur ne connaît pas SQLite. L'adaptateur expérimental Node est dans `apps/server-node/persistence/sqlite-session-store.mjs` et reçoit le moteur par injection. Aucune dépendance `node:sqlite` n'est introduite dans `packages/engine`.
 
 Le contrat actuel couvre une session à une seule question :

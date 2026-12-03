@@ -1,5 +1,7 @@
 # Premier moteur portable — question isolée
 
+**Portée consolidée au 3 décembre 2026 :** le même fichier porte aussi la progression multi-question, documentée dans son contrat ci-dessous. Le moteur reste indépendant du serveur et du stockage ; les statuts historiques ne décrivent pas l’ensemble de la 0.48. Consulter [PROGRESS.md](../../PROGRESS.md). Un manifeste de build qui annonce Android non validé ne remplace ni n’annule les preuves d’exécution physique datées.
+
 Ce module expérimental contient les règles d'une seule question QCM à réponse unique, avec liste de joueurs figée, points fixes ou dégressifs, pause/reprise, clôture et classement de compétition. Il ne constitue pas encore un serveur de jeu ni l'ensemble du moteur final.
 
 ## Utilisation et vérification

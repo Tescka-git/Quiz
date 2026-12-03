@@ -5,3 +5,26 @@ node_modules/
 **/local.properties
 *.apk
 artifacts/
+
+# Configurations et données locales : ne pas versionner de secrets ou de sessions.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+*.pid
+https-config.json
+challenge-config.json
+host-source.json
+remote-archive.json
+runtime-node.path
+https-entry.path

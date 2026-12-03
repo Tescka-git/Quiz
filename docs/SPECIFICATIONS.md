@@ -2,11 +2,17 @@
 
 Décision complémentaire du 29 novembre 2026 pour les essais terrain : la collecte groupée des journaux doit aussi fonctionner sur l’hébergement Internet d’essai, après autorisation de l’hôte et activation explicite par l’animateur de la salle. Les participants répondent automatiquement à sa demande de collecte. Export réservé à l’animateur ; mêmes filtrage, plafonds et limites mémoire que le laboratoire local. Cette autorisation d’essai ne définit pas le partage du produit public final.
 
-**Dernière mise à jour : 2 décembre 2026**
+**Dernière mise à jour : 3 décembre 2026 — consolidation sans nouvelle règle métier**
 **Nom du produit :** Kuikuiz (favori provisoire, disponibilité juridique et commerciale à confirmer)
 **Statut :** décisions fonctionnelles et principes d'architecture validés ; faisabilités techniques encore à éprouver.
 
-Ce document décrit la **cible fonctionnelle** : une règle validée ne signifie pas qu’elle est déjà implémentée. Le prototype et ses limites sont suivis dans [l’état des lieux](ETAT_DES_LIEUX.md), les choix techniques dans [l’architecture](ARCHITECTURE.md), les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). Les preuves détaillées restent dans [les expériences](experiments/README.md).
+Ce document décrit la **cible fonctionnelle** : une règle validée ne signifie pas qu’elle est déjà implémentée. Le suivi courant est dans [PROGRESS.md](../PROGRESS.md), le bilan des écarts et preuves dans [l’état des lieux](ETAT_DES_LIEUX.md), les choix techniques dans [l’architecture](ARCHITECTURE.md), les inconnues dans [les questions ouvertes](QUESTIONS_OUVERTES.md). Les preuves détaillées restent dans [les expériences](experiments/README.md).
+
+## Périmètre du prototype et frontière du MVP
+
+Le [plan de faisabilité](PLAN_PROTOTYPE_FAISABILITE.md) a validé un démonstrateur minimal : quelques questions à choix unique, temps, pause, réponse, score, préparation et reprise, avec priorité à la portabilité Android et à la fiabilité. Le code actuel a étendu ce prototype aux séries musicales, au buzzer hors quiz et à son instrumentation. Les maquettes de types supplémentaires ne constituent pas une implémentation.
+
+Les comptes, l’éditeur/catalogue général, les équipes/manches, les types multiples/texte, les médias de question, le buzzer dans les questions, les statistiques et le relais sont des exigences ou suites prévues, pas des capacités toutes livrées. Le dépôt ne fixe pas une frontière complète et acceptée du **MVP produit** ni l’ordre commercial de toutes ces suites : cet arbitrage reste explicite. L’hébergement iOS est une cible confirmée et différée, pas une option abandonnée. Cette clarification ne change aucune règle des sections ci-dessous.
 
 ## 1. Principes généraux
 - **Plateformes cibles — clarification du 2 décembre 2026 :** Android et iOS/iPhone sont visés pour participer, animer et, à terme, héberger localement une partie. Android est la première plateforme d’expérimentation, pas une restriction du produit final. L’animation dans un navigateur avec serveur distant et l’hébergement local sur le téléphone sont deux capacités distinctes, à tester sur chaque plateforme. L’hébergement et le partage réseau iOS restent à étudier et valider ; aucune faisabilité n’est acquise par cette exigence. Les choix fonctionnels Serveur/Local doivent rester compréhensibles sur les deux plateformes, avec des adaptateurs et permissions propres à chacune plutôt qu’une dépendance générale aux API Android.

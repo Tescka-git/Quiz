@@ -1,6 +1,6 @@
 # Fiche d’essai — cinq ou six téléphones
 
-Actualisée le 2 décembre 2026 pour le prototype jouable. Référence : Kuikuiz 0.43, installée sur le Pixel et déployée sur la Raspberry ; quiz classique ou séries musicales disponibles. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
+Actualisée le 3 décembre 2026 pour le prototype jouable. Référence documentaire : Kuikuiz 0.48/web59, dernière installation/déploiement rapportés ; relever les versions réellement affichées avant l’essai. Quiz classique ou séries musicales disponibles. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
 
 **Mesures de délais :** instrumentation 0.43 testée sur hôtes Node/Android et archivage central vérifié. Contrôler les versions de chaque client avant de partir ; les essais automatisés avec clients PC ne remplacent pas ceux des téléphones. Voir [P53](experiments/P53_MESURES_LATENCE.md).
 
@@ -16,7 +16,9 @@ But : vérifier le parcours et récupérer des journaux exploitables. Cet essai 
 
 ## Identifier l’essai
 
-Avant de créer la partie, activer le mode laboratoire dans Diagnostic côté animateur, puis renseigner la description affichée à la création. Elle est enregistrée automatiquement avec la nouvelle salle. La récupération des journaux est ensuite demandée depuis Diagnostic → Journal.
+Depuis l’application Android, choisir le mode et le quiz, activer le laboratoire et décrire l’essai dans le lanceur ; la création ouvre directement la salle. Depuis un navigateur seul, activer le laboratoire dans Diagnostic avant création et remplir la fiche proposée. « Reprendre ma partie » retrouve le dernier accès sur la même origine, sans nouvelle salle ni modification de fiche. La récupération des journaux est ensuite demandée depuis Diagnostic → Journal.
+
+En mode local, vérifier « Jeu local vérifié » dans le Diagnostic web des clients. Internet peut rester actif : le contrôle porte sur les échanges applicatifs, pas le trafic de toutes les applications. Une coupure complète reste utile pour un essai d’autonomie explicite ; ne pas la confondre avec une obligation de jeu.
 
 | Champ | À remplir |
 |---|---|

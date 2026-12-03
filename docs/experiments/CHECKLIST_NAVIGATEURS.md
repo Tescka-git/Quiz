@@ -1,6 +1,21 @@
 # Matrice et checklist de compatibilité des navigateurs
 
-**Référence :** 23 novembre 2026. Document vivant : compléter les résultats à chaque essai, sans transformer un test partiel en compatibilité générale.
+**Référence consolidée : 3 décembre 2026.** Document vivant : compléter les résultats à chaque essai, sans transformer un test partiel en compatibilité générale. Les relevés anciens ci-dessous gardent leur portée et leur version ; ils ne sont pas tous des tâches encore ouvertes.
+
+## Synthèse de reprise
+
+| Configuration | Preuve acquise | Encore à vérifier |
+|---|---|---|
+| Pixel/Redmi, Android hôte HTTP local isolé | Trois questions et collecte selon les conditions de [P57](P57_PIXEL_REDMI_SANS_INTERNET.md), version 0.44 | Nouveau parcours 0.48 complet, autres versions/appareils |
+| Firefox Pixel et lanceur natif | Création/préparation P59 et reprise après arrêt P61 | Même ensemble avec plusieurs joueurs et coupures dans les nouvelles versions |
+| Safari iPhone sur Raspberry HTTPS | Quiz, pause/reconnexion et accès conservés selon [P35](P35_JEU_HTTPS_PUBLIC_RASPBERRY.md), puis P49 | Safari HTTP sur hôte Pixel isolé ; pas d’hôte iOS validé |
+| Samsung Internet/Firefox Android sur Raspberry | Parcours familial de [P49](P49_ESSAIS_FAMILLE_5_TELEPHONES.md) | Même montage sur hôte Android isolé |
+| Chrome iPhone annoncé au premier essai familial | Déclaration utilisateur | Attribution incertaine dans P49 : agent utilisateur proche de Safari et interface ancienne ; ne pas certifier un navigateur distinct |
+| Clients Chrome PC avec hôte Android | Tests automatisés des versions récentes, préparation/quiz/reprise/collecte | Ils ne constituent pas une recette tactile de ces versions sur Redmi/iPhone |
+
+Les mesures et versions de système déclarées par les participants restent déclaratives. Les cinq téléphones de P49 ne prouvent ni cinq hôtes ni trente clients. Consulter [PROGRESS.md](../../PROGRESS.md) pour les priorités.
+
+## Historique des compléments datés
 
 **Complément du 30 novembre — [P49](P49_ESSAIS_FAMILLE_5_TELEPHONES.md) :** deux parcours familiaux, quatre joueurs et un animateur sur cinq téléphones physiques. Chrome Android, puis Safari iPhone, Samsung Internet 31.0 et Firefox 160 Android ont participé aux parcours Raspberry ; 20 réponses stockées par partie. Le premier navigateur iPhone est déclaré Chrome mais son agent utilisateur ressemble à Safari et son interface est ancienne : attribution à confirmer. Le deuxième parcours utilise le point d’accès du Pixel, mais reste hébergé sur Raspberry : **aucune nouvelle validation Safari/Samsung Internet sur hôte Pixel HTTP isolé**. Voir le rapport pour les interruptions récupérées et les limites des mesures.
 
