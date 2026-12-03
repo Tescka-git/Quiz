@@ -5,7 +5,7 @@
  */
 // Contrôle de ressources côté client, indépendant du moteur et du réseau de jeu.
 // Aucune correction ou règle métier ne figure dans le manifeste public.
-export async function verifyResources(manifest,{cache,fetcher=globalThis.fetch,signal,digest}={}){
+export async function verifyResources(manifest,{cache,fetcher=globalThis.fetch,signal,digest,acceptResponse=()=>true}={}){
   if(!manifest||typeof manifest.version!=='string'||!manifest.version||!Array.isArray(manifest.resources)||!manifest.resources.length)
     throw Error('invalid-manifest');
   const seen=new Set();
@@ -22,7 +22,7 @@ export async function verifyResources(manifest,{cache,fetcher=globalThis.fetch,s
   }:null);
   if(!hash)throw Error('verification-unavailable');
   const check=async(response,resource)=>{
-    if(!response?.ok||response.type==='opaque')return false;
+    if(!response?.ok||response.type==='opaque'||!acceptResponse(response,resource))return false;
     const bytes=await response.arrayBuffer();
     return bytes.byteLength===resource.bytes&&await hash(bytes)===resource.sha256;
   };

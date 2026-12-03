@@ -26,4 +26,12 @@ final class LocalNetworkSelection {
         for(int i=0;i<choices.size();i++)if(choices.get(i).kind==Kind.HOTSPOT){if(match!=0)return 0;match=i+1;}
         return match!=0?match:choices.size()==1?1:0;
     }
+    // L’accès navigateur appartient à une origine : jamais de repli d’une ancienne adresse vers une autre.
+    static Choice resume(List<Choice> choices,String previousAddress,Choice selected){
+        if(previousAddress!=null&&!previousAddress.isEmpty()){
+            for(Choice choice:choices)if(choice.address.equals(previousAddress))return choice;
+            return null;
+        }
+        return selected;
+    }
 }

@@ -52,6 +52,13 @@ try{
    assert.ok(entry.groups.some(g=>g.metric==='probe'&&g.stage==='during'&&g.received>0));
  }
  assert.equal(saved.measurements[1].groups.find(g=>g.metric==='answer').received,1);
+ for(const report of [saved.animateur,...saved.participants]){
+   const route=report.events.filter(e=>e.event==='route.snapshot').at(-1)?.details;
+   assert.ok(route,'Bilan du chemin manquant dans la collecte');
+   assert.equal(route.status,hostConfig.hostPlatform==='Android'?'verified':'server');
+   assert.equal(route.hostInstanceId,hostConfig.hostInstanceId);
+ }
+ assert.equal(await host.locator('#route-status').getAttribute('data-verified'),hostConfig.hostPlatform==='Android'?'true':'false');
  assert.deepEqual(errors,[]);
  console.log('PASS : hôte '+hostConfig.hostPlatform+' '+hostConfig.hostVersion+', sondes avant/pendant, réponse confirmée et bilan groupé conservé. Deux clients Chrome PC ; les réseaux déclarés sont des étiquettes de test, aucune comparaison LTE/Wi-Fi physique.');
 }finally{await browser?.close();await app?.stop();await rm(dir,{recursive:true,force:true});}

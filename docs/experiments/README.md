@@ -91,3 +91,5 @@ Le suivi chronologique de l’état des lieux est conservé dans [l’archive du
 - [P57 — Pixel/Redmi sans Internet](P57_PIXEL_REDMI_SANS_INTERNET.md) : parcours isolé déclaré positif, collecte locale et archivage au retour du réseau ; lenteur de l’export expliquée.
 - [P58 — Export de collecte par lots](P58_EXPORT_COLLECTE_PAR_LOTS.md) : lectures bornées, compatibilité conservée, vérifications Node/public/Android et version 0.45.
 - [P59 — Préparation et création depuis le lanceur Android](P59_PREPARATION_LANCEUR_ANDROID.md) : vérification locale, téléchargement existant accessible, création directe et fiche d’essai centralisée en 0.46.
+- [P60 — Diagnostic du chemin local](P60_DIAGNOSTIC_CHEMIN_LOCAL.md) : corrélation HTTP/WS, contrôle de ressources, reconnexion et preuves dans les journaux sans couper Internet.
+- [P61 — Reprise depuis le lanceur Android](P61_REPRISE_LANCEUR_ANDROID.md) : état d’hébergement, dernier accès animateur retrouvé sans création et reprise après arrêt de l’hôte.

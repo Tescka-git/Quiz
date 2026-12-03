@@ -7,6 +7,7 @@ import {readAccess,accessExpired} from '/saved-access.js';
 import {isLaboratory,setLaboratory} from '/laboratory.js';
 import {readHostContext} from '/hosting.js';
 import {createLatencyUI} from '/latency-ui.js';
+import {createRouteAuditUI} from '/route-audit-ui.js';
 import {createBuzzerUI} from '/buzzer-ui.js';
 import {createCollectionUI} from '/collection.js';
 import {journal,setJournalIdentity,setHostVersion} from '/diagnostic.js';
@@ -17,18 +18,19 @@ const role=location.pathname==='/animateur'?'host':location.pathname==='/joueur'
 document.getElementById('host-guide').hidden=role!=='host';
 const key=role?`kuikuiz.mock.${role}`:null;
 const params=new URLSearchParams(location.search),requestedCode=params.get('code')?.toUpperCase();
+const resumeFromLauncher=role==='host'&&params.get('resume')==='1';
 // Le geste de création a déjà eu lieu dans le lanceur. Consommer cette intention avant la requête :
 // une recharge reprend l’accès enregistré, elle ne rejoue jamais automatiquement une création.
-const launcherCreation=role==='host'&&params.get('new')==='1'&&params.get('launch')==='1'&&['quiz','buzzer'].includes(params.get('mode'))&&['classic','music','music2'].includes(params.get('quiz'));
-if(params.has('launch')){const url=new URL(location.href);url.searchParams.delete('launch');history.replaceState(null,'',url.pathname+url.search+url.hash);}
-const hosting=role==='host'?readHostContext({params,notice:message=>error(message)}):null;
+const launcherCreation=!resumeFromLauncher&&role==='host'&&params.get('new')==='1'&&params.get('launch')==='1'&&['quiz','buzzer'].includes(params.get('mode'))&&['classic','music','music2'].includes(params.get('quiz'));
+if(params.has('launch')||resumeFromLauncher){const url=new URL(location.href);url.searchParams.delete('launch');url.searchParams.delete('resume');if(resumeFromLauncher)url.searchParams.delete('new');history.replaceState(null,'',url.pathname+url.search+url.hash);}
+const hosting=role==='host'?readHostContext({params:resumeFromLauncher?new URLSearchParams():params,notice:message=>error(message)}):null;
 let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
-if(params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
+if(!resumeFromLauncher&&params.get('new')==='1'||role==='player'&&requestedCode&&credentials?.code!==requestedCode)credentials=null;
 let archiveAvailable=false,localHttpPreparation=false;
 const resumeOnLoad=Boolean(credentials);
 let identifiedOnce=false,disconnectSince=null;
 function connectionEvent(name,details={}){journal.record(name,{roomId:snapshot?.roomId||credentials?.roomId,phase:snapshot?.phase,visibility:document.visibilityState,online:navigator.onLine,...details});if(['connection.closed','connection.restored','connection.identified','network.offline','network.online','session.restored'].includes(name))journal.flush();}
-function markDisconnect(){metrics.update(snapshot,false);if(credentials?.roomId&&disconnectSince===null)disconnectSince=performance.now();}
+function markDisconnect(){metrics.update(snapshot,false);routeAudit.disconnected();if(credentials?.roomId&&disconnectSince===null)disconnectSince=performance.now();}
 let socket,connected=false,identified=false,retry,stopped=false,generation=0,snapshot,selected='',pending=null,accepted=null,anchor=0,joinDetails=null,ackTimeout;
 let connectionError=false,closedKey='',revealUntil=0,animateCorrection=false,presentationReady=false,podiumMode='ready',podiumStart=0,podiumStep=-1;
 let preparationKey='',preparationRunning=false,preparationError='';
@@ -36,7 +38,9 @@ const messages={'room-limit':'Ce serveur a atteint sa limite de parties conserv�
 let socketDeadline,networkNoticeTimer,lastReceived=performance.now();
 const buzzerUI=createBuzzerUI({send,role,journal,notice:error});
 const metrics=createLatencyUI(message=>send(message));
-const collection=createCollectionUI({send,role,beforePack:()=>metrics.flush(),onReady:()=>{if(snapshot)render();},generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
+const routeAudit=createRouteAuditUI(journal,()=>snapshot?.roomId||credentials?.roomId);
+let routeAuditKey='';
+const collection=createCollectionUI({send,role,beforePack:()=>{metrics.flush();journal.record('route.snapshot',{roomId:snapshot?.roomId,...routeAudit.value()});},onReady:()=>{if(snapshot)render();},generation:()=>generation,available:()=>connected&&identified,canArchive:()=>archiveAvailable,archive:async data=>{
   if(!archiveAvailable||role!=='host'||!credentials)throw Error();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   try{const response=await fetch('/api/collections/archive',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+credentials.token,'X-Kuikuiz-Room':credentials.roomId},body:JSON.stringify(data)});if(!response.ok)throw Error();return await response.json();}finally{clearTimeout(timer);}
@@ -70,13 +74,17 @@ function resetPresentation(){closedKey='';revealUntil=0;animateCorrection=false;
 // Chaque génération invalide les callbacks de l’ancienne socket, même si sa fermeture arrive tard.
 async function connect(){
   if(identifiedOnce)markDisconnect();clearTimeout(retry);clearTimeout(socketDeadline);stopped=false;const attempt=++generation;identified=false;journal.record('connection.attempt',{attempt,role,roomId:credentials?.roomId});
-  const previous=socket;socket=null;previous?.close();connected=false;metrics.update(snapshot,false);collection.disconnect();
+  const previous=socket;socket=null;previous?.close();connected=false;metrics.update(snapshot,false);collection.disconnect();routeAudit.begin();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
   try{
-    const response=await fetch('/connection.json',{signal:controller.signal});if(!response.ok)throw Error();
+    const response=await fetch('/connection.json',{signal:controller.signal,cache:'no-store',redirect:'error'});if(!response.ok)throw Error();
     const config=await response.json();setHostVersion(config);archiveAvailable=config.journalArchive===true;localHttpPreparation=location.protocol==='http:'&&config.preparationMode==='local-http';if(typeof config.socketPath!=='string')throw Error();
     const endpoint=new URL(config.socketPath,location.href);endpoint.protocol=endpoint.protocol==='https:'?'wss:':endpoint.protocol==='http:'?'ws:':endpoint.protocol;
     if(!['ws:','wss:'].includes(endpoint.protocol))throw Error();metrics.host(config,endpoint);
+    if(stopped||attempt!==generation)return;
+    routeAudit.configure(config,endpoint);
+    // Un hôte Android local ne peut pas nous rediriger vers un autre serveur de jeu.
+    if(config.hostPlatform==='Android'&&(endpoint.hostname!==location.hostname||endpoint.protocol!==(location.protocol==='https:'?'wss:':'ws:')))throw Error('local-endpoint-mismatch');
     if(stopped||attempt!==generation)return;socket=new WebSocket(endpoint);
     socketDeadline=setTimeout(()=>{if(attempt===generation&&!stopped&&socket?.readyState===WebSocket.CONNECTING){connectionEvent('connection.timeout',{attempt});markDisconnect();connect();}},5000);
   }catch{
@@ -115,6 +123,8 @@ async function connect(){
       const changed=!snapshot||snapshot.roomId!==message.roomId||snapshot.questionId!==message.questionId;
       if(changed){selected='';pending=null;accepted=null;clearTimeout(ackTimeout);resetPresentation();$('choices').replaceChildren();error('');}
       snapshot=message;anchor=performance.now();setJournalIdentity(role,message.playerName||'');collection.update(message);metrics.update(message,connected&&identified);
+      routeAudit.state(message.hostIdentity,message.preparation?.revision);
+      if(message.phase!=='lobby'&&routeAudit.value().hostPlatform==='Android')void auditSessionResources();
       if(message.mode==='buzzer'){
         render();if(changed)navigate('play-panel');
         if(message.phase==='lobby'&&preparationKey!==generation+':'+message.roomId+':'+message.preparation?.revision+':'+message.preparation?.check&&!preparationRunning)prepareSession();return;
@@ -153,6 +163,7 @@ async function connect(){
     }
   };
   socket.onclose=event=>{
+    if(attempt===generation)routeAudit.disconnected();
     if(attempt!==generation)return;clearTimeout(socketDeadline);connected=false;identified=false;connectionEvent('connection.closed',{attempt,closeCode:event.code,clean:event.wasClean,cause:stopped?'intentional':'transport'});if(!stopped)markDisconnect();collection.disconnect();
     $('host-status').textContent='Hôte déconnecté. Les commandes sont indisponibles jusqu’à la reconnexion.';
     if(pending)pending.sending=false;clearTimeout(ackTimeout);if(snapshot)render();else $('join-form').querySelector('button').disabled=false;
@@ -166,19 +177,36 @@ async function prepareSession(){
   const attempt=generation,roomId=snapshot.roomId,{revision,manifest,check}=snapshot.preparation;
   journal.record('preparation.started',{roomId,revision,check,count:manifest.resources.length});
   preparationKey=`${attempt}:${roomId}:${revision}:${check}`;preparationRunning=true;preparationError='';
+  routeAudit.checkingResources();
   send({type:'prepared',roomId,revision,check,ready:false});render();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   try{
-    let cache,digest;
-    if(localHttpPreparation){const local=await import('/local-preparation.js');cache=local.localResources;digest=local.sha256;}
-    else{if(!isSecureContext||!('caches' in globalThis)||!crypto.subtle)throw Error('secure-context-required');cache=await caches.open('kuikuiz-session-resources-'+revision);}
-    await verifyResources(manifest,{cache,digest,signal:controller.signal,fetcher:(path,options)=>fetch(path,{...options,headers:{'X-Kuikuiz-Preparation':'1'}})});
+    const checked=await verifySessionBytes(manifest,controller.signal);
+    if(attempt===generation)routeAudit.resources(checked.version,checked.count);
     journal.record('preparation.verified',{roomId,revision,check,count:manifest.resources.length});
     if(attempt===generation&&snapshot?.roomId===roomId)send({type:'prepared',roomId,revision,check,ready:true});
   }catch(error){
+    if(attempt===generation)routeAudit.resourceFailed();
     journal.record('preparation.failed',{roomId,revision,check,code:['secure-context-required','invalid-manifest','cache-unavailable','verification-unavailable','resource-invalid','cache-incomplete','preparation-aborted'].includes(error.message)?error.message:['QuotaExceededError','SecurityError','AbortError','TypeError'].includes(error.name)?error.name:'verification-failed'});
     if(attempt===generation)preparationError=error.message==='secure-context-required'?'Préparation vérifiée indisponible : une adresse HTTPS de confiance est nécessaire.':'Préparation incomplète. Vérifiez le réseau puis réessayez.';
   }finally{clearTimeout(timeout);preparationRunning=false;if(snapshot){render();if(snapshot.phase==='lobby'&&connected&&identified&&preparationKey!==`${generation}:${snapshot.roomId}:${snapshot.preparation?.revision}:${snapshot.preparation?.check}`)queueMicrotask(prepareSession);}}
+}
+// Diagnostic et préparation métier lisent les mêmes ressources, sans ajouter d’acquitté métier.
+async function verifySessionBytes(manifest,signal){
+  let cache,digest;
+  if(localHttpPreparation){const local=await import('/local-preparation.js');cache=local.localResources;digest=local.sha256;}
+  else{if(!isSecureContext||!('caches' in globalThis)||!crypto.subtle)throw Error('secure-context-required');cache=await caches.open('kuikuiz-session-resources-'+manifest.version);}
+  return verifyResources(manifest,{cache,digest,signal,acceptResponse:response=>!response.redirected&&(!response.url||new URL(response.url,location.origin).origin===location.origin),
+    fetcher:(path,options)=>fetch(path,{...options,redirect:'error',headers:{'X-Kuikuiz-Preparation':'1'}})});
+}
+async function auditSessionResources(){
+  if(!snapshot?.preparation||!connected||!identified)return;
+  const attempt=generation,{revision,manifest}=snapshot.preparation,key=attempt+':'+snapshot.roomId+':'+revision;
+  if(routeAuditKey===key)return;routeAuditKey=key;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{const checked=await verifySessionBytes(manifest,controller.signal);if(attempt===generation)routeAudit.resources(checked.version,checked.count);}
+  catch{if(attempt===generation)routeAudit.resourceFailed();}
+  finally{clearTimeout(timeout);}
 }
 function buildChoices(){
   const existing=$('choices').querySelector('.choice');if(existing||!snapshot.question)return;
@@ -362,7 +390,7 @@ $('create').onclick=async()=>{
     const trial=Object.fromEntries(['label','scenario','network'].map(key=>[key,$('setup-trial-'+key).value.slice(0,120)]));
     if(!canCreate)return;
     journal.record('room.create-requested');
-    const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST'});
+    const response=await fetch('/api/rooms?mode='+encodeURIComponent($('room-mode').value)+'&quiz='+encodeURIComponent($('quiz-theme').value),{method:'POST',redirect:'error'});
     if(!response.ok){const reason=await response.json().catch(()=>null);throw Error(reason?.code||'create-failed');}
     const created=await response.json();save(created);if(isLaboratory())collection.setTrial(created.roomId,trial);connect();
   }catch(failure){error(messages[failure.message]||'Impossible de créer la partie. Vérifiez le serveur.');}
@@ -370,7 +398,7 @@ $('create').onclick=async()=>{
 };
 // Les préférences non secrètes traversent les origines ; aucun accès de salle n’est transféré.
 hosting?.ready.then(local=>{
-  if((launcherCreation&&['0','1'].includes(params.get('laboratory')))||(local&&params.get('laboratory')==='1')){
+  if(!resumeFromLauncher&&((launcherCreation&&['0','1'].includes(params.get('laboratory')))||(local&&params.get('laboratory')==='1'))){
     setLaboratory(params.get('laboratory')==='1');
     for(const key of ['label','scenario','network'])$('setup-trial-'+key).value=(params.get(key)||'').slice(0,120);
   }
@@ -379,6 +407,7 @@ hosting?.ready.then(local=>{
   history.replaceState(null,'',clean.pathname+clean.search+clean.hash);
   if(launcherCreation&&!credentials&&local!==null)void $('create').onclick();
   else if(launcherCreation&&!credentials){setHidden('restoring',true);setHidden('setup',false);}
+  if(resumeFromLauncher&&!credentials&&local!==null)error('Aucun accès animateur retrouvé dans ce navigateur pour cet hôte. Utilisez le navigateur et l’adresse d’origine, ou créez une nouvelle partie.');
 });
 for(const id of ['start','pause','resume','reveal','next'])$(id).onclick=()=>{error('');send({type:id,questionId:snapshot?.questionId});};
 $('submit-answer').onclick=submitAnswer;

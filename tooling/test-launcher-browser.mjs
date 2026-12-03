@@ -27,6 +27,22 @@ try{
   assert.equal(new URL(page.url()).searchParams.has('launch'),false);
   await page.reload();await page.locator('#game').waitFor({state:'visible'});
   assert.equal(await page.locator('#room-code').textContent(),code);assert.equal(requests,1);
+  const participant=await browser.newPage();
+  await participant.goto(origin+'/joueur?code='+code);await participant.locator('#name').fill('Reprise');await participant.locator('#join-form button').click();
+  await page.waitForFunction(()=>!document.getElementById('start').disabled);await page.locator('#start').click();
+  await page.locator('#pause').click();await page.locator('#resume').waitFor({state:'visible'});
+  // La reprise l’emporte sur des paramètres de création et ne modifie pas le laboratoire existant.
+  await page.goto(origin+'/animateur?resume=1&new=1&launch=1&mode=buzzer&quiz=classic&laboratory=0');
+  await page.locator('#game').waitFor({state:'visible'});
+  assert.equal(await page.locator('#room-code').textContent(),code);assert.equal(requests,1);
+  await page.locator('#resume').waitFor({state:'visible'}); // Retrouver l’accès ne relance pas le chronomètre.
+  assert.equal(await page.locator('#lab-mode').isChecked(),true);
+  assert.equal(new URL(page.url()).searchParams.has('resume'),false);
+  const missing=await browser.newPage();
+  missing.on('request',request=>{if(request.method()==='POST'&&request.url().includes('/api/rooms'))requests++;});
+  await missing.goto(origin+'/animateur?resume=1');
+  await missing.waitForFunction(()=>document.getElementById('error').textContent.includes('Aucun accès animateur retrouvé'));
+  assert.equal(requests,1);assert.equal(await missing.locator('#create').isVisible(),true);await missing.close();
   // Le lanceur peut désactiver une préférence labo conservée sur cette origine.
   if(live)await new Promise(resolve=>setTimeout(resolve,2100)); // Respecter la limite publique de création.
   await page.goto(origin+'/animateur?new=1&launch=1&mode=buzzer&quiz=classic&laboratory=0');
@@ -41,5 +57,5 @@ try{
   await page.reload();await page.locator('#create').waitFor({state:'visible'});assert.equal(requests,3);
   fail=false;await page.locator('#create').click();await page.locator('#game').waitFor({state:'visible'});assert.equal(requests,4);
   assert.deepEqual(errors,[]);
-  console.log('PASS : choix Quiz/Buzzer et thème conservés, fiche laboratoire transmise, salle créée directement, recharge sans nouvelle création et échec récupérable.');
+  console.log('PASS : choix conservés, création directe, reprise de la même salle sans création ni modification du laboratoire, accès absent explicite et échec récupérable.');
 }finally{await browser?.close();await app?.stop();await rm(directory,{recursive:true,force:true});}

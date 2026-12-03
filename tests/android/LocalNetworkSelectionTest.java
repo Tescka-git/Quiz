@@ -20,6 +20,9 @@ public final class LocalNetworkSelectionTest {
         expect(LocalNetworkSelection.choose(Arrays.asList(wifi,choice("10.0.0.1","wlan2",LocalNetworkSelection.Kind.OTHER)),null,false),0);
         expect(LocalNetworkSelection.choose(Arrays.asList(hotspot,choice("10.0.0.1","ap0",LocalNetworkSelection.Kind.HOTSPOT)),null,false),0);
         if(!hotspot.label().equals("Point d’accès de ce téléphone")||hotspot.label().contains("10."))throw new AssertionError("Libellé public incorrect");
+        if(LocalNetworkSelection.resume(two,hotspot.address,wifi)!=hotspot)throw new AssertionError("La reprise doit conserver l’ancienne adresse");
+        if(LocalNetworkSelection.resume(Arrays.asList(wifi),hotspot.address,wifi)!=null)throw new AssertionError("Aucun repli de reprise sur une autre adresse");
+        if(LocalNetworkSelection.resume(two,"",wifi)!=wifi||LocalNetworkSelection.resume(two,"",null)!=null)throw new AssertionError("Migration sans ancienne adresse : choix explicite requis");
         System.out.println("PASS : point d’accès unique prioritaire, choix manuel conservé, disparition sans repli, ambiguïtés et libellés sans IP.");
     }
 }

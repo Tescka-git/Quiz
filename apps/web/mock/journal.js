@@ -10,7 +10,7 @@ export function journalFilename(role,name='',date=new Date()){
   const safe=role==='player'?String(name).normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40):'';
   return `kuikuiz-journal-${label}${safe?'-'+safe:''}-${date.toISOString().replace(/[:.]/g,'-')}.json`;
 }
-const fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending'];
+const fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostInstanceId','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending'];
 const clean=value=>{const out=Object.fromEntries(fields.filter(key=>['string','number','boolean'].includes(typeof value?.[key])).map(key=>[key,typeof value[key]==='string'?value[key].slice(0,128):value[key]]));if(Array.isArray(value?.samplesMs))out.samplesMs=value.samplesMs.filter(v=>Number.isFinite(v)&&v>=0&&v<=5000).slice(-20);return out;};
 export function createJournal({storage,id,metadata={},now=()=>Date.now(),elapsed=()=>performance.now()}={}){
   const started=elapsed(),events=[];let sequence=0,dropped=0,persistent=true,timer;

@@ -42,6 +42,7 @@
     "test:buzzer:live": "node tooling/test-live-buzzer.mjs",
     "test:latency:browser": "node tooling/test-latency-browser.mjs",
     "test:launcher:browser": "node tooling/test-launcher-browser.mjs",
+    "test:route:browser": "node tooling/test-route-audit-browser.mjs",
     "test:android-network": "node tooling/test-local-network-selection.mjs",
     "analyze:latency": "node tooling/analyze-session-latency.mjs"
   },

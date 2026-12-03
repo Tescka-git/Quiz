@@ -223,11 +223,11 @@ final class QuizHost implements AutoCloseable {
             JSONObject next=engine.json("KuikuizBuzzer.apply("+buzzer+",{type:'buzzer-tick',round:"+buzzer.getInt("round")+"},[],"+now()+").state");
             if(!next.getString("phase").equals(buzzer.getString("phase"))){db.beginTransaction();try{saveBuzzer(id,next);db.setTransactionSuccessful();}finally{db.endTransaction();}}
             JSONObject result=engine.json("kuikuizBuzzerSnapshot("+next+","+view+","+players(id)+","+identity+","+presence+")");
-            result.put("preparation",preparation(identity,requester));result.put("lab",labView(identity,requester));return result;
+            result.put("hostIdentity",new JSONObject().put("platform","Android").put("mode","local").put("instanceId",diagnosticId));result.put("preparation",preparation(identity,requester));result.put("lab",labView(identity,requester));return result;
         }
         Double revealedAt=quiz==null?null:reveals.get(id+":"+quiz.getJSONObject("current").getJSONObject("question").getString("id"));
         JSONObject result=engine.json("kuikuizSnapshot("+(quiz==null?"null":EngineBridge.value(quiz))+","+EngineBridge.value(view)+","+players(id).toString()+","+EngineBridge.value(identity)+","+now()+","+presence+","+(revealedAt==null?"null":revealedAt)+","+podiumShown(id)+")");
-        result.put("preparation",preparation(identity,requester));result.put("lab",labView(identity,requester));return result;
+        result.put("hostIdentity",new JSONObject().put("platform","Android").put("mode","local").put("instanceId",diagnosticId));result.put("preparation",preparation(identity,requester));result.put("lab",labView(identity,requester));return result;
     }
     private JSONObject dispatch(String id,JSONObject command,String questionId) throws Exception {
         JSONObject output;
@@ -393,7 +393,7 @@ final class QuizHost implements AutoCloseable {
                 try{
                     String path=request.getUri(),host=request.getHeaders().get("host");Response response;
                     if("/connection.json".equals(path)&&request.getMethod()==Method.GET){
-                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
+                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostMode","local").put("hostInstanceId",diagnosticId).put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
                     }else if("/api/collections/archive".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
                         if(!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
@@ -420,7 +420,7 @@ final class QuizHost implements AutoCloseable {
                         JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
-                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/hosting.js","/latency.js","/latency-ui.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
+                            java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/hosting.js","/route-audit.js","/route-audit-ui.js","/latency.js","/latency-ui.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
                         if(request.getMethod()!=Method.GET||name==null)return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Introuvable");
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }

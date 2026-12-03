@@ -15,6 +15,7 @@ Exécuter les commandes depuis la racine du dépôt. Les scripts ne sont pas tou
 | Tester la sélection réseau Android pure | `npm.cmd run test:android-network` ; JDK local requis |
 | Mesures, collecte et archive de test | `npm.cmd run test:latency:browser` ; hôte temporaire par défaut, `KUIKUIZ_ORIGIN` pour un hôte existant |
 | Création directe depuis le lanceur, reprise et échec récupérable | `npm.cmd run test:launcher:browser` ; Node temporaire par défaut, `KUIKUIZ_ORIGIN` pour un hôte existant |
+| Diagnostic du chemin local et reconnexion | `npm.cmd run test:route:browser` ; Android simulé sur Node par défaut, `KUIKUIZ_ORIGIN` pour Android réel ; IPv4 LAN requise |
 | Analyser une collecte | `npm.cmd run analyze:latency -- chemin/collecte.json` |
 | Jouer un buzzer de test | `npm.cmd run test:buzzer:browser`, `npm.cmd run test:buzzer:live` |
 

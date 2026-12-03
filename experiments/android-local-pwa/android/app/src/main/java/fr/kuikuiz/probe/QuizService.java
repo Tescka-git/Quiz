@@ -12,10 +12,12 @@ public final class QuizService extends android.app.Service {
     private static final java.util.concurrent.ExecutorService lifecycle=java.util.concurrent.Executors.newSingleThreadExecutor(r->new Thread(r,"game-lifecycle"));
     private static volatile boolean hosting;
     private static volatile boolean localReady,secureRunning;
+    private static volatile String hostingState="stopped";
     private static QuizHost activeHost; // Accès uniquement dans la file lifecycle.
     static boolean localReady(){return localReady;}
     static boolean secureRunning(){return secureRunning;}
     static boolean hosting(){return hosting;}
+    static String hostingState(){return hostingState;}
     // Photographie immuable partagée avec l’écran ; aucun accès à la VM depuis le thread UI.
     static final class Preparation {
         final String quiz,title,detail;final int percent;final boolean busy,ready;
@@ -55,7 +57,7 @@ public final class QuizService extends android.app.Service {
         if(intent!=null&&"STOP".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
         boolean requested=intent!=null&&intent.getBooleanExtra("secure",false);
         if(started){if(requested!=secure)write("Arrêter la maquette avant de changer de mode HTTP/HTTPS.");return START_NOT_STICKY;}
-        secure=requested;hosting=true;secureRunning=secure;localReady=false;
+        secure=requested;hosting=true;secureRunning=secure;localReady=false;hostingState="starting";
         android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
         manager.createNotificationChannel(new android.app.NotificationChannel("game","Maquette Kuikuiz",android.app.NotificationManager.IMPORTANCE_LOW));
         android.app.PendingIntent open=android.app.PendingIntent.getActivity(this,2,new android.content.Intent(this,HostingActivity.class),android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT);
@@ -65,9 +67,9 @@ public final class QuizService extends android.app.Service {
             .setContentIntent(open).setOngoing(true).addAction(new android.app.Notification.Action.Builder(null,"Arrêter",stop).build()).build();
         if(android.os.Build.VERSION.SDK_INT>=29)startForeground(2,notification,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);else startForeground(2,notification);
         if(!started){started=true;lifecycle.execute(()->{if(stopping)return;host=new QuizHost(this,secure);
-            try{host.start();activeHost=host;if(!stopping)localReady=!secure;}catch(Exception e){localReady=false;write("Démarrage impossible : "+e.getClass().getSimpleName()+" / "+e.getMessage());host.close();host=null;activeHost=null;new android.os.Handler(getMainLooper()).post(()->stopSelf());}
+            try{host.start();activeHost=host;if(!stopping){localReady=!secure;hostingState="running";}}catch(Exception e){localReady=false;hostingState="failed";write("Démarrage impossible : "+e.getClass().getSimpleName()+" / "+e.getMessage());host.close();host=null;activeHost=null;new android.os.Handler(getMainLooper()).post(()->stopSelf());}
         });}
         return START_NOT_STICKY;
     }
-    @Override public void onDestroy(){stopping=true;localReady=false;lifecycle.execute(()->{if(host!=null){host.close();host=null;}activeHost=null;hosting=false;secureRunning=false;write("Maquette arrêtée.");});stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
+    @Override public void onDestroy(){stopping=true;localReady=false;if(!"failed".equals(hostingState))hostingState="stopping";lifecycle.execute(()->{if(host!=null){host.close();host=null;}activeHost=null;hosting=false;secureRunning=false;if(!"failed".equals(hostingState))hostingState="stopped";write("Maquette arrêtée.");});stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
 }

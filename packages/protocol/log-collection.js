@@ -5,7 +5,7 @@
  */
 /* Protocole de diagnostic pur partagé : aucune API Node, DOM ou Android. */
 (function(root){
-  var fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending'];
+  var fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostInstanceId','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending'];
   function size(value){var text=JSON.stringify(value),bytes=0;for(var i=0;i<text.length;i++){var n=text.charCodeAt(i);if(n<128)bytes++;else if(n<2048)bytes+=2;else if(n>=55296&&n<=56319&&i+1<text.length&&text.charCodeAt(i+1)>=56320&&text.charCodeAt(i+1)<=57343){bytes+=4;i++;}else bytes+=3;}return bytes;}
   // Double filtrage : à l’export client et à réception serveur ; aucune confiance dans le JSON reçu.
   function event(value,roomId){

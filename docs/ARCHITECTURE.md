@@ -7,6 +7,8 @@
 - [Questions ouvertes](QUESTIONS_OUVERTES.md) : inconnues actuelles regroupées ; chronologie conservée dans une archive séparée.
 - [Guide de lecture du code](LIRE_LE_CODE.md) : points d’entrée, chemin d’une réponse et conventions de commentaires.
 - [Parcours Android intégré](experiments/P59_PREPARATION_LANCEUR_ANDROID.md) : préparation dans le lanceur, vérification native sur le moteur partagé et création directe dans le navigateur ; limites du téléchargement actuel.
+- [Contrôle du chemin local](experiments/P60_DIAGNOSTIC_CHEMIN_LOCAL.md) : identité d’instance corrélée entre HTTP/WS, ressources et observation navigateur ; aucune attestation matérielle ou du trafic OS.
+- [Reprise depuis le lanceur](experiments/P61_REPRISE_LANCEUR_ANDROID.md) : état du service, redémarrage local et accès conservé dans le navigateur, sans transfert natif de droits.
 - [Historique archivé de l'architecture](archives/ARCHITECTURE_HISTORIQUE_2026-11-25.md) et [index des expériences](experiments/README.md) : preuves, incidents et limites détaillés.
 
 ## Les deux configurations de jeu

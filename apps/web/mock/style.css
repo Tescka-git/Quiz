@@ -86,3 +86,6 @@ body{min-height:100dvh}.device.live-device{position:relative;width:min(1360px,10
 .forget-saved{display:block;width:100%;margin-top:7px;padding:8px;font-size:12px;background:white;border:1px solid var(--line);border-radius:8px}#cleanup-status{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 
 .family-guide{display:block;color:#116e69;font-size:13px;line-height:1.5;margin:12px 0;text-underline-offset:3px}
+
+/* Diagnostic du chemin applicatif, distinct de la présence et des mesures de latence. */
+#route-status[data-verified='true']{color:#166534;font-weight:700}#route-details{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem}

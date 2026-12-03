@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import './build-family-guide.mjs';
 const root=new URL('../apps/web/mock/',import.meta.url);
 const resources=[];
-for(const [url,file] of [['/','index.html'],...['app.js','hosting.js','latency.js','latency-ui.js','local-preparation.js','join-card.js','qr-generator.js','buzzer-ui.js','collection.js','laboratory.js','saved-access.js','log-collection.js','journal.js','diagnostic.js','offline.js','preparation.js','style.css','sw.js','manifest.webmanifest','icon.svg','media/preparation.svg'].map(file=>['/'+file,file])]){
+for(const [url,file] of [['/','index.html'],...['app.js','hosting.js','route-audit.js','route-audit-ui.js','latency.js','latency-ui.js','local-preparation.js','join-card.js','qr-generator.js','buzzer-ui.js','collection.js','laboratory.js','saved-access.js','log-collection.js','journal.js','diagnostic.js','offline.js','preparation.js','style.css','sw.js','manifest.webmanifest','icon.svg','media/preparation.svg'].map(file=>['/'+file,file])]){
   const bytes=await readFile(file==='log-collection.js'?new URL('../packages/protocol/log-collection.js',import.meta.url):new URL(file,root));
   resources.push({url,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
 }

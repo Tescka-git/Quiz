@@ -9,6 +9,12 @@ const url=manifest.resources[0].url;
 function storage(){const items=new Map();return {items,async match(key){return items.get(key)?.clone();},async put(key,value){items.set(key,value.clone());},async delete(key){return items.delete(key);}};}
 const valid=()=>new Response(image,{headers:{'Content-Type':'image/svg+xml'}});
 
+test('préparation : des octets corrects ne suffisent pas si la provenance est refusée',async()=>{
+  const cache=storage();await cache.put(url,valid());let reads=0;
+  await assert.rejects(verifyResources(manifest,{cache,acceptResponse:()=>false,fetcher:async()=>{reads++;return valid();}}),/resource-invalid/);
+  assert.equal(reads,1);assert.equal(cache.items.size,0);
+});
+
 test('préparation : ressource valide relue depuis le cache puis disponible sans réseau',async()=>{
   const cache=storage();let calls=0;
   assert.equal((await verifyResources(manifest,{cache,fetcher:async()=>{calls++;return valid();}})).ready,true);

@@ -15,6 +15,14 @@ test('journal : nom export animateur ou pseudo joueur nettoyé, sans chemin',()=
 });
 function storage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};}
 
+test('journal : identité diagnostique de l’hôte conservée, secret toujours exclu',()=>{
+  const store=storage(),log=createJournal({storage:store,id:'route'});
+  log.record('route.snapshot',{roomId:'room',hostInstanceId:'android-instance-001',status:'verified',token:'SECRET'});log.flush();
+  assert.equal(log.snapshot().events[0].details.hostInstanceId,'android-instance-001');
+  const next=createJournal({storage:store,id:'next'});assert.equal(next.reports()[0].events[0].details.hostInstanceId,'android-instance-001');
+  assert.equal(JSON.stringify(next.reports()).includes('SECRET'),false);
+});
+
 test('journal : effacement par salle puis global, accès et autres stockages conservés',()=>{
   const store=storage();store.setItem('kuikuiz.mock.host','access');
   const first=createJournal({storage:store,id:'older'});first.record('state.changed',{roomId:'room-a'});first.record('page.loaded');first.flush();
