@@ -45,6 +45,7 @@ try{
     const number='Question '+(index+1)+' / 10';
     await Promise.all([a,b].map(page=>page.getByText(number,{exact:true}).waitFor()));
     if(answer!==null){
+      assert.equal(await a.locator('#submit-answer').isHidden(),true);
       for(const page of [a,b])await page.locator('#choices input').nth(answer).check();
     }else{
       assert.equal(await a.locator('#choices').isHidden(),true);
@@ -79,6 +80,9 @@ try{
         await host.locator('#oral-incorrect').click();
         await host.locator('#oral-arm').click();
         await a.getByText('En attente d’une autre proposition.',{exact:true}).waitFor();
+        assert.equal(await a.locator('#oral-buzz').isDisabled(),true);
+        await host.getByRole('button',{name:'Débloquer Camille',exact:true}).click();
+        await a.waitForFunction(()=>!document.getElementById('oral-buzz').disabled);
         await b.locator('#oral-buzz').click();
         await b.getByText('À toi de répondre à l’oral !',{exact:true}).waitFor();
       }
@@ -95,6 +99,14 @@ try{
     await host.locator('#show-ranking').waitFor({state:'visible'});
     if(index<answers.length-1){
       await host.locator('#show-ranking').click();
+      if(index===0){
+        const selected='#panel-nav button[data-panel="ranking-panel"][aria-current="true"]';
+        await Promise.all([a,b].map(page=>page.locator(selected).waitFor()));
+        await a.getByRole('button',{name:'Question',exact:true}).click();
+        await a.locator('#panel-nav button[data-panel="play-panel"][aria-current="true"]').waitFor();
+        await host.getByRole('button',{name:'Classement',exact:true}).click();
+        await a.locator(selected).waitFor();
+      }
       await host.locator('#next').click();
     }
   }

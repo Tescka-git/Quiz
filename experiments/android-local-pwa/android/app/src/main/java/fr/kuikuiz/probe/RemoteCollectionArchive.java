@@ -9,6 +9,11 @@ import java.nio.charset.StandardCharsets;
 import javax.net.ssl.HttpsURLConnection;
 
 final class RemoteCollectionArchive {
+    static final class Rejected extends IOException {
+        final int status;
+        Rejected(int status){this.status=status;}
+    }
+
     private static JSONObject config(Context context) throws Exception {
         File file=new File(context.getFilesDir(),"collection-upload.json");
         try(InputStream input=new FileInputStream(file)){
@@ -34,7 +39,8 @@ final class RemoteCollectionArchive {
             connection.setRequestProperty("Authorization","Bearer "+config.getString("key"));
             connection.setFixedLengthStreamingMode(bytes.length);connection.setDoOutput(true);
             try(OutputStream output=connection.getOutputStream()){output.write(bytes);}
-            if(connection.getResponseCode()!=201)throw new IOException("Upload not confirmed");
+            int status=connection.getResponseCode();
+            if(status!=201)throw new Rejected(status);
             JSONObject receipt;try(InputStream input=connection.getInputStream()){receipt=new JSONObject(new String(read(input,4096),StandardCharsets.UTF_8));}
             if(!receipt.getString("name").matches("collection-[a-f0-9]{24}\\.json")||receipt.getInt("received")<0||receipt.getInt("total")>30||receipt.getInt("received")>receipt.getInt("total"))throw new IOException("Invalid receipt");
             return receipt;

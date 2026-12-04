@@ -1,4 +1,5 @@
 /** Diagnostic du chemin : navigateur réel ; hôte Android simulé par défaut, réel via KUIKUIZ_ORIGIN. */
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -42,7 +43,18 @@ try{
   await player.goto(origin+'/joueur?code='+code);await player.locator('#name').fill('Joueur local');await player.locator('#join-form button').click();
   const verified=page=>page.waitForFunction(()=>document.getElementById('route-status').dataset.verified==='true');
   await Promise.all([verified(host),verified(player)]);
-  await host.locator('#start').click();await player.locator('.choice').filter({hasText:'Mars'}).click();
+  assert.equal(await host.locator('#join-help summary').isVisible(),true);
+  assert.equal(await player.locator('#join-help').isVisible(),false);
+  await host.locator('#join-help summary').click();
+  assert.equal(await host.locator('#join-help p').filter({hasText:'Appareils à proximité'}).isVisible(),true);
+  await host.locator('#join-help summary').click();
+  await host.locator('#diagnostics').evaluate(el=>el.open=true);
+  await host.locator('#lab-mode').check();
+  assert.equal(await host.locator('#update-interface').isEnabled(),false);
+  assert.match(await host.locator('#update-interface-hint').innerText(),/téléphone hôte/);
+  await host.locator('#lab-mode').uncheck();
+  await host.locator('#diagnostics').evaluate(el=>el.open=false);
+  await host.locator('#start').click();await player.locator('.choice').filter({hasText:'Mars'}).click();await confirmSelectedAnswer(player);
   await player.waitForFunction(()=>document.getElementById('receipt').textContent.includes('confirmée'));
   await player.evaluate(()=>window.testRouteSocket.close());
   await player.waitForFunction(()=>document.getElementById('route-status').dataset.verified==='false');await verified(player);

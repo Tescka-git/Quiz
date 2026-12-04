@@ -5,7 +5,8 @@
  */
 /* Protocole de diagnostic pur partagé : aucune API Node, DOM ou Android. */
 (function(root){
-  var fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostInstanceId','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending'];
+  var uploadBatchSize=10;
+  var fields=['roomId','round','playerId','questionId','submissionId','type','status','code','ready','revision','check','count','phase','role','action','source','confirmed','attempt','durationMs','visibility','online','closeCode','clean','cause','hostPlatform','hostInstanceId','hostVersion','hostAuthority','transport','network','metric','stage','attempted','received','failed','rejected','p50Ms','p95Ms','maxMs','limit','pending','clockMs','targetMs','uncertaintyMs'];
   function size(value){var text=JSON.stringify(value),bytes=0;for(var i=0;i<text.length;i++){var n=text.charCodeAt(i);if(n<128)bytes++;else if(n<2048)bytes+=2;else if(n>=55296&&n<=56319&&i+1<text.length&&text.charCodeAt(i+1)>=56320&&text.charCodeAt(i+1)<=57343){bytes+=4;i++;}else bytes+=3;}return bytes;}
   // Double filtrage : à l’export client et à réception serveur ; aucune confiance dans le JSON reçu.
   function event(value,roomId){
@@ -37,6 +38,25 @@
     if(message.count===undefined)return {event:events[message.index]};
     if(!Number.isSafeInteger(message.count)||message.count<1||message.count>20)throw Error('logs-invalid');
     return {events:events.slice(message.index,message.index+message.count)};
+  }
+  function appendEvents(player,index,events,roomId){
+    if(!Number.isSafeInteger(index)||index<0||index>player.events.length||
+      !Array.isArray(events)||!events.length||events.length>uploadBatchSize||index+events.length>player.count)
+      throw Error('logs-invalid');
+    var appended=[],bytes=player.bytes;
+    for(var i=0;i<events.length;i++){
+      var clean=event(events[i],roomId);if(!clean)throw Error('logs-invalid');
+      var position=index+i;
+      if(position<player.events.length){
+        if(JSON.stringify(player.events[position])!==JSON.stringify(clean))throw Error('logs-conflict');
+      }else{
+        if(player.done)throw Error('logs-invalid');
+        bytes+=size(clean);if(bytes>131072)throw Error('logs-limit');
+        appended.push(clean);
+      }
+    }
+    // Un rejet au milieu d’un lot ne doit pas laisser son préfixe enregistré.
+    player.events.push(...appended);player.bytes=bytes;
   }
   function command(state,identity,message,roster,online,phase,id){
     function fail(code){throw Error(code);}
@@ -90,10 +110,9 @@
       else if(player.count!==message.count)fail('logs-invalid');
     }else{
       if(player.transferId!==message.transferId)fail('logs-stale');
-      if(message.type==='logs-item'){
-        var clean=event(message.event,identity.roomId);if(!clean)fail('logs-invalid');
-        if(message.index<player.events.length){if(JSON.stringify(player.events[message.index])!==JSON.stringify(clean))fail('logs-conflict');}
-        else{if(player.done||message.index!==player.events.length||player.events.length>=player.count)fail('logs-invalid');var bytes=size(clean);if(player.bytes+bytes>131072)fail('logs-limit');player.events.push(clean);player.bytes+=bytes;}
+      if(message.type==='logs-item'||message.type==='logs-batch'){
+        if(message.type==='logs-batch'&&size(message)>4096)fail('logs-limit');
+        appendEvents(player,message.index,message.type==='logs-item'?[message.event]:message.events,identity.roomId);
       }else if(message.type==='logs-fail'){if(!player.done)player.error=true;
       // Seule la fin acquittée après réception de tous les événements autorise le statut reçu.
       }else if(message.type==='logs-end'){if(player.events.length!==player.count)fail('logs-incomplete');player.done=true;}
@@ -102,7 +121,7 @@
     return {type:'logs-ack',kind:message.type,collectionId:collection.id,transferId:message.transferId,next:player.events.length,received:player.done};
   }
   function view(state,identity,online,selected){
-    var collection=state.collection,out={enabled:state.enabled,cleanupScope:'all-local',inMemory:true,collectionId:collection?.id||null};if(state.enabled&&identity.role==='host')out.session=state.session;if(state.enabled&&state.cleanup){
+    var collection=state.collection,out={enabled:state.enabled,cleanupScope:'all-local',inMemory:true,uploadBatchSize:uploadBatchSize,collectionId:collection?.id||null};if(state.enabled&&identity.role==='host')out.session=state.session;if(state.enabled&&state.cleanup){
       var cleanup=state.cleanup,actor=identity.role==='host'?null:cleanup.players.find(function(p){return p.id===identity.playerId;});
       out.cleanup={id:cleanup.id,scope:cleanup.scope||'room',requested:identity.role==='host'?!cleanup.host:Boolean(actor&&actor.eligible&&!actor.done&&selected)};
       if(identity.role==='host')out.cleanup.players=[{name:'Animateur',done:cleanup.host,online:true,needsUpdate:Boolean(cleanup.hostUpgrade)}].concat(cleanup.players.map(function(p){return {name:p.name,done:p.done,needsUpdate:Boolean(p.needsUpdate),online:p.eligible&&online.includes(p.id)};}));

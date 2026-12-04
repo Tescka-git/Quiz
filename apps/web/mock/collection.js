@@ -7,9 +7,9 @@ import {isLaboratory,setLaboratory} from '/laboratory.js';
 import {journal,clearJournal} from '/diagnostic.js';
 const $=id=>document.getElementById(id),pause=()=>new Promise(resolve=>setTimeout(resolve,70));
 function id(){const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
-export function createCollectionUI({send,role,generation,available,beforePack=()=>{},canArchive=()=>false,archive,onReady=()=>{}}){
+export function createCollectionUI({send,role,generation,available,beforePack=()=>{},canArchive=()=>false,archive,canExportHttp=()=>false,exportHttp,onReady=()=>{}}){
   let state,pending,lastUpload='',downloading=false,sentLab='',trialPending=null,trialSent=false,readProgress='',lastCleanup='',cleanupAckKey='';
-  let pendingHostCopy=null,hostCopy=null;
+  let pendingHostCopy=null,hostCopy=null,archiving=false;
   // Copie de collecte distincte du journal vivant : survivre au rinçage et à une recharge de l’onglet.
   const hostCopyKey='kuikuiz.debug.collection-host';
   try{const saved=JSON.parse(sessionStorage.getItem(hostCopyKey));if(saved&&typeof saved.roomId==='string'&&typeof saved.collectionId==='string'&&Array.isArray(saved.report?.events)&&globalThis.KuikuizLogs.size(saved.report)<=131072)hostCopy=saved;}catch{}
@@ -40,9 +40,26 @@ export function createCollectionUI({send,role,generation,available,beforePack=()
     const ack=kind=>value=>value.type==='logs-ack'&&value.kind===kind&&value.collectionId===collectionId&&value.transferId===transferId;
     try{
       journal.record('collection.started',{roomId:snapshot.roomId,count:data.events.length});active();
-      await rpc({type:'logs-begin',collectionId,transferId,count:data.events.length,metadata:data.metadata,truncated:data.truncated},ack('logs-begin'));
-      for(let index=0;index<data.events.length;index++){await pause();active();await rpc({type:'logs-item',collectionId,transferId,index,event:data.events[index]},ack('logs-item'));}
-      await pause();active();await rpc({type:'logs-end',collectionId,transferId},ack('logs-end'));
+      const batchSize=snapshot.lab.uploadBatchSize===10?10:1;
+      function uploadMessage(index){
+        if(batchSize===1)return {type:'logs-item',collectionId,transferId,index,event:data.events[index]};
+        const events=data.events.slice(index,index+batchSize);
+        const message={type:'logs-batch',collectionId,transferId,index,events};
+        while(events.length&&globalThis.KuikuizLogs.size({v:1,...message})>4096)events.pop();
+        if(!events.length)throw Error('logs-limit');
+        return message;
+      }
+      const opening=await rpc({type:'logs-begin',collectionId,transferId,count:data.events.length,metadata:data.metadata,truncated:data.truncated},ack('logs-begin'));
+      if(opening.next!==0)throw Error('logs-incomplete');
+      for(let index=0;index<data.events.length;){
+        await pause();active();
+        const message=uploadMessage(index),next=index+(message.events?.length||1);
+        const reply=await rpc(message,ack(message.type));
+        if(reply.next!==next)throw Error('logs-incomplete');
+        index=next;
+      }
+      await pause();active();const ending=await rpc({type:'logs-end',collectionId,transferId},ack('logs-end'));
+      if(!ending.received||ending.next!==data.events.length)throw Error('logs-incomplete');
       journal.record('collection.sent',{roomId:snapshot.roomId,count:data.events.length});
       $('collection-notice').textContent='Journal transmis en mémoire à l’hôte.';
     }catch{if(available()&&state?.lab?.collectionId===collectionId)send({type:'logs-fail',collectionId,transferId});journal.record('collection.failed',{roomId:snapshot.roomId});$('collection-notice').textContent='Journal non transmis complètement. L’export individuel reste disponible.';}
@@ -57,7 +74,7 @@ export function createCollectionUI({send,role,generation,available,beforePack=()
     }
     if(role==='player'&&state){if(isLaboratory()!==Boolean(lab?.enabled))setLaboratory(Boolean(lab?.enabled),false);$('lab-mode').disabled=true;}
     const cleanup=lab?.cleanup;
-    $('clear-room-journals').disabled=!available()||!lab?.enabled||lab?.cleanupScope!=='all-local'||downloading||['open','expired','armed','collecting'].includes(state?.phase);
+    $('clear-room-journals').disabled=!available()||!lab?.enabled||lab?.cleanupScope!=='all-local'||downloading||archiving||['open','expired','armed','collecting'].includes(state?.phase);
     $('cleanup-status').textContent=role==='host'&&cleanup?.players?cleanup.players.map(p=>p.name+' : '+(p.done?'effacé':p.needsUpdate?'mise à jour requise':p.online?'en attente':'absent, non confirmé')).join(' · '):'';
     if(cleanup?.requested&&cleanupAckKey!==generation()+':'+cleanup.id&&available()){
       cleanupAckKey=generation()+':'+cleanup.id;
@@ -66,10 +83,11 @@ export function createCollectionUI({send,role,generation,available,beforePack=()
       else $('collection-notice').textContent='Effacement du stockage non confirmé sur cet appareil.';
     }
     $('lab-controls').hidden=role!=='host'||!state?.lab?.enabled;
-    $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired','armed','collecting'].includes(state?.phase)||downloading;
+    $('collect-logs').disabled=!available()||!lab?.enabled||['open','expired','armed','collecting'].includes(state?.phase)||downloading||archiving;
     $('archive-collection').hidden=role!=='host'||!canArchive();
-    $('archive-collection').disabled=!available()||!lab?.enabled||!lab?.collectionId||downloading;
-    $('export-collection').disabled=!available()||!lab?.enabled||!lab?.collectionId||downloading;
+    $('archive-target').hidden=role!=='host'||!canArchive()||!canExportHttp()||!lab?.collectionId;
+    $('archive-collection').disabled=(!available()&&!canExportHttp())||!lab?.enabled||!lab?.collectionId||archiving;
+    $('export-collection').disabled=(!available()&&!canExportHttp())||!lab?.enabled||!lab?.collectionId||downloading;
     $('collection-status').textContent=role==='host'&&lab?.enabled?(lab.players||[]).map(p=>p.name+' — '+p.status+' ('+p.count+' événements)').join('\n')+(readProgress?'\n'+readProgress:''):'';
     $('lab-notice').hidden=!lab?.enabled;
     $('trial-summary').textContent=[lab?.session?.label,lab?.session?.scenario,lab?.session?.network].filter(Boolean).join(' · ');
@@ -100,6 +118,13 @@ export function createCollectionUI({send,role,generation,available,beforePack=()
     if(!state?.lab?.collectionId||downloading)return;
     const snapshot=state,collectionId=state.lab.collectionId;downloading=true;update(state);
     try{
+      if(canExportHttp()){
+        $('collection-notice').textContent='Préparation de l’export local…';
+        const output=await exportHttp({collectionId,animateur:hostReport(snapshot)});
+        if(output.schema!==2||output.roomId!==snapshot.roomId||output.collectionId!==collectionId||!Array.isArray(output.participants))throw Error('logs-incomplete');
+        saveExport(output);
+        return;
+      }
       // Fiche et journal serveur sont figés à la demande ; les clients répondent à leur propre rythme.
       const summary=await rpc({type:'logs-summary',collectionId},reply=>reply.type==='logs-summary'&&reply.collectionId===collectionId);
       const serverEvents=[];let readCount=0;const readTotal=summary.server.count+(snapshot.lab.players||[]).filter(p=>p.received).reduce((n,p)=>n+p.count,0);
@@ -123,25 +148,44 @@ export function createCollectionUI({send,role,generation,available,beforePack=()
         const events=player.received?await read('logs-read',player.count,player.id):[];
         participants.push({...player,events});
       }
-      journal.record('collection.exported',{roomId:snapshot.roomId,count:participants.filter(p=>p.received).length});
-      const output={schema:2,roomId:snapshot.roomId,collectionId,session:summary.session,server:{...summary.server,events:serverEvents},exportedAt:new Date().toISOString(),storage:'host-memory-only',animateur:hostReport(snapshot),participants};
-      output.measurements=globalThis.KuikuizLogs.measurements([output.animateur,...participants]);
-      const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kuikuiz-journaux-animateur-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-      $('collection-notice').textContent='Export groupé téléchargé ; les participants manquants figurent dans le fichier.';
-    }catch{$('collection-notice').textContent='Export groupé interrompu. Réessayez avec la même collecte.';}
+      saveExport({schema:2,roomId:snapshot.roomId,collectionId,session:summary.session,server:{...summary.server,events:serverEvents},animateur:hostReport(snapshot),participants});
+    }catch{$('collection-notice').textContent='Export groupé indisponible. Gardez l’hôte en marche, vérifiez le Wi-Fi local et réessayez avec la même collecte.';}
     finally{downloading=false;readProgress='';update(state);}
   };
+  function saveExport(output){
+    journal.record('collection.exported',{roomId:output.roomId,count:output.participants.filter(p=>p.received).length});
+    output.exportedAt=new Date().toISOString();
+    output.storage='host-memory-only';
+    output.measurements=globalThis.KuikuizLogs.measurements([output.animateur,...output.participants]);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kuikuiz-journaux-animateur-'+output.exportedAt.replace(/[:.]/g,'-')+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    $('collection-notice').textContent='Export groupé téléchargé ; les participants manquants figurent dans le fichier.';
+  }
   function archiveNotice(message,status){
     const notice=$('archive-notice');notice.hidden=false;notice.textContent=message;notice.dataset.status=status;
     // Après le rétablissement des boutons, garder l’accusé dans la vue du dialogue mobile.
     requestAnimationFrame(()=>{if($('journal-dialog').open)notice.scrollIntoView({block:'nearest'});});
   }
   $('archive-collection').onclick=async()=>{
-    if(!state?.lab?.collectionId||downloading||!canArchive())return;
-    downloading=true;update(state);archiveNotice('Envoi de la collecte au serveur…','pending');
+    if(!state?.lab?.collectionId||archiving||!canArchive())return;
+    archiving=true;update(state);archiveNotice('Envoi de la collecte au serveur…','pending');
     try{const result=await archive({collectionId:state.lab.collectionId,animateur:hostReport(state)});archiveNotice('Collecte enregistrée sur le serveur : '+result.name+' · '+result.received+' / '+result.total+' journaux participants reçus.','success');}
-    catch{archiveNotice('Envoi non confirmé. Vérifiez l’accès Internet de l’hôte, puis réessayez. La collecte reste disponible sur l’hôte ; vous pouvez l’enregistrer localement.','error');}
-    finally{downloading=false;update(state);}
+    catch(error){
+      const messages=new Map([
+        ['host-link','La liaison avec l’hôte a été interrompue. Attendez la reconnexion.'],
+        ['host-access','L’hôte a refusé cet accès à la collecte.'],
+        ['timeout','Le délai d’attente de la confirmation est dépassé.'],
+        ['prepare','Le Pixel n’a pas pu préparer la collecte pour l’envoi.'],
+        ['tls','Le Pixel n’a pas pu établir la connexion HTTPS avec le serveur.'],
+        ['upstream-network','Le Pixel n’a pas pu joindre le serveur. Vérifiez son accès Internet.'],
+        ['upstream-timeout','Le Pixel n’a pas obtenu de réponse du serveur dans le délai prévu.'],
+        ['server-403','Le serveur a refusé l’autorisation d’envoi du Pixel.'],
+        ['server-400','Le serveur a rejeté le format de la collecte.'],
+        ['server-413','La collecte dépasse la taille acceptée par le serveur.'],
+        ['server-507','Le serveur a atteint sa limite de stockage des collectes.'],
+      ]);
+      archiveNotice('Envoi non confirmé. '+(messages.get(error.message)||'Le serveur n’a pas confirmé l’enregistrement.')+' La collecte reste disponible sur l’hôte ; vous pouvez l’enregistrer localement.','error');
+    }
+    finally{archiving=false;update(state);}
   };
   update(null);
   return {update,message,setTrial(roomId,session){trialPending={roomId,session};trialSent=false;},isPreparing(){return Boolean(trialPending)||role==='host'&&isLaboratory()&&!state?.lab?.enabled;},disconnect(){trialSent=false;if(pending)pending.reject(Error('logs-disconnected'));update(state);}};

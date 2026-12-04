@@ -42,3 +42,27 @@ Choix tranché : mode laboratoire explicite, réponse automatique à une demande
 L’export groupé passe au schéma 2 avec fiche d’essai et journal serveur figés à la demande, téléchargés par messages bornés réservés à l’animateur. Le contexte appareil accompagne les journaux clients. Activer le laboratoire avant les actions à observer, puis enregistrer la fiche avant collecte ; conserver l’export avant arrêt. Le journal serveur est une trace de diagnostic en mémoire, distincte des réponses SQLite. Voir [P31](experiments/P31_CONTEXTE_ESSAIS_JOURNAL_SERVEUR.md).
 
 La lecture locale utilise maintenant des lots de vingt événements, avec progression et compatibilité unitaire ; le plafond de 4 096 octets concerne les messages clients entrants, pas une limitation globale identique de toutes les réponses serveur. Les synthèses de latence et le dernier `route.snapshot` sont inclus dans la collecte. L’identifiant d’instance HTTP/WS est diagnostique, non secret et non une attestation matérielle. L’envoi volontaire de journaux vers le serveur est distinct des échanges du jeu local ; ne pas couper Internet uniquement pour l’interdire.
+
+## Téléversement par lots depuis les joueurs
+
+Préparé en 0.55 après observation d’une collecte lente sur téléphones. L’hôte annonce la prise en charge de lots de dix événements maximum. Le client réduit le lot selon sa taille UTF-8 pour rester sous le plafond de 4 096 octets par message et attend l’accusé avant de poursuivre. Le serveur valide le lot entier avant d’ajouter ses événements. Un lot rejoué ne crée pas de doublon et une réception partielle conserve son statut de transfert. Les clients et hôtes plus anciens conservent le transfert unitaire.
+
+Sur Node et Chrome PC, 277 événements d’un joueur simulé sont arrivés en 28 messages de données et 2,4 s, puis l’export groupé et l’archive ont été vérifiés. Avec le transfert unitaire précédent, les pauses de 70 ms à elles seules auraient représenté environ 19 s pour ce volume. La mesure sur plusieurs téléphones reste à faire.
+
+### Envoi au serveur non confirmé
+
+Quand les participants sont marqués « reçu », garder l’hébergement actif et ne pas redemander une collecte. Au retour du statut connecté, enregistrer la collecte localement et vérifier la présence du JSON dans les téléchargements. Avec Internet sur l’hôte, réessayer ensuite l’envoi de cette même collecte et vérifier son accusé. En cas d’arrêt avant export, chercher les journaux individuels dans les navigateurs participants.
+
+Depuis la 0.55/web69, le navigateur attend jusqu’à 45 s pour l’accusé. L’hôte Android remonte un code borné pour les échecs de préparation, de connexion HTTPS ou de réception par le serveur. Le code est consigné sans URL, jeton ni contenu de journal. L’export local est indépendant de l’envoi HTTPS.
+
+En 0.55/web70, l’hôte Android annonce aussi un export par HTTP(S) sur l’adresse locale du quiz. Dans une salle déjà ouverte, la coupure du WebSocket laisse les actions de sauvegarde accessibles tant que les informations de collecte sont affichées. L’export télécharge en une requête authentifiée les journaux déjà reçus et signale les absents. Il reste utilisable pendant l’envoi HTTPS. Il exige que le navigateur puisse joindre l’hôte et que sa collecte soit encore en mémoire. Les hôtes sans cette capacité utilisent toujours la lecture par WebSocket.
+
+Pour enregistrer sur le serveur depuis une salle hébergée par Android, le navigateur demande l’envoi au Pixel sur l’adresse locale du jeu. Le Pixel transmet ensuite la collecte en HTTPS à `jeu.ddns.net` via la connexion réseau disponible sur l’hôte. L’adresse locale visible dans le navigateur correspond au premier échange. La mise à jour de l’interface embarquée, elle, se fait avec l’APK de l’hôte. L’action de mise à jour web applique la version de l’adresse HTTPS depuis laquelle la page est ouverte.
+
+## Comparaison du buzzer automatique
+
+1. Créer une salle en mode **Buzzer** avec le **mode laboratoire** actif. Faire rejoindre les mêmes téléphones par QR et renseigner leur réseau dans **Diagnostic**. Garder les navigateurs au premier plan et les écrans allumés.
+2. Armer la première séquence, puis choisir **3** séquences de contrôle ou **20** pour la mesure. Toucher **Lancer le buzzer automatique** côté animateur. Les joueurs gardent la page ouverte.
+3. En fin de série, collecter, télécharger le JSON et l’envoyer au serveur si l’accès Internet est disponible. Pour comparer le point d’accès au serveur Internet, répéter avec les mêmes appareils et noter le montage dans la fiche d’essai.
+
+Chaque départ utilise la commande normale du jeu et garde un identifiant de soumission. Le journal de l’hôte contient le départ prévu par séquence et l’horodatage monotone de réception. Le journal joueur contient l’écart du minuteur au départ prévu et une estimation de l’incertitude de synchronisation tirée du meilleur de trois allers-retours. Les échantillons manquants, onglets masqués et minuteurs de plus de 250 ms en retard ne produisent pas de buzz de test. Utiliser uniquement les séquences complètes pour comparer l’ordre, et écarter les écarts inférieurs à l’incertitude combinée des départs concernés. Les données décrivent le trajet navigateur → traitement par l’hôte, sans isoler le Wi-Fi. Le moteur conserve sa règle d’ordre à l’arrivée.

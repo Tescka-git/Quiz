@@ -18,6 +18,7 @@ En cas de contradiction, signaler les sources et leurs dates. Le code décrit le
 - Mesurer les performances avant de proposer des seuils chiffrés ; aucune réponse confirmée ne doit être perdue.
 
 ## Règles de travail
+- Avec l’outil Codex `update_running_summary`, utiliser des titres courts sur une seule ligne. Exemple à trois éléments vérifié : `{"labels":["Révision","Mise à jour","des consignes"]}`. Le troisième élément est le sujet commun. Compter les caractères de chacun des deux titres **après assemblage** (préfixe, espace et sujet), avec une limite de 50 caractères par titre. Éviter un tableau à un seul élément et garder une marge sous la limite.
 - Vérifier l’état Git avant intervention et préserver les modifications locales. Pas de commit ni de push sans demande explicite ; aucune opération Git destructive.
 - Avant une modification significative, proposer un plan court, les fichiers concernés, les risques et les tests.
 - Respecter les décisions validées. Justifier tout changement d’architecture ou de règle métier et obtenir une validation lorsqu’il change un choix structurant ou le périmètre convenu.

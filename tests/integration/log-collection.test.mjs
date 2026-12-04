@@ -92,6 +92,26 @@ test('collecte : accusés, doublons, transfert incomplet et lecture animateur se
   assert.throws(()=>api.command(state,player,{type:'logs-read',collectionId:'collection',playerId:'p',index:0},roster,['p'],'closed',''),/logs-forbidden/);
   const output=api.command(state,host,{type:'logs-read',collectionId:'collection',playerId:'p',index:0},roster,['p'],'closed','');assert.equal(output.event.details.token,undefined);
 });
+test('envoi par lots : maintien des bornes, rejets atomiques et réémission idempotente',()=>{
+  const state=started(),common={collectionId:'collection',transferId:'transfer'};
+  const invoke=(identity,message)=>api.command(state,identity,{...common,...message},roster,['p'],'closed','');
+  const batch={type:'logs-batch',index:0,events:[event,{...event,seq:2}]};
+  assert.equal(api.view(state,player,['p'],true).uploadBatchSize,10);
+  invoke(player,{type:'logs-begin',count:3});
+  assert.equal(parseClientMessage(JSON.stringify({v:1,...common,...batch})).events.length,2);
+  assert.throws(()=>parseClientMessage(JSON.stringify({v:1,...common,...batch,events:Array(11).fill(event)})),/invalid-message/);
+  assert.throws(()=>invoke(host,batch),/logs-forbidden/);
+  assert.throws(()=>invoke(player,{...batch,events:[event,{...event,details:{roomId:'another'}}]}),/logs-invalid/);
+  assert.equal(state.collection.players[0].events.length,0);
+  assert.throws(()=>invoke(player,{...batch,events:[event,{...event,details:{roomId,code:'à'.repeat(2200)}}]}),/logs-limit/);
+  assert.equal(invoke(player,batch).next,2);
+  assert.equal(invoke(player,batch).next,2);
+  assert.throws(()=>invoke(player,{...batch,index:1,events:[event,{...event,seq:3}]}),/logs-conflict/);
+  assert.throws(()=>invoke(player,{type:'logs-end'}),/logs-incomplete/);
+  assert.equal(invoke(player,{...batch,index:1,events:[{...event,seq:2},{...event,seq:3}]}).next,3);
+  assert.equal(invoke(player,{type:'logs-end'}).received,true);
+  assert.deepEqual(Array.from(invoke(host,{type:'logs-read',playerId:'p',index:0,count:3}).events,e=>e.seq),[1,2,3]);
+});
 test('collecte : transfert neuf remplace un partiel, collecte périmée refusée, désactivation purge',()=>{
   const state=started();api.command(state,player,{type:'logs-begin',collectionId:'collection',transferId:'one',count:2},roster,['p'],'closed','');
   api.command(state,player,{type:'logs-item',collectionId:'collection',transferId:'one',index:0,event},roster,['p'],'closed','');

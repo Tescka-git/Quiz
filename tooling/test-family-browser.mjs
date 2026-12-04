@@ -1,5 +1,6 @@
 /** Quiz familial et préparation laboratoire, avec trois joueurs Chrome simulés. */
 import {disableTestLaboratory} from './browser-test-laboratory.mjs';
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,mkdir,writeFile} from 'node:fs/promises';
@@ -39,6 +40,7 @@ try{
     for(const player of players){
       await player.waitForFunction(text=>document.getElementById('question-number').textContent===text,'Question '+(index+1)+' / '+answers.length);
       await player.locator('#choices input').nth(answer).check();
+      await confirmSelectedAnswer(player);
     }
     await host.waitForFunction(points=>document.getElementById('ranking').textContent.replace(/\s/g,'').includes(String(points)),(index+1)*1000);
     if(index<answers.length-1){await host.locator('#show-ranking').click();await host.locator('#next').click();}

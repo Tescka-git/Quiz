@@ -47,7 +47,7 @@ export class SqliteQuizStore {
     if(!this.ready.has(id))throw new Error('Recovery required before dispatch');
     return this.transaction(()=>{
       const previous=this.read(id);
-      if(!this.quizBuzzer&&['buzz','judge','arm'].includes(command.type))
+      if(!this.quizBuzzer&&['buzz','judge','arm','unblock'].includes(command.type))
         return {state:previous,status:'wrong-question-type',confirmed:false};
       const result=(this.quizBuzzer||this.engine).applyQuiz(previous,command,now,questionId);
       if(['accepted-in-memory','correct'].includes(result.status))this.db.prepare('INSERT INTO quiz_answers VALUES (?,?,?,?,?)')
@@ -58,7 +58,7 @@ export class SqliteQuizStore {
       if(answerConfirmed){const stored=this.db.prepare('SELECT answer_json FROM quiz_answers WHERE session_id=? AND question_id=? AND submission_id=?')
         .get(id,questionId,result.answer.submissionId);
         if(stored?.answer_json!==JSON.stringify(result.answer))throw new Error('Inconsistent stored answer');}
-      return {...result,questionId,confirmed:answerConfirmed||['speaker-selected','duplicate-buzz','incorrect','duplicate-verdict'].includes(result.status)};
+      return {...result,questionId,confirmed:answerConfirmed||['speaker-selected','duplicate-buzz','incorrect','duplicate-verdict','unblocked'].includes(result.status)};
     });
   }
   close(){if(!this.closed){this.closed=true;this.db.close();}}

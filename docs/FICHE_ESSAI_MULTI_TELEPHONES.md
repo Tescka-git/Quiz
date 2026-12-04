@@ -87,6 +87,8 @@ Si un iPhone est disponible peu de temps, commencer par Safari : ouverture HTTP 
 
 ## En cas de problème
 
+Sur Android, `ERR_LOCAL_NETWORK_PERMISSION_MISSING` dans Chrome signifie que le navigateur n’a pas l’autorisation d’accéder au réseau local. Vérifier **Paramètres Android → Applications → Chrome → Autorisations → Appareils à proximité** ou **Réseau local**, selon le nom affiché. Rouvrir le QR en restant sur le Wi-Fi de l’hôte. Vérifier aussi l’autorisation **Accès au réseau local** du site dans Chrome si elle apparaît. [Réglages Chrome sur Android](https://support.google.com/chrome/answer/114662?co=GENIE.Platform%3DAndroid&hl=fr).
+
 Noter le pseudo, l’heure approximative, l’écran et l’action immédiatement précédente. Garder la partie et les pages ouvertes si possible. Collecter en pause ou après la partie ; ne pas multiplier les rafraîchissements ou redémarrer l’hôte avant sauvegarde.
 
 Un journal manquant doit rester signalé comme manquant. Sur l’appareil concerné, utiliser « Télécharger le journal de cet appareil » : cet export individuel ne nécessite pas que l’hôte soit joignable. Conserver aussi une photo de l’erreur si utile. Une capture de classement seule ne prouve pas qu’une collecte a été sauvegardée.

@@ -34,6 +34,7 @@ final class QuizHost implements AutoCloseable {
     private final Map<WebSocket,JSONObject> identities = new HashMap<>();
     private final Map<WebSocket,long[]> limits = new HashMap<>();
     private final Map<WebSocket,long[]> latencyLimits = new HashMap<>();
+    private final Map<WebSocket,long[]> buzzerTestClocks = new HashMap<>();
     private final Map<String,Double> reveals = new HashMap<>();
     private final Map<WebSocket,String> prepared = new HashMap<>();
     private final Map<String,Integer> preparationChecks = new HashMap<>();
@@ -173,7 +174,7 @@ final class QuizHost implements AutoCloseable {
     }
     // Diagnostic facultatif : copier les détails et absorber son échec sans changer une commande de jeu.
     /** Figer la collecte sur le worker ; le réseau distant reste hors de ce worker. */
-    private JSONObject collectionForUpload(String roomId,JSONObject value) throws Exception {
+    private JSONObject collectionSnapshot(String roomId,JSONObject value) throws Exception {
         JSONObject lab=labRooms.get(roomId);
         if(lab==null||!lab.optBoolean("enabled"))throw new Exception("logs-disabled");
         JSONObject collection=lab.optJSONObject("collection");
@@ -199,7 +200,7 @@ final class QuizHost implements AutoCloseable {
         try{
             String id=identity.getString("roomId"),type=message.getString("type");
             if(!labRooms.containsKey(id)&&"lab-mode".equals(type)&&message.getBoolean("enabled")&&labRooms.size()>=4)throw new Exception("logs-limit");
-            if(java.util.Arrays.asList("logs-begin","logs-item","logs-end").contains(type)&&!selectedPlayer(identity,socket))throw new Exception("logs-forbidden");
+            if(java.util.Arrays.asList("logs-begin","logs-item","logs-batch","logs-end").contains(type)&&!selectedPlayer(identity,socket))throw new Exception("logs-forbidden");
             if("logs-request".equals(type))record(identity,"collection.requested",new JSONObject());
             JSONObject lab=labRooms.get(id);if(lab==null)lab=engine.json("KuikuizLogs.create()");
             JSONObject outcome=engine.json("(function(){try{var lab="+lab+";var reply=KuikuizLogs.command(lab,"+identity+","+message+","+players(id)+","+onlinePlayers(id)+","+JSONObject.quote(snapshot(identity,socket).getString("phase"))+","+JSONObject.quote(token(12))+");return {state:lab,reply:reply};}catch(e){return {error:e.message};}})()");
@@ -210,7 +211,7 @@ final class QuizHost implements AutoCloseable {
                 if("lab-mode".equals(type))record(identity,"laboratory.enabled",new JSONObject());
             }else labRooms.remove(id);
             if(!outcome.isNull("reply")){JSONObject reply=outcome.getJSONObject("reply");reply.put("v",1);send(socket,reply);}
-            if(!java.util.Arrays.asList("logs-item","logs-read","logs-summary","logs-server-read").contains(type))publish();
+            if(!java.util.Arrays.asList("logs-item","logs-batch","logs-read","logs-summary","logs-server-read").contains(type))publish();
         }catch(Exception e){try{String code=e.getMessage();send(socket,new JSONObject().put("v",1).put("type","logs-error").put("collectionId",message.optString("collectionId","")).put("code",code!=null&&code.startsWith("logs-")?code:"logs-invalid"));}catch(Exception ignored){}}
     }
     private JSONObject snapshot(JSONObject identity,WebSocket requester) throws Exception {
@@ -249,7 +250,7 @@ final class QuizHost implements AutoCloseable {
             boolean answerConfirmed=output.has("answer")&&java.util.Arrays.asList("accepted-in-memory","duplicate","correct","duplicate-verdict").contains(status);
             if(answerConfirmed){JSONObject answer=output.getJSONObject("answer");JSONObject stored=row("SELECT answer_json FROM quiz_answers WHERE session_id=? AND question_id=? AND submission_id=?",id,questionId,answer.getString("submissionId"));
                 if(stored==null||!stored.getString("answer_json").equals(answer.toString()))throw new Exception("Inconsistent stored answer");}
-            boolean confirmed=answerConfirmed||java.util.Arrays.asList("speaker-selected","duplicate-buzz","incorrect","duplicate-verdict").contains(status);
+            boolean confirmed=answerConfirmed||java.util.Arrays.asList("speaker-selected","duplicate-buzz","incorrect","duplicate-verdict","unblocked").contains(status);
             output.put("confirmed",confirmed);db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         if(newlyClosed)reveals.put(id+":"+questionId,now());
@@ -277,7 +278,7 @@ final class QuizHost implements AutoCloseable {
         if(buzzer!=null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))return dispatchBuzzer(identity,message,false);
         if(buzzer==null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))throw new Exception("forbidden");
         if(buzzer!=null&&!java.util.Arrays.asList("prepared","start","sync").contains(incoming))throw new Exception("forbidden");
-        if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge").contains(incoming)){
+        if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge","quiz-buzzer-unblock").contains(incoming)){
             JSONObject quiz=state(id);
             JSONObject oral=engine.json("kuikuizOralCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(quiz==null?"null":EngineBridge.value(quiz))+")");
             if(oral.has("error"))throw new Exception(oral.getString("error"));
@@ -288,6 +289,12 @@ final class QuizHost implements AutoCloseable {
         if(command.has("error"))throw new Exception(command.getString("error"));
         String type=command.getString("type");
         if("sync".equals(type))return null;
+        if("show-ranking".equals(type)){
+            JSONObject quiz=state(id);
+            JSONObject shown=engine.json("(kuikuizShowRanking("+EngineBridge.value(quiz)+","+JSONObject.quote(message.getString("questionId"))+")||{})");
+            if(!shown.has("rankingCue"))throw new Exception("forbidden");
+            save(id,shown);return null;
+        }
         if("prepared".equals(type)){
             prepared.remove(socket);
             if(!id.equals(message.getString("roomId"))||!resourceManifest.getString("version").equals(message.getString("revision"))||message.optInt("check",0)!=(preparationChecks.containsKey(id)?preparationChecks.get(id):0))throw new Exception("preparation-incomplete");
@@ -321,6 +328,32 @@ final class QuizHost implements AutoCloseable {
         try{record(identities.get(socket),"command.failed",new JSONObject().put("code",code));send(socket,new JSONObject().put("v",1).put("type","error").put("code",code));}catch(Exception ignored){}
     }
     private void publish(){if(closing)return;for(Map.Entry<WebSocket,JSONObject> entry:identities.entrySet())try{send(entry.getKey(),snapshot(entry.getValue(),entry.getKey()));}catch(Exception e){error(entry.getKey(),e);}}
+    private void handleBuzzerTest(WebSocket socket,JSONObject identity,JSONObject message) throws Exception {
+        String roomId=identity.getString("roomId");
+        JSONObject lab=labRooms.get(roomId);
+        if(lab==null||!lab.optBoolean("enabled"))return;
+        long round=message.getLong("round");
+        if("buzzer-test-clock".equals(message.getString("type"))){
+            if(!"player".equals(identity.getString("role"))||lab.optLong("buzzerTestRound")!=round)return;
+            long[] probe=buzzerTestClocks.get(socket);
+            if(probe==null||probe[0]!=round){probe=new long[]{round,0};buzzerTestClocks.put(socket,probe);}
+            if(probe[1]>=3)return;
+            probe[1]++;
+            send(socket,new JSONObject().put("v",1).put("type","buzzer-test-clock").put("round",round)
+                .put("id",message.getString("id")).put("clockMs",now()));
+            return;
+        }
+        JSONObject state="host".equals(identity.getString("role"))?buzzerState(roomId):null;
+        if(state==null||!"armed".equals(state.optString("phase"))||state.optLong("round")!=round||lab.optLong("buzzerTestRound")==round){
+            send(socket,new JSONObject().put("v",1).put("type","buzzer-test-error").put("round",round));return;
+        }
+        lab.put("buzzerTestRound",round);
+        double targetMs=now()+2400;
+        record(identity,"buzzer-test.scheduled",new JSONObject().put("round",round).put("targetMs",targetMs));
+        JSONObject result=new JSONObject().put("v",1).put("type","buzzer-test-schedule").put("round",round).put("targetMs",targetMs);
+        for(Map.Entry<WebSocket,JSONObject> peer:identities.entrySet())if(roomId.equals(peer.getValue().optString("roomId")))send(peer.getKey(),result);
+    }
+
     // Exécuté sur le worker unique : aucune concurrence entre le pont JavaScript et SQLite.
     private void message(WebSocket socket,String raw){
         if(closing||!socket.isOpen())return;
@@ -343,11 +376,16 @@ final class QuizHost implements AutoCloseable {
                 send(socket,new JSONObject().put("v",1).put("type","latency-result").put("id",parsed.getString("id")).put("status",allowed?"ok":enabled?"limited":"disabled"));return;
             }
             if("lab-mode".equals(type)||type.startsWith("logs-")){handleLogs(socket,identity,parsed);return;}
-            if(!"sync".equals(type))record(identity,"command.received",parsed);
+            if("buzzer-test-clock".equals(type)||"buzzer-test-schedule".equals(type)){handleBuzzerTest(socket,identity,parsed);return;}
+            if(!"sync".equals(type)){
+                JSONObject lab=labRooms.get(identity.getString("roomId"));
+                if("buzz".equals(type)&&lab!=null&&lab.optLong("buzzerTestRound")==parsed.getLong("round"))parsed.put("clockMs",time);
+                record(identity,"command.received",parsed);
+            }
             JSONObject result=command(identity,parsed,socket);
             if(!"sync".equals(type)){JSONObject detail=new JSONObject(parsed.toString());if(result!=null&&result.has("confirmed")){detail.put("confirmed",result.getBoolean("confirmed")).put("status",result.optString("status",""));}record(identity,"command.completed",detail);}
             if("buzz".equals(type))send(socket,new JSONObject().put("v",1).put("type","buzz-result").put("round",parsed.getInt("round")).put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
-            if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge").contains(type))
+            if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge","quiz-buzzer-unblock").contains(type))
                 send(socket,new JSONObject().put("v",1).put("type","quiz-buzzer-result").put("action",type)
                     .put("questionId",parsed.getString("questionId")).put("round",parsed.opt("round")).put("submissionId",parsed.opt("submissionId"))
                     .put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
@@ -403,7 +441,7 @@ final class QuizHost implements AutoCloseable {
                 worker.schedule(()->{if(!identities.containsKey(socket))socket.close(1008,"Identification requise");},10,TimeUnit.SECONDS);
             }
             @Override public void onMessage(WebSocket socket,String raw){if(!closing)worker.execute(()->message(socket,raw));}
-            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{record(identities.get(socket),"connection.closed",new JSONObject());identities.remove(socket);authenticationOrders.remove(socket);limits.remove(socket);latencyLimits.remove(socket);prepared.remove(socket);pendingStarts.values().removeIf(peer->peer==socket);publish();});}
+            @Override public void onClose(WebSocket socket,int code,String reason,boolean remote){if(!closing)worker.execute(()->{record(identities.get(socket),"connection.closed",new JSONObject());identities.remove(socket);authenticationOrders.remove(socket);limits.remove(socket);latencyLimits.remove(socket);buzzerTestClocks.remove(socket);prepared.remove(socket);pendingStarts.values().removeIf(peer->peer==socket);publish();});}
             @Override public void onError(WebSocket socket,Exception e){if(socket==null)socketReady.completeExceptionally(e);QuizService.write("Erreur réseau : "+e.getClass().getSimpleName());}
         };
         sockets.setReuseAddr(true);
@@ -411,14 +449,20 @@ final class QuizHost implements AutoCloseable {
         sockets.start();
         socketReady.get(10,TimeUnit.SECONDS);
         http=new NanoHTTPD("0.0.0.0",httpPort){
+            private Response archiveFailure(String code){
+                QuizService.write("Archivage non confirmé : "+code);
+                return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE,"application/json","{\"error\":\""+code+"\"}");
+            }
+
             @Override public Response serve(IHTTPSession request){
                 try{
                     String path=request.getUri(),host=request.getHeaders().get("host");Response response;
                     if("/connection.json".equals(path)&&request.getMethod()==Method.GET){
-                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostMode","local").put("hostInstanceId",diagnosticId).put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").put("colleaguesQuiz",true).put("mixedQuiz",true).toString());
-                    }else if("/api/collections/archive".equals(path)&&request.getMethod()==Method.POST){
+                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("buzzerAuto",true).put("hostPlatform","Android").put("hostMode","local").put("hostInstanceId",diagnosticId).put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("journalExport",true).put("preparationMode",secure?"secure-cache":"local-http").put("colleaguesQuiz",true).put("mixedQuiz",true).toString());
+                    }else if(("/api/collections/archive".equals(path)||"/api/collections/export".equals(path))&&request.getMethod()==Method.POST){
+                        boolean export="/api/collections/export".equals(path);
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
-                        if(!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
+                        if(!export&&!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
                         final String roomId=request.getHeaders().get("x-kuikuiz-room"),authorization=request.getHeaders().get("authorization");
                         if(authorization==null||!authorization.matches("Bearer [a-f0-9]{48}"))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Accès refusé");
                         try{worker.submit(()->authenticate("host",roomId,authorization.substring(7))).get(10,TimeUnit.SECONDS);}
@@ -428,11 +472,29 @@ final class QuizHost implements AutoCloseable {
                         if(length<0||length>160*1024)return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Taille refusée");
                         byte[] bytes=new byte[length];new java.io.DataInputStream(request.getInputStream()).readFully(bytes);
                         final JSONObject value=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+                        JSONObject collection;
+                        try{collection=worker.submit(()->collectionSnapshot(roomId,value)).get(15,TimeUnit.SECONDS);}
+                        catch(Exception unavailable){
+                            if(export)return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE,MIME_PLAINTEXT,"Collecte indisponible");
+                            return archiveFailure("prepare");
+                        }
+                        if(export){
+                            Response download=newFixedLengthResponse(Response.Status.OK,"application/json",collection.toString());
+                            download.addHeader("Cache-Control","no-store");
+                            return download;
+                        }
                         try{
-                            JSONObject collection=worker.submit(()->collectionForUpload(roomId,value)).get(15,TimeUnit.SECONDS);
                             JSONObject receipt=RemoteCollectionArchive.send(context,collection);
                             response=newFixedLengthResponse(Response.Status.CREATED,"application/json",receipt.toString());
-                        }catch(Exception unavailable){return newFixedLengthResponse(Response.Status.SERVICE_UNAVAILABLE,MIME_PLAINTEXT,"Envoi non confirmé. La collecte reste disponible sur l’hôte.");}
+                        }catch(RemoteCollectionArchive.Rejected rejected){
+                            return archiveFailure("server-"+rejected.status);
+                        }catch(javax.net.ssl.SSLException invalidTls){
+                            return archiveFailure("tls");
+                        }catch(java.net.SocketTimeoutException timeout){
+                            return archiveFailure("upstream-timeout");
+                        }catch(java.net.UnknownHostException|java.net.SocketException unavailable){
+                            return archiveFailure("upstream-network");
+                        }catch(Exception unavailable){return archiveFailure("upstream");}
                     }else if("/api/rooms".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
                         String mode=request.getParms().get("mode");final String selectedMode=mode==null?"quiz":mode;

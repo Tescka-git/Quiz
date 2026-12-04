@@ -1,3 +1,4 @@
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir,mkdtemp,rm} from 'node:fs/promises';
@@ -36,7 +37,7 @@ try{
   await waiting.locator('#name').fill('Joueur en attente');await waiting.locator('#join-form button').click();
   await waiting.locator('#game').waitFor({state:'visible'});
   await host.waitForFunction(()=>document.getElementById('participant-count').textContent==='(2)');
-  trace('start');await host.locator('#start').click();await player.getByRole('radio',{name:'Mars',exact:true}).check();
+  trace('start');await host.locator('#start').click();await player.getByRole('radio',{name:'Mars',exact:true}).check();await confirmSelectedAnswer(player);
   await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
   const cached=await player.evaluate(async name=>(await (await caches.open(name)).keys()).map(request=>new URL(request.url).pathname).sort(),cacheName);
   assert.deepEqual(cached,['/','/app.js','/buzzer-ui.js','/collection.js','/connection.json','/diagnostic.js','/icon.svg','/journal.js','/log-collection.js','/manifest.webmanifest','/offline.js','/preparation.js','/style.css']);

@@ -24,11 +24,21 @@ function kuikuizOralCommand(identity,message,quiz){
   if(player?identity.role!=='player':identity.role!=='host')return {error:'forbidden'};
   if(!quiz)return {error:'not-started'};
   if(player)return {type:'buzz',playerId:identity.playerId,round:message.round,submissionId:message.submissionId};
+  if(message.type==='quiz-buzzer-unblock'){
+    if(message.round!==quiz.oralTurn?.round)return {status:'stale-round'};
+    return {type:'unblock',playerId:message.playerId};
+  }
   if(message.type==='quiz-buzzer-arm'){
     if(message.round!==quiz.oralTurn?.round)return {status:'stale-round'};
     return {type:'arm',clearExclusions:message.clearExclusions};
   }
   return {type:'judge',submissionId:message.submissionId,correct:message.correct};
+}
+
+function kuikuizShowRanking(quiz,questionId){
+  if(!quiz||quiz.current.phase!=='closed'||quiz.current.question.id!==questionId)return null;
+  const revision=quiz.rankingCue?.questionId===questionId?quiz.rankingCue.revision+1:1;
+  return {...quiz,rankingCue:{questionId,revision}};
 }
 
 /** Jamais d'état moteur brut au client. */
@@ -46,6 +56,7 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
   output.remainingMs=Math.max(0,state.question.durationMs-elapsed);
   output.answered=state.answers.length;
   output.question={text:question.text,choices:question.choices};
+  if(state.question.scoring==='fixed'&&!quiz.oralTurn)output.question.requiresConfirmation=true;
   if(quiz.oralTurn){
     output.quizBuzzer=KuikuizQuizBuzzer.view(quiz,identity.playerId,identity.role==='host',players,question.oralAnswer);
     output.question.choices=[];
@@ -54,6 +65,7 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
   const own=state.answers.find(a=>a.playerId===identity.playerId);
   if(own)output.ownAnswer={submissionId:own.submissionId,option:own.option};
   if(state.phase==='closed'){
+    if(quiz.rankingCue?.questionId===state.question.id)output.rankingCue=quiz.rankingCue.revision;
     output.revealRemainingMs=revealedAt===null?0:Math.max(0,3500-Math.max(0,now-revealedAt));
     output.final=quiz.completed.length+1===quiz.questions.length;
     output.podium=output.final&&podium;

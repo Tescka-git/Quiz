@@ -51,6 +51,12 @@ Présentation compacte généralisée aux deux rôles et à tous les types illus
 
 Les scores sont des exemples destinés à la composition, pas le calcul des réponses de la démonstration. La maquette illustre des questions isolées ; les classements de manche masqués devront rester sous l'autorité de l'hôte lors de l'intégration.
 
+### Vrai ou faux et crédit partiel du QCM multiple
+
+L’atelier propose deux boutons « Vrai » et « Faux » et illustre l’envoi au toucher. Le QCM multiple laisse modifier la sélection jusqu’à « Valider ma réponse ». À la correction, une coche signale une bonne réponse sélectionnée, un cercle une bonne réponse oubliée et une croix un choix erroné. L’animateur voit les bonnes options à la révélation.
+
+La notification QCM multiple illustre la [formule de crédit partiel proposée](SPECIFICATIONS.md#2-déroulement-résultats-et-scores), à points fixes sur 1 000. Avec deux bonnes réponses et deux mauvaises, une seule bonne sélection vaut 500 points et une bonne sélection avec une mauvaise vaut 0. Le classement reste fictif. La règle des cas limites et l’intégration au moteur ne font pas partie de cette maquette.
+
 ### Allègement du retour joueur après revue
 
 La dernière revue remplace le reçu visible persistant par le choix coché et verrouillé après enregistrement ; l'annonce « Réponse enregistrée » reste disponible aux lecteurs d'écran. « Envoi en cours » et les incidents restent visibles tant que nécessaire. Après révélation, aucun message d'attente ne subsiste.

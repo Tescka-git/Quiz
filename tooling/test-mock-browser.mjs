@@ -1,3 +1,4 @@
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { mkdtemp,rm,mkdir,writeFile,readFile,readdir } from 'node:fs/promises';
@@ -44,6 +45,8 @@ try{
   }
   await host.getByRole('button',{name:'Créer une partie',exact:true}).click();
   await host.locator('#room-code').waitFor({state:'visible'});const code=await host.locator('#room-code').innerText();
+  if(app)assert.equal(await host.locator('#join-help').isVisible(),false);
+  if(app)assert.equal(await host.locator('#join-help').isVisible(),false);
   assert.match(code,process.env.KUIKUIZ_PUBLIC_TLS==='1'?/^[0-9]{6}$/:/^[0-9]{4}$/);
   let missingPreparation=true;
   await playerContext.route('**/media/preparation.svg',route=>missingPreparation?route.fulfill({status:404,body:'missing'}):route.continue());
@@ -115,7 +118,15 @@ try{
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
   await mkdir('artifacts/mock-preview',{recursive:true});
   await host.screenshot({path:'artifacts/mock-preview/animateur-question.png',fullPage:true});
+  if(app){
+    const confirm=player.getByRole('button',{name:'Valider ma réponse',exact:true});
+    assert.equal(await confirm.isDisabled(),true);
+    await player.getByRole('radio',{name:'Vénus',exact:true}).check();
+    assert.equal(await confirm.isEnabled(),true);
+    assert.equal(await player.evaluate(()=>window.sentMessages.some(m=>m.type==='answer')),false);
+  }
   await player.getByRole('radio',{name:'Mars',exact:true}).check();
+  await confirmSelectedAnswer(player);
   await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
   assert.equal(await player.locator('#question-kind').innerText(),'Réponse envoyée');
   await player.reload();await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
@@ -123,6 +134,7 @@ try{
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isChecked(),true);
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isDisabled(),true);
   await other.getByRole('radio',{name:'Vénus',exact:true}).check();
+  await confirmSelectedAnswer(other);
   await host.waitForFunction(()=>document.getElementById('answer-count').textContent==='2 / 2 réponses confirmées');
   await host.locator('#show-ranking').waitFor({state:'visible',timeout:2000});
   assert.equal(await player.locator('#results').isHidden(),true);
@@ -137,6 +149,7 @@ try{
     await player.waitForFunction(n=>document.getElementById('question-number').textContent===`Question ${n} / 3`,number);
     assert.equal(await player.locator('#results').isHidden(),true);
     await player.getByRole('radio',{name:choice,exact:true}).check();
+    await confirmSelectedAnswer(player);
 
     await host.waitForFunction(()=>document.getElementById('answer-count').textContent==='1 / 2 réponses confirmées');
     await host.getByRole('button',{name:'Révéler les résultats'}).click();
@@ -219,6 +232,7 @@ try{
   await host.locator('#start').click();
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
   await player.getByRole('radio',{name:'Mars',exact:true}).check();
+  await confirmSelectedAnswer(player);
   await player.locator('#results').waitFor({state:'visible'});
   await host.locator('#next').click();
   await host.locator('#pause').click();
@@ -248,6 +262,7 @@ try{
   await host.locator('#start').click();
   if(app)app.rooms.db.exec("CREATE TRIGGER fail_ui BEFORE UPDATE ON quiz_sessions BEGIN SELECT RAISE(ABORT,'injected'); END");
   await player.getByRole('radio',{name:'Mars',exact:true}).check();
+  await confirmSelectedAnswer(player);
   if(app){
     await player.waitForFunction(()=>document.getElementById('error').textContent.includes('sauvegarde'));
     assert.equal(await player.getByRole('radio',{name:'Vénus',exact:true}).isDisabled(),true);

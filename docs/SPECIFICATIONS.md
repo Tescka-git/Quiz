@@ -19,15 +19,15 @@ Les comptes, l’éditeur/catalogue général, les équipes/manches, les types m
 - Les créateurs disposent d'un compte ; les joueurs peuvent participer sans compte.
 - Créateur et animateur d'une session peuvent être deux personnes différentes.
 - Un quiz comporte des manches et des questions isolées, librement alternées.
-- Types de questions : QCM, vrai/faux, texte libre ; médias image, audio et vidéo facultatifs, y compris blind tests.
+- Types de questions : QCM, vrai/faux, texte libre, associations, placement de repère sur une image et remise en ordre d’une liste. Médias image, audio et vidéo facultatifs, y compris pour les blind tests.
 - Durée de réponse et points maximum configurables par question, y compris 0 point.
 - Une réponse soumise est définitive ; réponse tardive ou absente : 0.
-- Sessions indépendantes et illimitées pour un même quiz ; chacune fige la version exacte du quiz à son lancement.
+- Sessions indépendantes et illimitées pour un même quiz. À l’ouverture de la salle d’attente, l’hôte fige le contenu, les corrections, les réglages et les ressources du quiz enregistré. Cette copie reste inchangée pour toute la partie, y compris après reconnexion ou reprise. Le créateur enregistre son quiz sans avoir à gérer un historique de versions.
 
 ## 2. Déroulement, résultats et scores
-- **Interaction validée le 24 novembre :** pour un choix unique (QCM simple, vrai/faux ou blind test à choix unique), toucher la réponse la soumet sans confirmation supplémentaire ; QCM multiple et texte conservent une validation explicite. L'envoi reste distinct de l'accusé durable de l'hôte. Une retransmission après incident porte la même réponse et demande une action explicite.
+- **Interaction affinée le 4 décembre :** les QCM à choix unique et à points fixes demandent **Valider ma réponse**. Le joueur peut changer sa sélection avant validation. Les QCM de rapidité à score dégressif envoient la réponse au toucher. Le QCM multiple et le texte conservent une validation explicite. L’envoi reste distinct de l’accusé durable de l’hôte. Une retransmission après incident porte la même réponse et demande une action explicite.
 - **Présentation validée le 24 novembre :** question principale séparée des panneaux de classement ; participants avec état de connexion réservés à l'animateur. Révélation personnelle animée environ 3–4 secondes avant présentation du classement autorisé et action suivante. Fin de partie : podium du troisième au premier, respectant les ex æquo, puis classement complet ; statistiques détaillées différées. Première illustration dans [les maquettes de structure](MAQUETTES_INTERFACE.md), puis intégration aux trois questions à choix unique du prototype dans [P24](experiments/P24_INTERFACE_INTEGREE.md). Les autres types illustrés restent à implémenter.
-- Correction révélée après chaque question. Pendant une manche, scores et classement restent masqués ; affichage animé des scores de manche et du classement cumulé en fin de manche.
+- Correction révélée après chaque question, avec possibilité de la différer pour les questions corrigées par IA en manche. Pendant une manche, scores et classement restent masqués ; affichage animé des scores de manche et du classement cumulé en fin de manche, après validation des corrections.
 - Une question isolée affiche sa correction et ses résultats immédiatement. Classement final animé en fin de quiz.
 - L'animateur choisit animation automatique (intervalle paramétrable) ou progression manuelle, synchronisée avec les écrans joueurs.
 - Égalités : ex aequo et classement de compétition (1er, 1er, 3e).
@@ -35,7 +35,7 @@ Les comptes, l’éditeur/catalogue général, les équipes/manches, les types m
 - En individuel : points fixes ou dégressifs selon la rapidité. Pour réponse entièrement correcte dans les délais, score = Pmax × (1 − 0,7 × t/T), puis 0 après expiration. Coefficient de justesse C entre 0 et 1 pour crédit partiel : score = Pmax × C × (1 − 0,7 × t/T). Le temps de réception côté hôte/serveur fait foi.
 - QCM multiréponses : crédit partiel avec pénalités pour mauvaises sélections ; formule proposée C = max(0, bonnes sélectionnées / bonnes totales − mauvaises sélectionnées / mauvaises totales), à préciser pour les cas limites.
 - En équipe : aucun bonus de rapidité, score fondé sur la justesse.
-- Texte libre : correction automatique normalisée, par IA avec possibilité de modification par l'animateur, ou manuelle. Mode de secours sans IA en cas d'indisponibilité.
+- Texte libre : correction automatique normalisée, correction par IA sur les questions choisies, ou correction manuelle. L’animateur peut revoir le verdict. Voir [le parcours de correction](#25-correction-des-réponses-libres-par-ia).
 - Toutes les corrections doivent être achevées avant publication des scores/classements.
 - Une correction peut être révisée après publication : recalcul automatique, notification discrète, journal des modifications, sans animation imposée.
 
@@ -46,6 +46,33 @@ Le déclenchement du podium par l’animateur bascule automatiquement les joueur
 ### 2.2. Accès animateur au classement
 
 Dès la clôture autoritaire (toutes les réponses initiales fournies, échéance ou révélation manuelle), le bouton de classement est disponible pour l’animateur. Les 3,5 secondes de correction concernent le joueur et ne bloquent pas les commandes animateur. Si le podium est demandé pendant cette correction, le joueur termine son animation avant d’afficher le podium partagé.
+
+Après clôture, ouvrir le classement depuis le bouton ou l’onglet animateur le présente aussi aux joueurs à la fin de leur correction. Chaque ouverture explicite est prise en compte une seule fois par écran. Les joueurs conservent ensuite leur liberté de navigation.
+
+### 2.3. Formats de questions à concevoir
+
+- **Associations.** Le créateur prépare deux colonnes et définit les correspondances attendues, par exemple entre des noms et des photos. Le joueur relie les éléments correspondants. Les colonnes peuvent contenir le même nombre d’éléments ou proposer davantage de choix d’un côté. La réutilisation d’un élément dans plusieurs liens, les modalités de validation et le crédit partiel restent à préciser.
+- **Placement de repère sur une image.** Le créateur définit l’emplacement correct sur une image. Le joueur place un repère, par exemple pour localiser un détail sur une photo. Les points dépendent de la distance entre les deux emplacements. Le calcul du score et les seuils restent à préciser. Le même emplacement doit être interprété de la même façon quelle que soit la taille d’affichage de l’image.
+- **Remise en ordre.** Le créateur fournit une liste, indique le critère de tri et définit l’ordre attendu. Le joueur reçoit la liste mélangée et replace les éléments dans le bon ordre, par exemple des événements du plus ancien au plus récent. La gestion des ex æquo, des ordres équivalents et du crédit partiel reste à préciser.
+
+Ces formats rejoignent la cible de l’éditeur et du jeu. Leur ordre d’intégration reste à décider.
+
+### 2.4. Création par import de questions
+
+- Proposer un modèle tabulaire documenté que le créateur peut remplir dans un tableur, avec une ligne par question pour les formats compatibles. Prévoir des colonnes pour le type de question, l’énoncé, les propositions, les bonnes réponses et les réglages de durée et de score. Le choix du format initial, CSV ou fichier Excel, et la liste exacte des colonnes restent à préciser.
+- Couvrir d’abord des formats simples et prévoir des références facultatives vers les images, les sons et les vidéos. Définir comment joindre ces fichiers ou les retrouver pour que l’hôte puisse les préparer avant une partie locale.
+- Valider le fichier à l’import, indiquer les erreurs par ligne et permettre de relire puis corriger le quiz dans l’éditeur avant de le lancer.
+- Fournir un exemple et un prompt réutilisable pour une IA externe. Le créateur peut dicter ses questions et demander à l’IA de produire le fichier conforme au modèle. Ce fichier passe par le même import et les mêmes vérifications qu’un fichier rempli à la main. Le parcours doit rester disponible sans service d’IA.
+
+### 2.5. Correction des réponses libres par IA
+
+- Dans l’éditeur, le créateur choisit le mode de correction par question et renseigne les réponses attendues et les critères. Quand le mode IA est actif, toutes les réponses à cette question sont soumises directement à l’IA, sans comparaison normalisée préalable. L’IA peut accepter des formulations équivalentes, par exemple les deux mêmes noms présentés dans un ordre différent si l’énoncé ne demande aucun ordre. La comparaison normalisée reste un mode autonome et peut servir de secours. Elle couvre notamment la casse, les accents et les séparateurs.
+- Dans le premier parcours, la Raspberry fournit le service de correction avec un accès API OpenAI configuré par l’exploitant. L’animateur utilise ce service depuis Kuikuiz sans configurer de compte IA personnel. Un contrat de correction commun (énoncé, critères, réponses et verdict par réponse) permet d’ajouter ou de remplacer un fournisseur par un adaptateur. L’accès API reste côté service et ses secrets ne figurent ni dans le quiz ni dans les interfaces ou les journaux. Le fournisseur reçoit les éléments nécessaires à la correction, sans pseudo ni identifiant de joueur. Le choix du modèle, les fournisseurs suivants, les quotas et la conservation des données restent à arbitrer.
+- Lorsque le Pixel héberge la partie, l’appel au service de correction reste distinct du trafic de jeu local. La correction distante nécessite un accès Internet depuis l’hôte. L’hôte de jeu conserve l’autorité sur les réponses et les scores.
+- Avant de lancer une partie avec des questions configurées pour l’IA, vérifier que l’accès choisi fonctionne. En cas d’indisponibilité, prévenir l’animateur et lui proposer une correction de secours sans IA ou le report du lancement.
+- Pendant la question, l’hôte enregistre les réponses. À la clôture, il les rend disponibles dans l’espace animateur et lance leur correction en arrière-plan via le service. L’interface de l’animateur affiche l’état de la correction et les verdicts par réponse.
+- Dans une manche, permettre d’enchaîner avec une autre question pendant la correction. L’éditeur peut suggérer de placer une question sans IA après une question à correction IA, pour laisser du temps au traitement. L’enchaînement reste un choix de création et de pilotage. La correction restant en attente à la fin de la manche est signalée à l’animateur.
+- Un résultat ambigu ou un échec est signalé à l’animateur, qui peut modifier un verdict ou choisir **Interrompre et corriger manuellement**. L’attente seule ne déclenche pas la bascule. Un verdict IA reçu après ce choix ne peut pas écraser la correction manuelle. Les scores et classements concernés attendent les corrections. La durée du traitement de l’IA n’entre pas dans le temps de réponse du joueur.
 
 ## 3. Mode équipe
 - Mode individuel ou équipe fixé pour l'ensemble du quiz.
@@ -61,7 +88,7 @@ Dès la clôture autoritaire (toutes les réponses initiales fournies, échéanc
 - Chaque joueur choisit « Sur place » ou « À distance » en rejoignant ; changement uniquement entre questions. Équipes mixtes possibles.
 - Sur place : son sur le seul appareil de l'animateur et diffusion collective ; images/vidéos sur écran commun et téléphones, vidéos locales muettes.
 - À distance : médias et son sur le téléphone du joueur. Synchronisation légère avec chronomètre commun ; priorité à la fluidité plutôt qu'à la synchronisation à la milliseconde ou à l'anti-triche.
-- Préchargement de l'ensemble des questions et médias sur les téléphones depuis la salle d'attente ; barre de progression et état « prêt ».
+- Dès leur arrivée dans la salle d’attente, les joueurs préchargent les ressources de la copie figée qui leur sont destinées. Ils voient une barre de progression et un état « prêt ».
 - Pas de nouveau joueur après lancement ; reconnexion autorisée pour les joueurs déjà admis.
 - L'animateur peut exclure les joueurs dont le préchargement est incomplet avant le lancement ; ils ne peuvent plus rejoindre après le début.
 - Ambiances prédéfinies et effets sonores facultatifs, uniquement sur l'appareil de l'animateur ; coupure possible à tout moment.

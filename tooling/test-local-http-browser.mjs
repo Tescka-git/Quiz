@@ -1,4 +1,5 @@
 /** Sonde jouable HTTP sur IPv4 privée réelle, sans exception navigateur. */
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {networkInterfaces,tmpdir} from 'node:os';
 import {mkdtemp,rm,mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -31,7 +32,7 @@ try{
  await host.locator('#start').click();
  for(let i=1;i<=3;i++){
    await player.waitForFunction(number=>document.getElementById('question-number').textContent==='Question '+number+' / 3',i);
-   await player.locator('#choices input').first().check();
+   await player.locator('#choices input').first().check();await confirmSelectedAnswer(player);
    await player.waitForFunction(points=>document.getElementById('ranking').textContent.replace(/\s/g,'').includes(String(points)),i*1000);
    if(i<3){await host.locator('#show-ranking').click();await host.locator('#next').click();}
  }

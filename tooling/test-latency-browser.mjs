@@ -1,4 +1,5 @@
 /** Sonde et réponse réelles, puis collecte et archive SQLite/WS de test ; aucun appareil simulé comme validé. */
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,readdir,readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -17,18 +18,45 @@ try{
  await hc.addInitScript(()=>{localStorage.setItem('kuikuiz.debug.laboratory','1');localStorage.setItem('kuikuiz.debug.network','wifi');});
  await pc.addInitScript(()=>localStorage.setItem('kuikuiz.debug.network','mobile-lte-5g'));
  const host=await hc.newPage(),player=await pc.newPage(),errors=[];for(const p of [host,player])p.on('pageerror',e=>errors.push(e.message));
+ const writes=[];player.on('websocket',socket=>socket.on('framesent',({payload})=>{
+   const bytes=Buffer.byteLength(payload),message=JSON.parse(String(payload));
+   if(['logs-batch','logs-item'].includes(message.type))writes.push({bytes,message});
+ }));
  const reads=[];host.on('websocket',socket=>socket.on('framesent',({payload})=>{const message=JSON.parse(String(payload));if(['logs-read','logs-server-read'].includes(message.type))reads.push(message);}));
  await host.goto(origin+'/animateur?new=1');await host.locator('#create').click();await host.locator('#game').waitFor({state:'visible'});
  const code=await host.locator('#room-code').textContent();await player.goto(origin+'/joueur?code='+code);await player.locator('#name').fill('Sonde LTE déclarée');await player.locator('#join-form button').click();
  assert.equal(await player.locator('#device-network').inputValue(),'mobile');
+ if(!live){
+   await player.locator('#game').waitFor();
+   await player.evaluate(async()=>{
+     const {journal}=await import('/diagnostic.js');
+     const {roomId}=JSON.parse(localStorage.getItem('kuikuiz.mock.player'));
+     for(let i=0;i<250;i++)journal.record('collection.test',{roomId,source:'Événement simulé '+i});
+   });
+ }
  for(const p of [host,player])await p.waitForFunction(()=>/Sonde aller-retour.*avant.*: [1-9]/.test(document.getElementById('latency-summary').textContent));
  await host.locator('#start').click();
  for(const p of [host,player])await p.waitForFunction(()=>/Sonde aller-retour.*pendant.*: [1-9]/.test(document.getElementById('latency-summary').textContent));
- await player.locator('.choice').filter({hasText:'Mars'}).click();await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
- await host.locator('#diagnostics').evaluate(e=>e.open=true);await host.locator('#open-journal').click();await host.locator('#collect-logs').click();
+ await player.locator('.choice').filter({hasText:'Mars'}).click();await confirmSelectedAnswer(player);
+ await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
+ await host.locator('#diagnostics').evaluate(e=>e.open=true);await host.locator('#open-journal').click();
+ const uploadStarted=Date.now();await host.locator('#collect-logs').click();
  await host.waitForFunction(()=>document.getElementById('collection-status').textContent.includes('reçu'));
+ const uploadMs=Date.now()-uploadStarted;
  const started=Date.now(),waiting=host.waitForEvent('download');await host.locator('#export-collection').click();const download=await waiting;
  const stream=await download.createReadStream();let body='';for await(const chunk of stream)body+=chunk.toString();const exported=JSON.parse(body),durationMs=Date.now()-started;
+ if(!live){
+   let next=0;
+   for(const {bytes,message} of writes){
+     assert.equal(message.type,'logs-batch');assert.ok(bytes<=4096);
+     assert.equal(message.index,next);assert.ok(message.events.length>=1&&message.events.length<=10);
+     next+=message.events.length;
+   }
+   assert.equal(next,exported.participants[0].events.length);
+   assert.equal(exported.participants[0].events.filter(e=>e.event==='collection.test').length,250);
+   assert.ok(writes.length<next);
+   console.log(JSON.stringify({uploadMs,dataMessages:writes.length,events:next}));
+ }
  const reports=[exported.server,...exported.participants.filter(p=>p.received)];
  assert.equal(reads.length,reports.reduce((n,r)=>n+Math.ceil(r.events.length/20),0));
  assert.ok(reads.every(r=>r.count>=1&&r.count<=20));

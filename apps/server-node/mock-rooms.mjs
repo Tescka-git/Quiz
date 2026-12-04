@@ -102,7 +102,7 @@ export class MockRooms {
     if(['buzz','buzzer-arm','buzzer-close'].includes(message.type))throw Error('forbidden');
     const frozenQuestion=JSON.parse(this.room(id).question_json);
     const previous=this.state(id);
-    if(['quiz-buzz','quiz-buzzer-arm','quiz-buzzer-judge'].includes(message.type)){
+    if(['quiz-buzz','quiz-buzzer-arm','quiz-buzzer-judge','quiz-buzzer-unblock'].includes(message.type)){
       const command=this.project.oralCommand(identity,message,previous);
       if(command.error)throw Error(command.error);
       if(command.status)return {state:previous,status:command.status,confirmed:false};
@@ -111,6 +111,11 @@ export class MockRooms {
     }
     const command=this.project.command(identity,message,Boolean(previous));if(command.error)throw new Error(command.error);
     if(command.type==='sync')return;
+    if(command.type==='show-ranking')return this.store.transaction(()=>{
+      const state=this.project.showRanking(this.state(id),message.questionId);
+      if(!state)throw Error('forbidden');
+      this.store.save(id,state);
+    });
     if(command.type==='podium'){
       const state=this.state(id);
       if(state.current.phase!=='closed'||state.completed.length+1!==state.questions.length||message.questionId!==state.current.question.id)throw new Error('forbidden');

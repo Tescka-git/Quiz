@@ -7,6 +7,7 @@ namespace KuikuizQuizBuzzer {
     | { type: 'arm'; clearExclusions?: boolean }
     | { type: 'buzz'; round: number; playerId: string; submissionId: string }
     | { type: 'judge'; submissionId: string; correct: boolean }
+    | { type: 'unblock'; playerId: string }
     | { type: 'pause' }
     | { type: 'close' }
     | { type: 'checkpoint' };
@@ -49,7 +50,7 @@ namespace KuikuizQuizBuzzer {
 
   export function applyQuiz(quiz: Quiz, command: QuizCommand, nowMs: number, questionId: string): KuikuizEngine.QuizResult {
     if(questionId!==quiz.current.question.id)return {state:quiz,status:'stale-question',questionId};
-    const oralCommand=['buzz','judge','arm'].includes(command.type);
+    const oralCommand=['buzz','judge','arm','unblock'].includes(command.type);
     if(quiz.oralTurn&&command.type!=='next'){
       if(command.type==='answer')return {state:quiz,status:'wrong-question-type',questionId};
       const oral=apply({...quiz.oralTurn,question:quiz.current},command.type==='resume'?{type:'arm'}:command as Command,nowMs);
@@ -68,6 +69,7 @@ namespace KuikuizQuizBuzzer {
       excluded:player!==undefined&&excluded.includes(player),
       speaker:turn?roster.find(p=>p.id===turn.playerId)?.name:null,
       ownTurn:Boolean(turn&&turn.playerId===player),canClear:host&&excluded.length>0,
+      blockedPlayer:host&&excluded.length?roster.find(p=>p.id===excluded[0]):undefined,
       turnId:host?turn?.submissionId:undefined,
       correction:host&&phase==='speaking'||phase==='closed'?correction:undefined,
     };
@@ -100,6 +102,11 @@ namespace KuikuizQuizBuzzer {
     switch (command.type) {
       case 'checkpoint':
         return { state, status: 'checkpoint' };
+      case 'unblock': {
+        if (state.phase !== 'waiting' && state.phase !== 'armed') return { state, status: 'invalid-phase' };
+        if (!state.excluded.includes(command.playerId)) return { state, status: 'not-excluded' };
+        return { state: { ...state, excluded: state.excluded.filter(id => id !== command.playerId) }, status: 'unblocked' };
+      }
       case 'pause': {
         if (state.phase !== 'armed') return { state, status: 'invalid-phase' };
         const question = KuikuizEngine.apply(clock, { type: 'pause' }, nowMs).state;

@@ -10,6 +10,10 @@ export function parseClientMessage(raw) {
   if (!message || Array.isArray(message) || message.v !== 1) throw new Error('invalid-message');
   const { type } = message;
   if(type==='latency-probe'&&typeof message.id==='string'&&/^[a-f0-9]{24}$/.test(message.id))return {v:1,type,id:message.id};
+  if(Number.isSafeInteger(message.round)&&message.round>0){
+    if(type==='buzzer-test-schedule')return {v:1,type,round:message.round};
+    if(type==='buzzer-test-clock'&&typeof message.id==='string'&&/^[a-f0-9]{24}$/.test(message.id))return {v:1,type,id:message.id,round:message.round};
+  }
   if (type === 'join' && text(message.code, 12) && text(message.name, 24) && message.name.trim().length)
     return {v:1,type,code:message.code.toUpperCase(),name:message.name.trim()};
   if ((type === 'host' || type === 'player') && text(message.roomId) && text(message.token))
@@ -21,6 +25,8 @@ export function parseClientMessage(raw) {
   if(text(message.questionId,32)){
     if(type==='quiz-buzzer-arm'&&typeof message.clearExclusions==='boolean'&&Number.isSafeInteger(message.round)&&message.round>=0)
       return {v:1,type,questionId:message.questionId,round:message.round,clearExclusions:message.clearExclusions};
+    if(type==='quiz-buzzer-unblock'&&text(message.playerId,64)&&Number.isSafeInteger(message.round)&&message.round>=0)
+      return {v:1,type,questionId:message.questionId,round:message.round,playerId:message.playerId};
     if(type==='quiz-buzz'&&Number.isSafeInteger(message.round)&&message.round>0&&text(message.submissionId,64))
       return {v:1,type,questionId:message.questionId,round:message.round,submissionId:message.submissionId};
     if(type==='quiz-buzzer-judge'&&text(message.submissionId,64)&&typeof message.correct==='boolean')
@@ -35,17 +41,20 @@ export function parseClientMessage(raw) {
   // Lecture diagnostique bornée ; sans count, conserver le protocole unitaire historique.
   const readCount=message.count===undefined||Number.isSafeInteger(message.count)&&message.count>=1&&message.count<=20;
   if(type==='logs-server-read'&&readCount&&text(message.collectionId,64)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,index:message.index,...(message.count===undefined?{}:{count:message.count})};
-  if(['logs-begin','logs-item','logs-end','logs-fail','logs-read'].includes(type)&&text(message.collectionId,64)){
+  if(['logs-begin','logs-item','logs-batch','logs-end','logs-fail','logs-read'].includes(type)&&text(message.collectionId,64)){
     if(type==='logs-read'&&readCount&&text(message.playerId)&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300)return {v:1,type,collectionId:message.collectionId,playerId:message.playerId,index:message.index,...(message.count===undefined?{}:{count:message.count})};
     if(text(message.transferId,64)){
       if(type==='logs-begin'&&Number.isSafeInteger(message.count)&&message.count>=0&&message.count<=300)return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,count:message.count,metadata:message.metadata,truncated:message.truncated===true};
       if(type==='logs-item'&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300&&message.event&&typeof message.event==='object')return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,index:message.index,event:message.event};
+      if(type==='logs-batch'&&Number.isSafeInteger(message.index)&&message.index>=0&&message.index<300&&
+        Array.isArray(message.events)&&message.events.length>=1&&message.events.length<=10&&message.index+message.events.length<=300)
+        return {v:1,type,collectionId:message.collectionId,transferId:message.transferId,index:message.index,events:message.events};
       if(type==='logs-end'||type==='logs-fail')return {v:1,type,collectionId:message.collectionId,transferId:message.transferId};
     }
   }
   if(type==='prepared'&&text(message.roomId)&&text(message.revision,64)&&typeof message.ready==='boolean'&&Number.isSafeInteger(message.check??0)&&(message.check??0)>=0)return {v:1,type,roomId:message.roomId,revision:message.revision,ready:message.ready,check:message.check??0};
   if (['start','sync'].includes(type)) return {v:1,type};
-  if (['pause','resume','reveal','next','podium'].includes(type) && text(message.questionId,32)) return {v:1,type,questionId:message.questionId};
+  if (['pause','resume','reveal','next','podium','show-ranking'].includes(type) && text(message.questionId,32)) return {v:1,type,questionId:message.questionId};
   if (type === 'answer' && text(message.questionId,32) && text(message.submissionId,64) && text(message.option,32))
     return {v:1,type,questionId:message.questionId,submissionId:message.submissionId,option:message.option};
   throw new Error('invalid-message');

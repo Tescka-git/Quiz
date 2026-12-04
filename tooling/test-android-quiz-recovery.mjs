@@ -1,3 +1,4 @@
+import {confirmSelectedAnswer} from './browser-test-answer.mjs';
 import {chromium} from 'playwright-core';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -23,6 +24,7 @@ try{
   for(const [number,choice] of [[1,'Mars'],[2,'Pacifique']]){
     await player.waitForFunction(n=>document.getElementById('question-number').textContent===`Question ${n} / 3`,number);
     await player.getByRole('radio',{name:choice,exact:true}).check();
+    await confirmSelectedAnswer(player);
     await player.waitForFunction(()=>document.getElementById('receipt').textContent==='Réponse confirmée et enregistrée.');
     if(number===1){await host.locator('#reveal').click();await host.locator('#results').waitFor({state:'visible'});await host.locator('#next').click();}
   }
@@ -41,7 +43,7 @@ try{
   assert.equal(await player.locator('#results').isHidden(),true);
   const newPid=(await shell('pidof','fr.kuikuiz.probe')).stdout.trim();assert.notEqual(newPid,oldPid);
   await host.locator('#reveal').click();await player.locator('#results').waitFor({state:'visible'});assert.match(await player.locator('#ranking').innerText(),/2[\s\u202f\u00a0]?000/);
-  await host.locator('#next').click();await player.getByRole('radio',{name:'Six',exact:true}).check();
+  await host.locator('#next').click();await player.getByRole('radio',{name:'Six',exact:true}).check();await confirmSelectedAnswer(player);
   await host.waitForFunction(()=>document.getElementById('answer-count').textContent==='1 / 2 réponses confirmées');await host.locator('#reveal').click();
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Partie terminée');assert.match(await player.locator('#ranking').innerText(),/3[\s\u202f\u00a0]?000/);
   const report={date:new Date().toISOString(),origin,result:'PASS',oldPid,newPid,questionAtStop:2,score:3000,
