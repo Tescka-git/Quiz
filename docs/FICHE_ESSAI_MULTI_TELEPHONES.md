@@ -61,6 +61,21 @@ Pour un essai isolé, couper le Wi-Fi habituel et les données mobiles du Pixel,
 
 ## Parcours court
 
+### Essai improvisé entre collègues
+
+**4 décembre 2026.** Jouer deux parties avec les téléphones disponibles, idéalement une dizaine, dont des iPhone. Compter les joueurs réellement inscrits à chaque partie. Activer le **mode laboratoire** avant chaque création, prévenir les collègues de la collecte et utiliser des pseudos d’essai.
+
+| Partie | Montage | À vérifier avant de lancer |
+| --- | --- | --- |
+| `Collegues-Internet` | Raspberry sur https://jeu.ddns.net. Chacun garde son accès Wi-Fi ou mobile. Choisir **Culture générale — entre collègues · 10 questions** et **Réseaux mixtes** si applicable. | Faire déclarer le réseau dans Diagnostic sur chaque téléphone. Attendre **Prêt à jouer** pour tous. Vérifier le classement avec le score dégressif. |
+| `Collegues-Pixel-Local` | Dans l’application du Pixel 0.52, choisir **Local**, le point d’accès et **Musique 1 · 10 questions**. Chaque bonne réponse vaut 1 000 points. Le Pixel garde son accès Internet et les joueurs peuvent laisser leurs données mobiles actives. | Rejoindre le **Wi-Fi du Pixel avant de scanner le QR**. Le lien doit commencer par `http://` et viser l’IP du point d’accès du Pixel. Sur un Android et un iPhone avec Safari, vérifier **Jeu local vérifié** puis **Prêt à jouer**. Si Safari demande l’accès au réseau local, l’autoriser pour cet essai. |
+
+1. Jouer normalement. Si le temps le permet, pendant une pause, faire quitter puis retrouver le réseau à **un joueur déjà inscrit**. Vérifier qu’il retrouve la même salle et ses points. Noter le pseudo, l’heure, la question et le message affiché en cas d’incident.
+2. Après **chaque** podium, garder les pages ouvertes. Dans **Diagnostic → Journal / exporter**, choisir **Collecter les journaux**, puis noter combien ont été reçus. Choisir **Enregistrer la collecte sur le serveur** et attendre la confirmation. Si le bouton manque ou si l’envoi échoue, enregistrer le JSON local avant de fermer la salle ou d’arrêter l’hôte. Pour un incident avant inscription, récupérer aussi le journal individuel.
+3. Rapporter l’effectif par partie, les versions affichées, le nombre de journaux reçus et les incidents. Les deux parties comparent des montages complets avec des quiz et barèmes différents. Un essai d’autonomie avec Internet coupé peut se faire séparément.
+
+### Scénario de validation avec le quiz classique
+
 1. **Accueil et préparation.** Activer le laboratoire, décrire l’essai et créer une salle, puis faire rejoindre tous les joueurs par QR ou code. Attendre « Prêt à jouer » et vérifier les présents côté animateur. Ne pas lancer avec un appareil manquant ou une préparation incomplète ; ne pas chercher à ajouter un nouveau joueur après lancement.
 2. **Question 1.** Tous répondent **Mars**. Vérifier l’enregistrement et 1 000 points par joueur après révélation. Une réponse envoyée n’est confirmée qu’après accusé de l’hôte.
 3. **Reprise contrôlée.** Lancer la question 2 et mettre immédiatement en pause avant les réponses. Sur un seul joueur déjà inscrit, couper puis remettre le Wi-Fi et retrouver le bon réseau. Observer le statut, le temps approximatif de retour et la conservation des 1 000 points. Puis recharger sa page : il doit reprendre la même partie en pause sans ressaisir code et pseudo. Noter le premier écart ; ne pas cumuler plusieurs incidents en même temps.

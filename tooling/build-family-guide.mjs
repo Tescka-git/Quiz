@@ -21,7 +21,12 @@ function markdown(source){
   for(let i=0;i<lines.length;i++){
     const line=lines[i].trim();if(!line){close();continue;}
     const heading=/^(#{1,3}) (.*)/.exec(line);
-    if(heading){close();output+='<h'+heading[1].length+'>'+inline(heading[2])+'</h'+heading[1].length+'>';continue;}
+    if(heading){
+      close();
+      const anchor=heading[2]==='Essai improvisé entre collègues'?' id="essai-collegues"':'';
+      output+='<h'+heading[1].length+anchor+'>'+inline(heading[2])+'</h'+heading[1].length+'>';
+      continue;
+    }
     if(line.startsWith('|')){
       close();const rows=[];while(i<lines.length&&lines[i].trim().startsWith('|'))rows.push(lines[i++].trim().split('|').slice(1,-1).map(s=>s.trim()));i--;
       output+='<div class="table-scroll"><table><thead><tr>'+rows[0].map(cell=>'<th>'+inline(cell)+'</th>').join('')+'</tr></thead><tbody>';

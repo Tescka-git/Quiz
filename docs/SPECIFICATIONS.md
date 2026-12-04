@@ -180,7 +180,7 @@ Premier lot : fiche de session d’essai (nom, scénario, réseau déclaré, ide
 
 ## Mode buzzer — règles validées le 25 novembre 2026
 
-Statut : premier mode Buzzer intégré aux salles en préparation 0.28 ; recette physique restante. Buzzer dans les questions, correction orale, points et médias encore à développer.
+Statut : buzzer autonome disponible depuis la 0.28. Premier [quiz mixte avec jugement oral et score](QUIZ_ESSAI_METAL.md) testé dans Chrome, déployé sur la Raspberry et embarqué avec le même moteur dans l’APK 0.54. Essai physique en hébergement Android, médias et tic sonore restent à faire.
 
 ### Buzzer intégré au quiz
 

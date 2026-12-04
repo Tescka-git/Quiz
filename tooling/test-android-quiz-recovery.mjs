@@ -35,7 +35,7 @@ try{
   const button=xml.match(/<node[^>]*text="HÉBERGER LA MAQUETTE DE QUIZ"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   if(!button)throw new Error('Commande de démarrage non trouvée ; aucun appui approximatif effectué.');
   await shell('input','tap',String(Math.round((+button[1]+ +button[3])/2)),String(Math.round((+button[2]+ +button[4])/2)));
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause',null,{timeout:45000});
+  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Jeu en pause',null,{timeout:45000});
   assert.equal(await player.getByRole('radio',{name:'Pacifique',exact:true}).isChecked(),true);
   assert.equal(await player.getByRole('radio',{name:'Pacifique',exact:true}).isDisabled(),true);
   assert.equal(await player.locator('#results').isHidden(),true);

@@ -16,10 +16,12 @@ import { createHash,randomBytes } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
+import {colleaguesTitle} from './colleagues-quiz.mjs';
+import {metalTitle} from './metal-quiz.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
-const HOST_VERSION='0.48';
-export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash}={}) {
+const HOST_VERSION='0.54';
+export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash,androidLabDownload,mixedQuiz=false}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
   if(createHash('sha256').update(bytes).digest('hex')!==manifest.sha256)throw new Error('Invalid engine hash');
@@ -27,6 +29,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const buzzerHash=JSON.parse(await readFile(new URL('../../artifacts/buzzer/manifest.json',import.meta.url),'utf8')).sha256;
   if(createHash('sha256').update(buzzerBytes).digest('hex')!==buzzerHash)throw Error('Invalid buzzer hash');
   const context=createContext(Object.create(null));runInContext(bytes.toString(),context);runInContext(buzzerBytes.toString(),context);
+  if(mixedQuiz)runInContext(await readFile(new URL('../../artifacts/quiz-buzzer/quiz-buzzer.js',import.meta.url),'utf8'),context);
   runInContext(await readFile(new URL('../../packages/protocol/mock-presentation.js',import.meta.url),'utf8'),context);
   runInContext(await readFile(new URL('../../packages/protocol/log-collection.js',import.meta.url),'utf8'),context);
   // Le protocole de collecte est servi depuis sa source canonique, pas depuis une copie divergente.
@@ -43,10 +46,10 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     }catch{hostFilesReady=false;}
   };
   await checkHostResources();
-  const store=new SqliteQuizStore(filename,context.KuikuizEngine);
+  const store=new SqliteQuizStore(filename,context.KuikuizEngine,context.KuikuizQuizBuzzer);
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
-    {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
+    {snapshot:context.kuikuizSnapshot,command:context.kuikuizCommand,oralCommand:context.kuikuizOralCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
   const routes=new Map([['/guide-famille','guide-famille.html'],['/guide-famille.css','guide-famille.css'],['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/hosting.js','hosting.js'],['/route-audit.js','route-audit.js'],['/route-audit-ui.js','route-audit-ui.js'],['/latency.js','latency.js'],['/latency-ui.js','latency-ui.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
     ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/laboratory.js','laboratory.js'],['/saved-access.js','saved-access.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
@@ -61,9 +64,16 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     try {
       if(expected&&request.headers.host!==expected.host){response.writeHead(421).end();return;}
       const path=new URL(request.url,'http://localhost').pathname;
+      const download=androidLabDownload?.get(path);
+      if(expected&&tls&&download&&request.method==='GET'){
+        const apk=await download.read();
+        if(!apk){response.writeHead(404).end();return;}
+        response.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':`attachment; filename="${download.name}"`,'Content-Length':apk.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(apk);
+        return;
+      }
       if(path==='/api/collections/import'&&request.method==='POST'){if(!receiveCollection){response.writeHead(404).end();return;}await receiveCollection(request,response);return;}
       if(path==='/connection.json'&&request.method==='GET'){
-        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',latencyProbe:true,hostPlatform:'Node.js',hostMode:'server',hostInstanceId:diagnosticId,hostVersion:HOST_VERSION,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
+        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',latencyProbe:true,hostPlatform:'Node.js',hostMode:'server',hostInstanceId:diagnosticId,hostVersion:HOST_VERSION,colleaguesQuiz:true,mixedQuiz,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
       }
       if(path==='/api/collections/archive'&&request.method==='POST'){
         if(!archive){response.writeHead(404).end();return;}
@@ -91,7 +101,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         if(expected&&rooms.db.prepare('SELECT count(*) AS n FROM mock_rooms').get().n>=publicRoomLimit){response.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'room-limit'}));return;}
         if(expected&&Date.now()-lastCreation<2000){response.writeHead(429,{'Retry-After':'2','Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'create-rate-limit'}));return;}
         const quiz=new URL(request.url,'http://localhost').searchParams.get('quiz')||'classic';
-        if(!['classic','music','music2'].includes(quiz)){response.writeHead(400).end();return;}
+        if(!['classic','music','music2','colleagues'].includes(quiz)&&!(mixedQuiz&&mode==='quiz'&&quiz==='metal')){response.writeHead(400).end();return;}
         const created=rooms.create(mode,Boolean(expected),quiz);if(expected)lastCreation=Date.now();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
@@ -126,7 +136,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     state.preparation=context.kuikuizPreparation(preparationManifest,hostFilesReady,state.players,readyPlayers,
       socket.identity.role==='host'?socket.prepared===preparationManifest.version:hostPrepared,socket.prepared===preparationManifest.version);
     const firstQuestion=JSON.parse(rooms.room(socket.identity.roomId).question_json)[0]?.id||'';
-    state.preparation.quizTitle=firstQuestion.startsWith('music2-')?'Musique — encore un tour':firstQuestion.startsWith('music-')?'Musique — tous les âges':'Culture générale';
+    state.preparation.quizTitle=firstQuestion.startsWith('metal-')?metalTitle:firstQuestion.startsWith('colleagues-')?colleaguesTitle:firstQuestion.startsWith('music2-')?'Musique — encore un tour':firstQuestion.startsWith('music-')?'Musique — tous les âges':'Culture générale';
     state.preparation.check=checks.get(socket.identity.roomId)||0;state.preparation.launchPending=pendingStarts.has(socket.identity.roomId);
     const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
     // L’ancienne socket peut survivre à une coupure ; seule la plus récente téléverse le journal.
@@ -225,6 +235,9 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         const result=rooms.command(socket.identity,message,view(socket).preparation);
         if(message.type!=='sync')record(socket.identity,'command.completed',{type:message.type,round:message.round,questionId:message.questionId,submissionId:message.submissionId,confirmed:result?.confirmed,status:result?.status});
         if(message.type==='buzz')send(socket,{v:1,type:'buzz-result',round:message.round,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
+        if(['quiz-buzz','quiz-buzzer-judge','quiz-buzzer-arm'].includes(message.type)){
+          send(socket,{v:1,type:'quiz-buzzer-result',action:message.type,questionId:message.questionId,round:message.round,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
+        }
         if(message.type==='answer')send(socket,{v:1,type:'answer-result',round:message.round,questionId:message.questionId,submissionId:message.submissionId,
           confirmed:result.confirmed,status:result.status});
         if(message.type==='answer')record(socket.identity,'answer.confirmation-sent',{round:message.round,questionId:message.questionId,submissionId:message.submissionId,confirmed:result.confirmed,status:result.status});
@@ -247,7 +260,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const secure=process.argv.includes('--https');
   const tls=secure?{pfx:await readFile(new URL('../../.tools/tls/pc.p12',import.meta.url)),
     passphrase:(await readFile(new URL('../../.tools/tls/password.txt',import.meta.url),'utf8')).trim()}:undefined;
-  const app=await createMockServer({filename:fileURLToPath(new URL('quiz-v4.sqlite',directory)),tls});
+  const app=await createMockServer({filename:fileURLToPath(new URL('quiz-v4.sqlite',directory)),tls,mixedQuiz:true});
   app.server.listen(4180,secure?'0.0.0.0':'127.0.0.1',()=>console.log(secure?'Kuikuiz HTTPS local : port 4180. Certificat de test existant.':'Kuikuiz : http://localhost:4180'));
   for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>app.stop().then(()=>process.exit(0)));
 }

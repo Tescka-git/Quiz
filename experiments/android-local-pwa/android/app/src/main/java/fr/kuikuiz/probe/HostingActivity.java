@@ -71,8 +71,11 @@ public final class HostingActivity extends Activity {
         operation=select(layout,"Mode de fonctionnement","Local · ce téléphone héberge","Serveur Internet");
         resume=new Button(this);resume.setText("Reprendre ma partie");layout.addView(resume);resume.setOnClickListener(v->resume());
         resumeHint=new TextView(this);layout.addView(resumeHint);
-        quiz=select(layout,"Choix du quiz","Culture générale · 3 questions","Musique 1 · 5 questions","Musique 2 · 5 questions");
-        mode.setSelection("buzzer".equals(param("mode"))?1:0);quiz.setSelection("music2".equals(param("quiz"))?2:"music".equals(param("quiz"))?1:0);
+        quiz=select(layout,"Choix du quiz","Culture générale · 3 questions","Musique 1 · 10 questions","Musique 2 · 5 questions",
+            "Culture générale — entre collègues · 10 questions","Metal en live · 10 questions");
+        mode.setSelection("buzzer".equals(param("mode"))?1:0);
+        int selectedQuiz=java.util.Arrays.asList("classic","music","music2","colleagues","metal").indexOf(param("quiz"));
+        quiz.setSelection(Math.max(0,selectedQuiz));
         preparationPanel=new LinearLayout(this);preparationPanel.setOrientation(LinearLayout.VERTICAL);layout.addView(preparationPanel);
         preparationState=new TextView(this);preparationState.setTextSize(18);preparationPanel.addView(preparationState);
         preparationProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);preparationProgress.setMax(100);preparationPanel.addView(preparationProgress);
@@ -96,10 +99,12 @@ public final class HostingActivity extends Activity {
         trialFields=new LinearLayout(this);trialFields.setOrientation(LinearLayout.VERTICAL);layout.addView(trialFields);
         trialLabel=new EditText(this);trialLabel.setHint("Nom de l’essai (facultatif)");trialFields.addView(trialLabel);
         trialScenario=new EditText(this);trialScenario.setHint("Scénario (facultatif)");trialFields.addView(trialScenario);
-        trialNetwork=select(trialFields,"Réseau de l’essai","Non renseigné","Wi-Fi local du serveur","Autre réseau Wi-Fi","Données mobiles (3G / 4G / 5G)","Point d’accès de l’animateur","Réseaux mixtes","Autre réseau");
+        trialNetwork=select(trialFields,"Réseau de l’essai","Non renseigné","Wi-Fi local du serveur","Autre réseau Wi-Fi","Réseau mobile","Point d’accès de l’animateur","Réseaux mixtes","Autre réseau");
         for(EditText field:new EditText[]{trialLabel,trialScenario}){field.setSingleLine(true);field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});}
         trialLabel.setText(param("label"));trialScenario.setText(param("scenario"));
-        for(int i=1;i<trialNetwork.getCount();i++)if(trialNetwork.getItemAtPosition(i).equals(param("network")))trialNetwork.setSelection(i);
+        String declaredNetwork=param("network");
+        if("Données mobiles (3G / 4G / 5G)".equals(declaredNetwork))declaredNetwork="Réseau mobile";
+        for(int i=1;i<trialNetwork.getCount();i++)if(trialNetwork.getItemAtPosition(i).equals(declaredNetwork))trialNetwork.setSelection(i);
         laboratory.setOnCheckedChangeListener((button,checked)->{getPreferences(MODE_PRIVATE).edit().putBoolean("laboratory",checked).apply();trialFields.setVisibility(checked?android.view.View.VISIBLE:android.view.View.GONE);});
         trialFields.setVisibility(laboratory.isChecked()?android.view.View.VISIBLE:android.view.View.GONE);
         message=new TextView(this);message.setTextIsSelectable(true);layout.addView(message);
@@ -116,7 +121,16 @@ public final class HostingActivity extends Activity {
         launch.setText(local?"Préparer et créer la partie locale":"Créer la partie sur Internet");
         renderPreparation();
     }
-    private String quizKey(){return mode.getSelectedItemPosition()==1?"classic":quiz.getSelectedItemPosition()==2?"music2":quiz.getSelectedItemPosition()==1?"music":"classic";}
+    private String quizKey(){
+        if(mode.getSelectedItemPosition()==1)return "classic";
+        switch(quiz.getSelectedItemPosition()){
+            case 1:return "music";
+            case 2:return "music2";
+            case 3:return "colleagues";
+            case 4:return "metal";
+            default:return "classic";
+        }
+    }
     private void renderPreparation(){
         if(prepare==null||launch==null)return;
         boolean local=operation.getSelectedItemPosition()==0;QuizService.Preparation p=QuizService.preparation();
@@ -243,7 +257,7 @@ public final class HostingActivity extends Activity {
         Uri.Builder url=Uri.parse(origin+"/animateur").buildUpon().appendQueryParameter("new","1")
             .appendQueryParameter("launch","1")
             .appendQueryParameter("mode",mode.getSelectedItemPosition()==1?"buzzer":"quiz")
-            .appendQueryParameter("quiz",quiz.getSelectedItemPosition()==2?"music2":quiz.getSelectedItemPosition()==1?"music":"classic");
+            .appendQueryParameter("quiz",quizKey());
         url.appendQueryParameter("laboratory",laboratory.isChecked()?"1":"0");
         if(laboratory.isChecked())url.appendQueryParameter("label",trialLabel.getText().toString()).appendQueryParameter("scenario",trialScenario.getText().toString())
             .appendQueryParameter("network",trialNetwork.getSelectedItemPosition()==0?"":trialNetwork.getSelectedItem().toString());

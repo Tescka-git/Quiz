@@ -19,6 +19,18 @@ function kuikuizCommand(identity,message,started) {
 }
 function kuikuizAdmission(started){return started?{error:'already-started'}:{allowed:true};}
 
+function kuikuizOralCommand(identity,message,quiz){
+  const player=message.type==='quiz-buzz';
+  if(player?identity.role!=='player':identity.role!=='host')return {error:'forbidden'};
+  if(!quiz)return {error:'not-started'};
+  if(player)return {type:'buzz',playerId:identity.playerId,round:message.round,submissionId:message.submissionId};
+  if(message.type==='quiz-buzzer-arm'){
+    if(message.round!==quiz.oralTurn?.round)return {status:'stale-round'};
+    return {type:'arm',clearExclusions:message.clearExclusions};
+  }
+  return {type:'judge',submissionId:message.submissionId,correct:message.correct};
+}
+
 /** Jamais d'état moteur brut au client. */
 function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=null,podium=false) {
   const state=quiz?quiz.current:null;
@@ -34,6 +46,11 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
   output.remainingMs=Math.max(0,state.question.durationMs-elapsed);
   output.answered=state.answers.length;
   output.question={text:question.text,choices:question.choices};
+  if(quiz.oralTurn){
+    output.quizBuzzer=KuikuizQuizBuzzer.view(quiz,identity.playerId,identity.role==='host',players,question.oralAnswer);
+    output.question.choices=[];
+    if(output.quizBuzzer.obscured)output.question.text='Question au buzzer';
+  }
   const own=state.answers.find(a=>a.playerId===identity.playerId);
   if(own)output.ownAnswer={submissionId:own.submissionId,option:own.option};
   if(state.phase==='closed'){

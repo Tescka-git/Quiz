@@ -1,20 +1,20 @@
 {
-  "version": "fc61ae9a6523c6cd39e5caa6684961679f43ad9404ac0a43df1a3232d0a099b7",
+  "version": "35ef1fd05583dec7a7e3e2a58c7def078fe8e52ce1f679fbdabe169d2a2b9ff6",
   "resources": [
     {
       "url": "/",
-      "bytes": 14446,
-      "sha256": "c74d31469356b3c31581418c92c578900ce90d0e5706eb2000bf89a8c573b30e"
+      "bytes": 14980,
+      "sha256": "90608413b216fbfdea38cf73514ace9fd5ea89c93c57e1da1bd0b7eab00f7e8d"
     },
     {
       "url": "/app.js",
-      "bytes": 48234,
-      "sha256": "09a5ee42dd3bb17cc5c36356b3ae80f1681b00e851365204c21c852bedca5f07"
+      "bytes": 52547,
+      "sha256": "f599de4509b9ba0808252a68daac62eefbd9a4d13a2b2606522a9f85cbb5efb6"
     },
     {
       "url": "/hosting.js",
-      "bytes": 1212,
-      "sha256": "b9d13ee743e5e570c590e8daee754f96306727166ebd6ffcb7ac08cf2118565d"
+      "bytes": 1876,
+      "sha256": "fb749c28e51e43343bd1646fde7eb918dbeea6c004a58632e5fa6ac08167deba"
     },
     {
       "url": "/route-audit.js",
@@ -28,13 +28,13 @@
     },
     {
       "url": "/latency.js",
-      "bytes": 3465,
-      "sha256": "f7c2fb75c925048f8127fdba4eb7fbe6d9dcf755feed30f1841f1dc7f31b92dd"
+      "bytes": 3571,
+      "sha256": "b76028534f37b254703b048ad696828ad2025625f20dab9ee9886f4ab30694b9"
     },
     {
       "url": "/latency-ui.js",
-      "bytes": 2239,
-      "sha256": "2b97fc60be65057b516fbfb421d1636337d6c833e245746a8bebaa802458655a"
+      "bytes": 2217,
+      "sha256": "4bbff62069b54e53a506efa2def9c3868ba4ecc3221ef946fcbd79c3e08a6364"
     },
     {
       "url": "/local-preparation.js",
@@ -84,12 +84,12 @@
     {
       "url": "/diagnostic.js",
       "bytes": 4932,
-      "sha256": "59b3ffcf26793bbfec601f311c52b15b612dab6ce97068f2adea9cd50a7b4c9f"
+      "sha256": "7d4dde512db7e2f0f1c41352ca4b6cbb0ed0932fbb33c780ffbba3676ae8805c"
     },
     {
       "url": "/offline.js",
       "bytes": 4409,
-      "sha256": "e85cf9b7ac969945e763cec68cf0d7326df776afbf48c49a295e4f6c6cbecd31"
+      "sha256": "eed5f8901215e1f75e2ca6ed20315bfa9e66ea96462857bb9cbdc043aa1d8ddb"
     },
     {
       "url": "/preparation.js",
@@ -98,13 +98,13 @@
     },
     {
       "url": "/style.css",
-      "bytes": 30810,
-      "sha256": "5b6f86f109281fcf15023b82ec9a84f409e33ef00f6d365957caa37a3f3a9e30"
+      "bytes": 30396,
+      "sha256": "de5e542fc4fccbe7e190ecdf98821980d39eadb615c8c552509d6b15f783311d"
     },
     {
       "url": "/sw.js",
       "bytes": 3377,
-      "sha256": "91bdcf124ff5bc444995e002743e89c25afc2ce845fa7ffd76c6af7421043e65"
+      "sha256": "cf7c6baa02998b6dc25d694bfc8e4da6cbda52bd278c14a88cf84f0d3c78ef21"
     },
     {
       "url": "/manifest.webmanifest",

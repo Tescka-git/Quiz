@@ -1,10 +1,10 @@
 /** Adaptateur Diagnostic : réseau déclaré, hôte réellement ouvert et synthèse des mesures. */
-import {createLatencyMonitor,networks} from '/latency.js';
+import {createLatencyMonitor,networkCategory} from '/latency.js';
 import {journal,registerJournalFlush} from '/diagnostic.js';
 import {isLaboratory} from '/laboratory.js';
 export function createLatencyUI(send){
   const select=document.getElementById('device-network'),panel=document.getElementById('latency-panel'),output=document.getElementById('latency-summary');
-  try{const saved=localStorage.getItem('kuikuiz.debug.network');if(networks.includes(saved))select.value=saved;}catch{}
+  try{select.value=networkCategory(localStorage.getItem('kuikuiz.debug.network'));}catch{}
   const monitor=createLatencyMonitor({now:()=>performance.now(),send,record:(...args)=>journal.record(...args),id:()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')});
   monitor.configure({network:select.value});
   select.onchange=()=>{monitor.configure({network:select.value});try{localStorage.setItem('kuikuiz.debug.network',select.value);}catch{}render();};

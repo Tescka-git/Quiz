@@ -9,7 +9,7 @@ Référence consolidée : **3 décembre 2026**. [PROGRESS.md](../PROGRESS.md) do
 - HTTP/ws local accepté après étude HTTPS Pixel seul ; ne pas imposer de certificat privé/DNS manuel aux joueurs ni annoncer une impossibilité universelle de HTTPS.
 - Vrai QR code généré, cache d’écrans HTTPS et préparation HTTP en mémoire, collecte et archivage : existent. Leur distribution générale et leur coût à plusieurs appareils ne sont pas acquis.
 - iOS est une cible pour participer, animer et héberger. « Next.js » était une transcription corrigée en « iOS/iPhone », pas un choix de framework.
-- Buzzer hors quiz disponible, réarmement manuel ; le buzzer intégré aux questions et son jugement/exclusion restent à développer.
+- Buzzer hors quiz disponible, réarmement manuel. Le [premier quiz mixte](QUIZ_ESSAI_METAL.md) avec jugement et exclusion est validé en Chrome, déployé sur la Raspberry et intégré à l’APK 0.54. Le parcours physique sur un hôte Android reste à valider.
 
 ## Arbitrages produit à obtenir
 

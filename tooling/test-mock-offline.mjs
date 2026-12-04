@@ -63,7 +63,7 @@ try{
   checks.push('Ressource supprimée hors ligne : préparation signalée incomplète, sans fausse réparation');
 
   await start();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause',null,{timeout:15000});
+  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Jeu en pause',null,{timeout:15000});
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isChecked(),true);
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isDisabled(),true);
   assert.equal(await player.locator('#receipt').innerText(),'Réponse confirmée et enregistrée.');

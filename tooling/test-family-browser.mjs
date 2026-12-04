@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {once} from 'node:events';
 import {createMockServer} from '../apps/server-node/mock-server.mjs';
 const secondQuiz=process.env.KUIKUIZ_TEST_QUIZ==='music2';
+const answers=secondQuiz?[1,3,2,0,1]:[2,1,0,3,2,1,0,3,2,1];
 const directory=await mkdtemp(join(tmpdir(),'kuikuiz-family-'));let browser;
 const app=process.env.KUIKUIZ_ORIGIN?null:await createMockServer({filename:join(directory,'game.sqlite')});
 try{
@@ -34,15 +35,15 @@ try{
     await player.waitForFunction(()=>document.getElementById('lobby-readiness').textContent==='Prêt à jouer');
   }
   await host.waitForFunction(()=>!document.getElementById('start').disabled);await host.locator('#start').click();
-  for(const [index,answer] of (secondQuiz?[1,3,2,0,1]:[2,1,0,3,2]).entries()){
+  for(const [index,answer] of answers.entries()){
     for(const player of players){
-      await player.waitForFunction(n=>document.getElementById('question-number').textContent==='Question '+n+' / 5',index+1);
+      await player.waitForFunction(text=>document.getElementById('question-number').textContent===text,'Question '+(index+1)+' / '+answers.length);
       await player.locator('#choices input').nth(answer).check();
     }
     await host.waitForFunction(points=>document.getElementById('ranking').textContent.replace(/\s/g,'').includes(String(points)),(index+1)*1000);
-    if(index<4){await host.locator('#show-ranking').click();await host.locator('#next').click();}
+    if(index<answers.length-1){await host.locator('#show-ranking').click();await host.locator('#next').click();}
   }
-  await players[0].reload();await players[0].waitForFunction(()=>document.getElementById('ranking').textContent.replace(/\s/g,'').includes('5000'));
+  await players[0].reload();await players[0].waitForFunction(points=>document.getElementById('ranking').textContent.replace(/\s/g,'').includes(points),String(answers.length*1000));
   await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#open-journal').click();await host.locator('#collect-logs').click();
   await host.waitForFunction(()=>[1,2,3].every(n=>document.getElementById('collection-status').textContent.includes('Famille'+n+' — reçu')),null,{timeout:60000});
   const exportStarted=Date.now();const downloaded=host.waitForEvent('download',{timeout:120000});await host.locator('#export-collection').click();const stream=await(await downloaded).createReadStream();let text='';for await(const chunk of stream)text+=chunk.toString();
@@ -58,5 +59,5 @@ try{
   assert.equal(await host.locator('#export-journal').isDisabled(),false);
   await disableTestLaboratory(host,firstAccess);
   assert.deepEqual(errors,[]);
-  console.log('PASS : laboratoire mémorisé, fiche à la création, musique 5 questions, trois joueurs à 5000 points, reprise, collecte et nouvelle salle.');
+  console.log('PASS : musique '+answers.length+' questions, trois joueurs à '+answers.length*1000+' points, reprise, collecte et nouvelle salle.');
 }finally{await browser?.close();await app?.stop();await rm(directory,{recursive:true,force:true});}

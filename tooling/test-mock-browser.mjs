@@ -36,6 +36,8 @@ try{
     if(!request.url().startsWith(origin+'/'))outsideRequests.push(request.url());
   });
   await host.goto(origin+'/animateur');
+  assert.equal(await host.locator('a.family-guide').count(),1);
+  assert.equal(await host.locator('#diagnostics #host-guide').count(),1);
   if(process.env.KUIKUIZ_PUBLIC_TLS!=='1'||process.env.KUIKUIZ_PUBLIC_COLLECTION==='1'){
     await host.locator('#diagnostics').evaluate(el=>el.open=true);await host.locator('#lab-mode').check();await host.locator('#diagnostics').evaluate(el=>el.open=false);
     await host.locator('#setup-trial-label').fill('Essai navigateur');await host.locator('#setup-trial-scenario').fill('Collecte après quiz');await host.locator('#setup-trial-network').selectOption({label:'Wi-Fi local du serveur'});
@@ -89,10 +91,26 @@ try{
   assert.equal(await player.locator('#results').isHidden(),true);
   const beforePause=await player.locator('#choices').boundingBox();
   await host.getByRole('button',{name:'Mettre en pause'}).click();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause');
-  assert.equal(await player.locator('#player-pause').isVisible(),true);
+  await player.locator('#phase-title[data-active="true"]').waitFor({state:'visible'});
+  assert.equal(await player.locator('#phase-title').innerText(),'Jeu en pause');
+  for(const page of [host,player])assert.equal(await page.locator('#choices').evaluate(el=>getComputedStyle(el).filter),'blur(7px)');
   assert.deepEqual(await player.locator('#choices').boundingBox(),beforePause);
   assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isDisabled(),true);
+  if(app){
+    const guestContext=await browser.newContext();
+    try {
+      const guest=await guestContext.newPage();
+      await guest.goto(origin+'/joueur');await guest.locator('#name').fill('Invité');
+      for(const [roomCode,expected] of [['9'.repeat(code.length)===code?'8'.repeat(code.length):'9'.repeat(code.length),'Cette partie n’existe pas'],[code,'La partie a déjà commencé']]){
+        await guest.locator('#code').fill(roomCode);
+        await guest.getByRole('button',{name:'Rejoindre la salle'}).click();
+        const notice=guest.locator('#error');
+        await notice.waitFor({state:'visible'});
+        assert.ok((await notice.innerText()).includes(expected));
+        await notice.waitFor({state:'hidden',timeout:6500});
+      }
+    } finally {await guestContext.close();}
+  }
   await host.getByRole('button',{name:'Reprendre',exact:true}).click();
   await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
   await mkdir('artifacts/mock-preview',{recursive:true});
@@ -204,13 +222,13 @@ try{
   await player.locator('#results').waitFor({state:'visible'});
   await host.locator('#next').click();
   await host.locator('#pause').click();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause');
+  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Jeu en pause');
   assert.equal(await player.locator('#new-room').isHidden(),true);
   await host.locator('#new-room').click();
   await host.locator('#create').click();await host.locator('#room-code').waitFor({state:'visible'});
   assert.notEqual(await host.locator('#room-code').innerText(),nextCode);
   await player.reload();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='⌛ Jeu en pause');
+  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Jeu en pause');
   assert.equal(await player.locator('#room-code').innerText(),nextCode);
   assert.equal(await player.locator('#question-number').innerText(),'Question 2 / 3');
   const thirdCode=await host.locator('#room-code').innerText();

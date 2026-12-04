@@ -1,5 +1,9 @@
 /** Mesures bornées sur une seule horloge client ; aucun calcul de délai aller simple. */
-export const networks=['unknown','wifi','mobile-2g-3g','mobile-lte-5g','hotspot','other'];
+const networks=['unknown','wifi','mobile','hotspot','other'];
+export function networkCategory(value){
+  if(value==='mobile-2g-3g'||value==='mobile-lte-5g')return 'mobile';
+  return networks.includes(value)?value:'unknown';
+}
 export function statistics(values){
   if(!values.length)return {received:0};const sorted=[...values].sort((a,b)=>a-b);
   return {received:values.length,p50Ms:(sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2,p95Ms:sorted[Math.ceil(sorted.length*.95)-1],maxMs:sorted.at(-1)};
@@ -23,7 +27,7 @@ export function createLatencyMonitor({now,send,record,id}){
   function recordGroup(g){record('latency.summary',{...g,...statistics(g.samplesMs),pending:[...pending.values()].filter(p=>p.g===g).length,limit:20});}
   function flush(){expire();for(const g of groups.values())recordGroup(g);}
   return {
-    configure(value){context={...context,...value};context.network=networks.includes(context.network)?context.network:'unknown';},
+    configure(value){context={...context,...value};context.network=networkCategory(context.network);},
     supported(value){supported=value===true;},
     update(value,connected,isVisible=true){
       if(state&&value?.roomId!==state.roomId){flush();groups.clear();pending.clear();}

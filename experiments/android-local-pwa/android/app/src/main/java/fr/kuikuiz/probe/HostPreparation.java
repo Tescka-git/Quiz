@@ -16,6 +16,31 @@ final class HostPreparation {
     private static final String DB="kuikuiz-host-packages.db";
     interface Progress {void update(int percent,String message);}
     static boolean hasSource(Context context){return new java.io.File(context.getFilesDir(),"host-source.json").isFile();}
+    static String quizAsset(String quiz){
+        switch(quiz){
+            case "classic":return "mock-quiz.json";
+            case "music":return "music-quiz.json";
+            case "music2":return "music-quiz-2.json";
+            case "colleagues":return "colleagues-quiz.json";
+            case "metal":return "metal-quiz.json";
+            default:throw new IllegalArgumentException("invalid-message");
+        }
+    }
+
+    static String quizTitle(String quiz){
+        switch(quiz){
+            case "music":return "Musique — tous les âges";
+            case "music2":return "Musique — encore un tour";
+            case "colleagues":return "Culture générale — entre collègues";
+            case "metal":return "Metal en live";
+            default:return "Culture générale";
+        }
+    }
+
+    static String embeddedQuiz(String questionId){
+        for(String quiz:new String[]{"music","music2","colleagues","metal"})if(questionId.startsWith(quiz+"-"))return quiz;
+        return "classic";
+    }
 
     /** Relit les octets réellement servis : APK et éventuel paquet durable, sans accès réseau. */
     static JSONObject inspect(Context context,String quiz,Progress progress) throws Exception {
@@ -26,8 +51,8 @@ final class HostPreparation {
     static JSONObject inspect(Context context,EngineBridge engine,String quiz,Progress progress) throws Exception {
             engine.evaluate(new String(EngineBridge.asset(context,"host-package.js"),StandardCharsets.UTF_8));
             JSONObject stored=read(context,engine);
-            String filename="music".equals(quiz)?"music-quiz.json":"music2".equals(quiz)?"music-quiz-2.json":"mock-quiz.json";
-            String title="music".equals(quiz)?"Musique — tous les âges":"music2".equals(quiz)?"Musique — encore un tour":"Culture générale";
+            String filename=quizAsset(quiz);
+            String title=quizTitle(quiz);
             byte[] image=EngineBridge.asset(context,"media/preparation.svg");
             JSONObject packet="classic".equals(quiz)&&stored!=null?stored:new JSONObject().put("schema",1).put("id",quiz).put("title",title)
                 .put("questions",new org.json.JSONArray(new String(EngineBridge.asset(context,filename),StandardCharsets.UTF_8)))

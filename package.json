@@ -9,7 +9,7 @@
   "scripts": {
     "dev:layout": "node tooling/serve-layout.mjs",
     "test:layout": "node tooling/test-layout.mjs",
-    "dev:mock": "node tooling/buzzer-build.mjs && node tooling/engine-build.mjs && node tooling/prepare-resource-manifest.mjs && node apps/server-node/mock-server.mjs",
+    "dev:mock": "node tooling/buzzer-build.mjs && node tooling/engine-build.mjs && node tooling/build-quiz-buzzer.mjs && node tooling/prepare-resource-manifest.mjs && node apps/server-node/mock-server.mjs",
     "test:mock": "node tooling/buzzer-build.mjs && node --test tests/integration/mock-server.test.mjs",
     "test:mock:browser": "node tooling/buzzer-build.mjs && node tooling/prepare-resource-manifest.mjs && node tooling/test-mock-browser.mjs",
     "test:mock:offline": "node tooling/buzzer-build.mjs && node tooling/prepare-resource-manifest.mjs && node tooling/test-mock-offline.mjs",
@@ -41,6 +41,7 @@
     "test:buzzer:browser": "node tooling/buzzer-build.mjs && node tooling/prepare-resource-manifest.mjs && node tooling/test-buzzer-browser.mjs",
     "test:buzzer:live": "node tooling/test-live-buzzer.mjs",
     "test:latency:browser": "node tooling/test-latency-browser.mjs",
+    "test:metal:browser": "node tooling/test-metal-browser.mjs",
     "test:launcher:browser": "node tooling/test-launcher-browser.mjs",
     "test:route:browser": "node tooling/test-route-audit-browser.mjs",
     "test:android-network": "node tooling/test-local-network-selection.mjs",

@@ -117,9 +117,10 @@ final class QuizHost implements AutoCloseable {
         if(code==null)throw new Exception("Laboratory room codes exhausted");
         String id=token(24),secret=token(24);
         db.beginTransaction();try{
-            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,"music2".equals(quiz)?textAsset("music-quiz-2.json"):"music".equals(quiz)?textAsset("music-quiz.json"):questions.toString()});
+            String content="classic".equals(quiz)?questions.toString():textAsset(HostPreparation.quizAsset(quiz));
+            db.execSQL("INSERT INTO mock_rooms VALUES (?,?,?,?,?)",new Object[]{id,code,hash(secret),engine.sha256,content});
             if("buzzer".equals(mode))db.execSQL("INSERT INTO mock_buzzer VALUES (?,?,?)",new Object[]{id,engine.json("KuikuizBuzzer.create()").toString(),buzzerHash});
-            if(preparedPacket!=null&&"quiz".equals(mode)&&!"music".equals(quiz)&&!"music2".equals(quiz))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
+            if(preparedPacket!=null&&"quiz".equals(mode)&&"classic".equals(quiz))db.execSQL("INSERT INTO mock_room_sources VALUES (?,?)",new Object[]{id,preparedPacket.getString("title")});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         return new JSONObject().put("role","host").put("roomId",id).put("token",secret).put("code",code);
@@ -151,8 +152,10 @@ final class QuizHost implements AutoCloseable {
         }
         boolean selfReady=revision.equals(prepared.get(requester));
         JSONObject result=engine.json("kuikuizPreparation("+resourceManifest+","+hostFilesReady+","+players(id)+","+readyPlayers+","+("host".equals(identity.getString("role"))?selfReady:hostPrepared)+","+selfReady+")");
-        String firstQuestion=new JSONArray(room(id).getString("question_json")).getJSONObject(0).getString("id");boolean music=firstQuestion.startsWith("music-");boolean music2=firstQuestion.startsWith("music2-");
-        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);result.put("quizTitle",music2?"Musique — encore un tour":music?"Musique — tous les âges":source==null?"Culture générale":source.getString("title")).put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
+        String firstQuestion=new JSONArray(room(id).getString("question_json")).getJSONObject(0).getString("id");
+        JSONObject source=row("SELECT title FROM mock_room_sources WHERE room_id=?",id);
+        result.put("quizTitle",source==null?HostPreparation.quizTitle(HostPreparation.embeddedQuiz(firstQuestion)):source.getString("title"))
+            .put("origin",source==null?"Quiz embarqué":"Quiz préparé sur cet hôte");
         result.put("check",preparationChecks.containsKey(id)?preparationChecks.get(id):0).put("launchPending",pendingStarts.containsKey(id));return result;
     }
     private JSONArray onlinePlayers(String id) throws Exception {
@@ -235,17 +238,18 @@ final class QuizHost implements AutoCloseable {
         db.beginTransaction();
         try {
             JSONObject previous=state(id);
-            output=engine.json("KuikuizEngine.applyQuiz("+EngineBridge.value(previous)+","+EngineBridge.value(command)+","+now()+","+JSONObject.quote(questionId)+")");
+            output=engine.json("KuikuizQuizBuzzer.applyQuiz("+EngineBridge.value(previous)+","+EngineBridge.value(command)+","+now()+","+JSONObject.quote(questionId)+")");
             newlyClosed=!"closed".equals(previous.getJSONObject("current").getString("phase"))&&"closed".equals(output.getJSONObject("state").getJSONObject("current").getString("phase"));
             String status=output.getString("status");
-            if("accepted-in-memory".equals(status)){
+            if("accepted-in-memory".equals(status)||"correct".equals(status)){
                 JSONObject answer=output.getJSONObject("answer");
                 db.execSQL("INSERT INTO quiz_answers VALUES (?,?,?,?,?)",new Object[]{id,questionId,answer.getString("submissionId"),answer.getString("playerId"),answer.toString()});
             }
             save(id,output.getJSONObject("state"));
-            boolean confirmed="accepted-in-memory".equals(status)||"duplicate".equals(status);
-            if(confirmed){JSONObject answer=output.getJSONObject("answer");JSONObject stored=row("SELECT answer_json FROM quiz_answers WHERE session_id=? AND question_id=? AND submission_id=?",id,questionId,answer.getString("submissionId"));
+            boolean answerConfirmed=output.has("answer")&&java.util.Arrays.asList("accepted-in-memory","duplicate","correct","duplicate-verdict").contains(status);
+            if(answerConfirmed){JSONObject answer=output.getJSONObject("answer");JSONObject stored=row("SELECT answer_json FROM quiz_answers WHERE session_id=? AND question_id=? AND submission_id=?",id,questionId,answer.getString("submissionId"));
                 if(stored==null||!stored.getString("answer_json").equals(answer.toString()))throw new Exception("Inconsistent stored answer");}
+            boolean confirmed=answerConfirmed||java.util.Arrays.asList("speaker-selected","duplicate-buzz","incorrect","duplicate-verdict").contains(status);
             output.put("confirmed",confirmed);db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         if(newlyClosed)reveals.put(id+":"+questionId,now());
@@ -257,11 +261,14 @@ final class QuizHost implements AutoCloseable {
             JSONArray ids=new JSONArray();for(int i=0;i<roster.length();i++)ids.put(roster.getJSONObject(i).getString("id"));
             JSONArray content=new JSONArray(room(id).getString("question_json"));
             // Le contenu est projeté vers le contrat métier, sans règle de jeu native.
-            JSONArray definitions=new JSONArray();for(int i=0;i<content.length();i++){
+            JSONArray definitions=new JSONArray(),oralIds=new JSONArray();for(int i=0;i<content.length();i++){
                 JSONObject q=content.getJSONObject(i),definition=new JSONObject(q.toString());JSONArray options=new JSONArray(),choices=q.getJSONArray("choices");
+                if(q.has("oralAnswer"))oralIds.put(q.getString("id"));
+                definition.remove("oralAnswer");
                 for(int j=0;j<choices.length();j++)options.put(choices.getJSONObject(j).getString("id"));definition.remove("choices");definition.remove("text");definition.put("options",options);definitions.put(definition);
             }
-            JSONObject initial=engine.json("KuikuizEngine.createQuiz("+definitions+","+ids+","+now()+")");
+            double time=now();
+            JSONObject initial=engine.json("KuikuizQuizBuzzer.enter(KuikuizEngine.createQuiz("+definitions+","+ids+","+time+"),"+time+","+oralIds+")");
             db.execSQL("INSERT INTO quiz_sessions VALUES (?,?)",new Object[]{id,initial.toString()});
     }
     private JSONObject command(JSONObject identity,JSONObject message,WebSocket socket) throws Exception {
@@ -270,6 +277,13 @@ final class QuizHost implements AutoCloseable {
         if(buzzer!=null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))return dispatchBuzzer(identity,message,false);
         if(buzzer==null&&java.util.Arrays.asList("buzz","buzzer-arm","buzzer-close").contains(incoming))throw new Exception("forbidden");
         if(buzzer!=null&&!java.util.Arrays.asList("prepared","start","sync").contains(incoming))throw new Exception("forbidden");
+        if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge").contains(incoming)){
+            JSONObject quiz=state(id);
+            JSONObject oral=engine.json("kuikuizOralCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(quiz==null?"null":EngineBridge.value(quiz))+")");
+            if(oral.has("error"))throw new Exception(oral.getString("error"));
+            if(oral.has("status"))return oral.put("confirmed",false);
+            return dispatch(id,oral,message.getString("questionId"));
+        }
         JSONObject command=engine.json("kuikuizCommand("+EngineBridge.value(identity)+","+EngineBridge.value(message)+","+(state(id)!=null||buzzer!=null&&buzzer.getInt("round")>0)+")");
         if(command.has("error"))throw new Exception(command.getString("error"));
         String type=command.getString("type");
@@ -333,6 +347,10 @@ final class QuizHost implements AutoCloseable {
             JSONObject result=command(identity,parsed,socket);
             if(!"sync".equals(type)){JSONObject detail=new JSONObject(parsed.toString());if(result!=null&&result.has("confirmed")){detail.put("confirmed",result.getBoolean("confirmed")).put("status",result.optString("status",""));}record(identity,"command.completed",detail);}
             if("buzz".equals(type))send(socket,new JSONObject().put("v",1).put("type","buzz-result").put("round",parsed.getInt("round")).put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
+            if(java.util.Arrays.asList("quiz-buzz","quiz-buzzer-arm","quiz-buzzer-judge").contains(type))
+                send(socket,new JSONObject().put("v",1).put("type","quiz-buzzer-result").put("action",type)
+                    .put("questionId",parsed.getString("questionId")).put("round",parsed.opt("round")).put("submissionId",parsed.opt("submissionId"))
+                    .put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
             if("answer".equals(type))send(socket,new JSONObject().put("v",1).put("type","answer-result").put("questionId",parsed.getString("questionId"))
                 .put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
             if("answer".equals(type))record(identity,"answer.confirmation-sent",new JSONObject().put("questionId",parsed.getString("questionId")).put("submissionId",parsed.getString("submissionId")).put("confirmed",result.getBoolean("confirmed")).put("status",result.getString("status")));
@@ -347,6 +365,10 @@ final class QuizHost implements AutoCloseable {
             engine=new EngineBridge(context);engine.evaluate(textAsset("host-package.js"));preparedPacket=HostPreparation.read(context,engine);
             String buzzerCode=textAsset("buzzer.js");StringBuilder buzzerDigest=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(buzzerCode.getBytes(StandardCharsets.UTF_8)))buzzerDigest.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
             buzzerHash=object(textAsset("buzzer-manifest.json")).getString("sha256");if(!buzzerHash.equals(buzzerDigest.toString()))throw new Exception("Invalid buzzer hash");engine.evaluate(buzzerCode);
+            byte[] mixedCode=EngineBridge.asset(context,"quiz-buzzer.js");
+            String mixedHash=object(textAsset("mock-assets-manifest.json")).getJSONObject("outputs").getString("quiz-buzzer.js");
+            if(!mixedHash.equals(HostPreparation.sha(mixedCode)))throw new Exception("Invalid quiz buzzer hash");
+            engine.evaluate(new String(mixedCode,StandardCharsets.UTF_8));
             engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=preparedPacket==null?new JSONArray(textAsset("mock-quiz.json")):preparedPacket.getJSONArray("questions");resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
             // Nouveau comportement métier : conserver les bases précédentes sans les réinterpréter.
             db=context.openOrCreateDatabase("kuikuiz-playable-v4.db",Context.MODE_PRIVATE,null);db.disableWriteAheadLogging();db.setForeignKeyConstraintsEnabled(true);
@@ -364,7 +386,7 @@ final class QuizHost implements AutoCloseable {
                     if(!engine.sha256.equals(c.getString(1)))throw new Exception("Base liée à un autre moteur : migration requise");
                     JSONObject buzzerRow=row("SELECT * FROM mock_buzzer WHERE room_id=?",c.getString(0));
                     if(buzzerRow!=null){if(!buzzerHash.equals(buzzerRow.getString("engine_hash")))throw new Exception("Buzzer migration required");saveBuzzer(c.getString(0),engine.json("KuikuizBuzzer.recover("+buzzerRow.getString("state_json")+")"));}
-                    JSONObject previous=state(c.getString(0));if(previous!=null)save(c.getString(0),engine.json("KuikuizEngine.recoverQuiz("+EngineBridge.value(previous)+","+now()+")"));
+                    JSONObject previous=state(c.getString(0));if(previous!=null)save(c.getString(0),engine.json("KuikuizQuizBuzzer.recoverQuiz("+EngineBridge.value(previous)+","+now()+")"));
                 }db.setTransactionSuccessful();
             }finally{db.endTransaction();}
             return null;
@@ -393,7 +415,7 @@ final class QuizHost implements AutoCloseable {
                 try{
                     String path=request.getUri(),host=request.getHeaders().get("host");Response response;
                     if("/connection.json".equals(path)&&request.getMethod()==Method.GET){
-                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostMode","local").put("hostInstanceId",diagnosticId).put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").toString());
+                        response=newFixedLengthResponse(Response.Status.OK,"application/json",new JSONObject().put("socketPath",socketScheme+socketAuthority(host)+"/socket").put("latencyProbe",true).put("hostPlatform","Android").put("hostMode","local").put("hostInstanceId",diagnosticId).put("hostVersion",hostVersion()).put("journalArchive",RemoteCollectionArchive.available(context)).put("preparationMode",secure?"secure-cache":"local-http").put("colleaguesQuiz",true).put("mixedQuiz",true).toString());
                     }else if("/api/collections/archive".equals(path)&&request.getMethod()==Method.POST){
                         if(!(httpScheme+host).equals(request.getHeaders().get("origin")))return newFixedLengthResponse(Response.Status.FORBIDDEN,MIME_PLAINTEXT,"Origine refusée");
                         if(!RemoteCollectionArchive.available(context))return newFixedLengthResponse(Response.Status.NOT_FOUND,MIME_PLAINTEXT,"Non configuré");
@@ -416,7 +438,8 @@ final class QuizHost implements AutoCloseable {
                         String mode=request.getParms().get("mode");final String selectedMode=mode==null?"quiz":mode;
                         if(!"quiz".equals(selectedMode)&&!"buzzer".equals(selectedMode))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Mode inconnu");
                         String quiz=request.getParms().get("quiz");final String selectedQuiz=quiz==null?"classic":quiz;
-                        if(!"classic".equals(selectedQuiz)&&!"music".equals(selectedQuiz)&&!"music2".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");
+                        try{HostPreparation.quizAsset(selectedQuiz);}catch(IllegalArgumentException unknown){return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");}
+                        if("buzzer".equals(selectedMode)&&"metal".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz incompatible");
                         JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":

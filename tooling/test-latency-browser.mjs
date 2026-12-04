@@ -20,6 +20,7 @@ try{
  const reads=[];host.on('websocket',socket=>socket.on('framesent',({payload})=>{const message=JSON.parse(String(payload));if(['logs-read','logs-server-read'].includes(message.type))reads.push(message);}));
  await host.goto(origin+'/animateur?new=1');await host.locator('#create').click();await host.locator('#game').waitFor({state:'visible'});
  const code=await host.locator('#room-code').textContent();await player.goto(origin+'/joueur?code='+code);await player.locator('#name').fill('Sonde LTE déclarée');await player.locator('#join-form button').click();
+ assert.equal(await player.locator('#device-network').inputValue(),'mobile');
  for(const p of [host,player])await p.waitForFunction(()=>/Sonde aller-retour.*avant.*: [1-9]/.test(document.getElementById('latency-summary').textContent));
  await host.locator('#start').click();
  for(const p of [host,player])await p.waitForFunction(()=>/Sonde aller-retour.*pendant.*: [1-9]/.test(document.getElementById('latency-summary').textContent));
@@ -48,7 +49,7 @@ try{
  }
  assert.equal(saved.measurements.length,2);
  for(const [index,entry] of saved.measurements.entries()){
-   const probe=entry.groups.find(g=>g.metric==='probe'&&g.stage==='before');assert.ok(probe.received>0);assert.equal(probe.hostAuthority,new URL(hostConfig.socketPath,origin).host);assert.equal(probe.hostPlatform,hostConfig.hostPlatform);assert.equal(probe.transport,origin.startsWith('https:')?'wss':'ws');assert.equal(probe.network,index===0?'wifi':'mobile-lte-5g');
+   const probe=entry.groups.find(g=>g.metric==='probe'&&g.stage==='before');assert.ok(probe.received>0);assert.equal(probe.hostAuthority,new URL(hostConfig.socketPath,origin).host);assert.equal(probe.hostPlatform,hostConfig.hostPlatform);assert.equal(probe.transport,origin.startsWith('https:')?'wss':'ws');assert.equal(probe.network,index===0?'wifi':'mobile');
    assert.ok(entry.groups.some(g=>g.metric==='probe'&&g.stage==='during'&&g.received>0));
  }
  assert.equal(saved.measurements[1].groups.find(g=>g.metric==='answer').received,1);

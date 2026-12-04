@@ -18,6 +18,14 @@ export function parseClientMessage(raw) {
     if(type!=='buzz')return {v:1,type,round:message.round};
     if(text(message.submissionId,64))return {v:1,type,round:message.round,submissionId:message.submissionId};
   }
+  if(text(message.questionId,32)){
+    if(type==='quiz-buzzer-arm'&&typeof message.clearExclusions==='boolean'&&Number.isSafeInteger(message.round)&&message.round>=0)
+      return {v:1,type,questionId:message.questionId,round:message.round,clearExclusions:message.clearExclusions};
+    if(type==='quiz-buzz'&&Number.isSafeInteger(message.round)&&message.round>0&&text(message.submissionId,64))
+      return {v:1,type,questionId:message.questionId,round:message.round,submissionId:message.submissionId};
+    if(type==='quiz-buzzer-judge'&&text(message.submissionId,64)&&typeof message.correct==='boolean')
+      return {v:1,type,questionId:message.questionId,submissionId:message.submissionId,correct:message.correct};
+  }
   if(type==='lab-mode'&&typeof message.enabled==='boolean')return {v:1,type,enabled:message.enabled};
   if(type==='logs-clear-request')return {v:1,type,scope:message.scope==='all-local'?'all-local':'room'};
   if(type==='logs-clear-ack'&&text(message.cleanupId,64))return {v:1,type,cleanupId:message.cleanupId,scope:message.scope==='all-local'?'all-local':'room'};
