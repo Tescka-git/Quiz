@@ -5,6 +5,7 @@ node_modules/
 **/local.properties
 *.apk
 artifacts/
+.codex-attachments/
 
 # Configurations et données locales : ne pas versionner de secrets ou de sessions.
 .env
