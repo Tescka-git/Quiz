@@ -22,6 +22,66 @@ const question = { id: 'q1', options: ['a', 'b'], correctOption: 'a', durationMs
 const answer = (playerId = 'p1', submissionId = 's1', option = 'a') => ({ type: 'answer', playerId, submissionId, option });
 const fresh = (q = question) => engine.create(q, ['p1', 'p2', 'p3'], 1000);
 
+test('QCM multiple : crédit, pièges, rapidité et retransmission indépendante de l’ordre', () => {
+  const {correctOption,...settings}=question;
+  const q={...settings,options:['a','b','c','d'],correctOptions:['a','b']};
+  const multiple=options=>({type:'answer',playerId:'p1',submissionId:'multi',options});
+  for(const [options,credit] of [[['a','b'],1],[['a'],.5],[['a','c'],0],[['a','b','c'],.5],[['a','b','c','d'],0]]){
+    const result=engine.apply(fresh(q),multiple(options),6000);
+    assert.equal(result.answer.credit,credit);
+    assert.equal(result.answer.points,credit*650);
+  }
+  for(const options of [[],['a','a'],['unknown']]){
+    assert.equal(engine.apply(fresh(q),multiple(options),1000).status,'invalid-answer');
+  }
+  assert.equal(engine.apply(fresh(q),answer(),1000).status,'invalid-answer');
+  assert.equal(engine.apply(fresh(),multiple(['a']),1000).status,'invalid-answer');
+  const allCorrect={...q,correctOptions:q.options,scoring:'fixed'};
+  assert.equal(engine.apply(fresh(allCorrect),multiple(['a']),1000).answer.points,250);
+  assert.equal(engine.apply(fresh(allCorrect),multiple(q.options),1000).answer.points,1000);
+  const first=engine.apply(fresh(q),multiple(['b','a']),1000);
+  assert.deepEqual(Array.from(first.answer.options),['a','b']);
+  const paused=engine.recover(JSON.parse(JSON.stringify(first.state)),0);
+  assert.equal(engine.apply(paused,multiple(['a','b']),0).status,'duplicate');
+  assert.equal(engine.apply(paused,multiple(['a','a']),0).status,'submission-conflict');
+  assert.equal(engine.apply(paused,answer('p1','multi'),0).status,'submission-conflict');
+});
+
+test('ordre et associations : réponse complète, unique par choix et sensible à la position', () => {
+  const {correctOption,...settings}=question;
+  for(const sequence of ['order','pairs']){
+    const q={...settings,scoring:'fixed',sequence,options:sequence==='order'?['a','b','c']:['a','b','c','d'],correctOptions:['b','c','a']};
+    const command=options=>({type:'answer',playerId:'p1',submissionId:'ordered',options});
+    const correct=engine.apply(fresh(q),command(['b','c','a']),1000);
+    assert.equal(correct.answer.points,1000);
+    assert.equal(engine.apply(fresh(q),command(['c','b','a']),1000).answer.points,0);
+    assert.equal(engine.apply(fresh(q),command(['b','c']),1000).status,'invalid-answer');
+    assert.equal(engine.apply(fresh(q),command(['b','b','a']),1000).status,'invalid-answer');
+    assert.equal(engine.apply(correct.state,command(['c','b','a']),1000).status,'submission-conflict');
+    assert.equal(engine.apply(correct.state,command(['b','c','a']),1000).status,'duplicate');
+  }
+});
+
+test('texte et repère : normalisation, précision et réémission de la même valeur', () => {
+  const {correctOption,...settings}=question;
+  const textQuestion={...settings,options:[],acceptedTexts:['Île de France'],scoring:'fixed'};
+  const written={type:'answer',playerId:'p1',submissionId:'written',text:' îLE-DE  FRANCE '};
+  const graded=engine.apply(fresh(textQuestion),written,1000);
+  assert.equal(graded.answer.points,1000);
+  assert.equal(engine.apply(graded.state,written,1000).status,'duplicate');
+  assert.equal(engine.apply(graded.state,{...written,text:'Île de France'},1000).status,'submission-conflict');
+  assert.equal(engine.apply(fresh(textQuestion),{...written,text:' ‐ '},1000).status,'invalid-answer');
+  assert.equal(engine.apply(fresh(textQuestion),{...written,text:'Lyon'},1000).answer.points,0);
+  const pinQuestion={...settings,options:[],target:[.5,.5],scoring:'fixed'};
+  const pin=position=>({type:'answer',playerId:'p1',submissionId:'pin',position});
+  const result=engine.apply(fresh(pinQuestion),pin([.625,.5]),1000);
+  assert.equal(result.answer.points,500);
+  assert.equal(engine.apply(fresh(pinQuestion),pin([.75,.5]),1000).answer.points,0);
+  assert.equal(engine.apply(fresh(pinQuestion),pin([1.1,.5]),1000).status,'invalid-answer');
+  assert.equal(engine.apply(result.state,pin([.625,.5]),1000).status,'duplicate');
+  assert.equal(engine.apply(result.state,pin([.5,.625]),1000).status,'submission-conflict');
+});
+
 test('quiz : progression immuable, questions distinctes, cumul et fin sans réouverture', () => {
   const questions=['q1','q2','q3'].map(id=>({...question,id,scoring:'fixed'}));
   assert.throws(()=>engine.createQuiz([],['p1'],0));

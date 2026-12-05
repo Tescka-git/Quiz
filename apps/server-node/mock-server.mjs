@@ -22,6 +22,7 @@ import {formatsTitle} from './formats-quiz.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
 const HOST_VERSION='0.55';
+const mediaTypes=new Map([['media/apollo17.jpg','image/jpeg'],['media/three-notes.wav','audio/wav'],['media/four-circles.mp4','video/mp4']]);
 export async function createMockServer({filename,clock=()=>performance.now(),timers=true,heartbeatMs=5000,tls,assetReader=readFile,publicOrigin,allowPublicCollection=false,archiveDirectory,publicRoomLimit=12,localHttpPreparation=false,collectionImportKeyHash,androidLabDownload,mixedQuiz=false}={}) {
   const bytes=await readFile(new URL('../../artifacts/engine/engine.js',import.meta.url));
   const manifest=JSON.parse(await readFile(new URL('../../artifacts/engine/manifest.json',import.meta.url),'utf8'));
@@ -50,10 +51,11 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
   const store=new SqliteQuizStore(filename,context.KuikuizEngine,context.KuikuizQuizBuzzer);
   let rooms;
   try {rooms=new MockRooms(filename,store,context.KuikuizEngine,manifest.sha256,clock,
-    {snapshot:context.kuikuizSnapshot,showRanking:context.kuikuizShowRanking,command:context.kuikuizCommand,oralCommand:context.kuikuizOralCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
+    {snapshot:context.kuikuizSnapshot,showRanking:context.kuikuizShowRanking,command:context.kuikuizCommand,oralCommand:context.kuikuizOralCommand,admission:context.kuikuizAdmission,buzzerSnapshot:context.kuikuizBuzzerSnapshot,definition:context.kuikuizDefinition,compatibleRoom:context.kuikuizCompatibleRoom},context.KuikuizBuzzer,buzzerHash);}catch(error){store.close();throw error;}
   const routes=new Map([['/guide-famille','guide-famille.html'],['/guide-famille.css','guide-famille.css'],['/mise-a-jour','update.html'],['/update.js','update.js'],['/','index.html'],['/animateur','index.html'],['/joueur','index.html'],['/local-preparation.js','local-preparation.js'],['/join-card.js','join-card.js'],['/qr-generator.js','qr-generator.js'],['/app.js','app.js'],['/hosting.js','hosting.js'],['/route-audit.js','route-audit.js'],['/route-audit-ui.js','route-audit-ui.js'],['/latency.js','latency.js'],['/latency-ui.js','latency-ui.js'],['/style.css','style.css'],
     ['/offline.js','offline.js'],['/sw.js','sw.js'],['/manifest.webmanifest','manifest.webmanifest'],['/icon.svg','icon.svg'],
     ['/buzzer-ui.js','buzzer-ui.js'],['/collection.js','collection.js'],['/laboratory.js','laboratory.js'],['/saved-access.js','saved-access.js'],['/log-collection.js','log-collection.js'],['/journal.js','journal.js'],['/diagnostic.js','diagnostic.js'],['/preparation.js','preparation.js'],['/preparation-manifest.json','preparation-manifest.json'],['/media/preparation.svg','media/preparation.svg']]);
+  for(const name of mediaTypes.keys())routes.set('/'+name,name);
   const expected=publicOrigin?new URL(publicOrigin):null;
   if(expected&&(expected.protocol!=='https:'||expected.pathname!=='/'||expected.search||expected.hash||expected.username||expected.password))throw Error('Invalid public origin');
   const trustedOrigin=request=>request.headers.origin===(expected?.origin||`${tls?'https':'http'}://${request.headers.host}`);
@@ -107,9 +109,9 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
       const name=routes.get(path);const body=await assetReader(assetPath('/'+name));
-      response.writeHead(200,{'Content-Type':name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.json')?'application/json':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.webmanifest')?'application/manifest+json':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8',
+      response.writeHead(200,{'Content-Type':mediaTypes.get(name)||(name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.json')?'application/json':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.webmanifest')?'application/manifest+json':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8'),
         'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
-        'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"}).end(body);
+        'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"}).end(body);
     }catch{response.writeHead(500).end('Service indisponible');}
   };
   const server=tls?createHttpsServer({...tls,minVersion:'TLSv1.2'},handler):createServer(handler);

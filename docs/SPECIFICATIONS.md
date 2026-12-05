@@ -33,7 +33,7 @@ Les comptes, l’éditeur/catalogue général, les équipes/manches, les types m
 - Égalités : ex aequo et classement de compétition (1er, 1er, 3e).
 - Avancement manuel ou automatique paramétrable par manche. Décision du 22 novembre 2026, complétée le 23 : la question est clôturée et sa correction révélée dès que tous les joueurs admis au démarrage ont une réponse enregistrée, correcte ou incorrecte, ou dès l'expiration du temps autoritaire de réponse. La liste initiale reste figée malgré les déconnexions ; aucun délai de grâce supplémentaire lorsque tous ont répondu. À l'échéance, une absence de réponse vaut 0 point. La clôture manuelle reste possible. Une pause gèle le temps ; la maquette conserve le lancement de la question suivante par l'animateur.
 - En individuel : points fixes ou dégressifs selon la rapidité. Pour réponse entièrement correcte dans les délais, score = Pmax × (1 − 0,7 × t/T), puis 0 après expiration. Coefficient de justesse C entre 0 et 1 pour crédit partiel : score = Pmax × C × (1 − 0,7 × t/T). Le temps de réception côté hôte/serveur fait foi.
-- QCM multiréponses : crédit partiel avec pénalités pour mauvaises sélections ; formule proposée C = max(0, bonnes sélectionnées / bonnes totales − mauvaises sélectionnées / mauvaises totales), à préciser pour les cas limites.
+- QCM multiréponses : crédit partiel avec pénalités pour mauvaises sélections. C = max(0, bonnes sélectionnées / bonnes totales − mauvaises sélectionnées / mauvaises totales). Si toutes les options sont correctes, la pénalité vaut zéro. Une proposition doit contenir au moins une sélection et aucun doublon. Le prototype garde la précision du calcul côté hôte, comme pour le score dégressif à choix unique.
 - En équipe : aucun bonus de rapidité, score fondé sur la justesse.
 - Texte libre : correction automatique normalisée, correction par IA sur les questions choisies, ou correction manuelle. L’animateur peut revoir le verdict. Voir [le parcours de correction](#25-correction-des-réponses-libres-par-ia).
 - Toutes les corrections doivent être achevées avant publication des scores/classements.
@@ -56,6 +56,10 @@ Après clôture, ouvrir le classement depuis le bouton ou l’onglet animateur l
 - **Remise en ordre.** Le créateur fournit une liste, indique le critère de tri et définit l’ordre attendu. Le joueur reçoit la liste mélangée et replace les éléments dans le bon ordre, par exemple des événements du plus ancien au plus récent. La gestion des ex æquo, des ordres équivalents et du crédit partiel reste à préciser.
 
 Ces formats rejoignent la cible de l’éditeur et du jeu. Leur ordre d’intégration reste à décider.
+
+Le lot d’essai web76 applique un barème tout ou rien à la remise en ordre et aux associations. Une association est demandée pour chaque élément de gauche et chaque choix de droite ne peut être utilisé qu’une fois. L’essai inclut un choix de droite supplémentaire. Les variantes d’appariement, les ordres équivalents et le crédit partiel restent ouverts pour le produit.
+
+Le lot d’essai web77 reprend le barème de repère de l’atelier. L’hôte mesure la distance euclidienne entre deux points rapportés aux dimensions de l’image, accorde tous les points à la cible et décroit linéairement jusqu’à zéro à une distance normalisée de 0,25. Ce seuil est expérimental. Le texte libre à correction normalisée compare les variantes saisies par le créateur après suppression des accents, passage en minuscules et rapprochement des séparateurs. Les changements d’ordre des mots, les synonymes et la tolérance aux fautes restent hors de ce mode.
 
 ### 2.4. Création par import de questions
 

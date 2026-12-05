@@ -28,7 +28,7 @@ export function readHostContext({params,notice}){
     if(params.get('quiz')==='formats'&&config.formatsQuiz!==true)throw Error();
     if(config.formatsQuiz===true){
       const themes=document.getElementById('quiz-theme');
-      themes.add(new Option('Répétition — les formats · 3 questions','formats'));
+      themes.add(new Option('Répétition — les formats · 11 questions','formats'));
       if(params.get('quiz')==='formats')themes.value='formats';
     }
     known=true;return config.hostPlatform==='Android';

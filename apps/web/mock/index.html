@@ -37,23 +37,35 @@
         <div id="question-content" hidden>
           <div class="question-meta"><span id="question-number" class="question-number"></span><div class="meta-message"><p id="question-kind" class="question-kind"></p><span id="phase-title" class="pause-label" role="status"></span></div><span id="timer-group" class="timer-group"><span id="timer" class="timer" aria-label="Temps restant"></span></span></div>
           <progress id="time-progress" class="progress" max="30000" value="30000" aria-label="Temps restant"></progress>
-          <h1 id="question-title" class="question"></h1><div class="answer-area"><fieldset id="choices" class="choices"><legend class="sr-only">Choisissez une réponse</legend></fieldset></div>
-          <div id="oral-question" hidden>
-            <p id="oral-status" role="status"></p>
-            <p id="oral-correction" class="correction" hidden></p>
-            <details id="oral-host-answer" hidden><summary>Afficher la réponse attendue</summary><p id="oral-host-correction"></p></details>
-            <button type="button" id="oral-buzz" class="buzz-button primary" hidden>BUZZ</button>
+          <div id="question-body">
+            <h1 id="question-title" class="question"></h1><div id="question-media" hidden></div>
+            <fieldset id="choices" class="choices"><legend class="sr-only">Choisissez une réponse</legend></fieldset>
+            <div id="sequence-answer" hidden></div>
+            <label id="written-answer" hidden>Votre réponse<input id="answer-text" class="text-answer" type="text" maxlength="160" autocomplete="off"></label>
+            <p id="written-correction" class="correction" hidden></p>
+            <div id="oral-question" hidden>
+              <p id="oral-status" role="status"></p>
+              <p id="oral-correction" class="correction" hidden></p>
+              <details id="oral-host-answer" hidden><summary>Afficher la réponse attendue</summary><p id="oral-host-correction"></p></details>
+              <button type="button" id="oral-buzz" class="buzz-button primary" hidden>BUZZ</button>
+            </div>
+            <p id="correction" hidden></p>
           </div>
-          <button id="submit-answer" class="secondary full" hidden>Renvoyer ma réponse</button><p id="receipt" class="receipt" role="status" hidden></p>
-          <div id="feedback" class="feedback" role="status" hidden><strong id="feedback-title"></strong><p id="feedback-points"></p></div>
-          <p id="correction" hidden></p>
+          <div id="oral-actions" class="oral-controls" role="group" aria-label="Commandes du buzzer" hidden>
+            <button type="button" id="oral-arm" class="secondary">Armer le buzzer</button>
+            <button type="button" id="oral-rearm-all" class="secondary">Réarmer pour tous</button>
+            <button type="button" id="oral-correct" class="secondary">Bonne réponse</button>
+            <button type="button" id="oral-incorrect" class="secondary">Mauvaise réponse</button>
+            <button type="button" id="oral-clear" class="secondary">Débloquer le joueur</button>
+            <button type="button" id="oral-block-preview" class="secondary" disabled hidden>Blocage pour la partie (aperçu)</button>
+          </div>
         </div>
-      </div><div id="host-dock" class="host-dock" hidden><p id="answer-count" class="host-count"></p><div id="oral-actions" class="host-controls" hidden>
-              <button type="button" id="oral-arm" class="primary" hidden>Armer le buzzer</button>
-              <button type="button" id="oral-clear" class="secondary" hidden>Débloquer le joueur</button>
-              <button type="button" id="oral-correct" class="primary" hidden>Bonne réponse</button>
-              <button type="button" id="oral-incorrect" class="secondary" hidden>Mauvaise réponse</button>
-            </div><div id="host-controls" class="host-controls"><button id="start" class="primary">Lancer la question</button><button id="pause" data-action="pause">Mettre en pause</button><button id="resume" class="primary" data-action="resume">Reprendre</button><button id="reveal" class="primary" data-action="reveal">Révéler les résultats</button><button id="show-ranking" class="secondary" hidden>Voir le classement</button></div></div></section>
+      </div>
+      <div id="player-dock" hidden>
+        <button id="submit-answer" class="secondary full" hidden>Renvoyer ma réponse</button><p id="receipt" class="receipt" role="status" hidden></p>
+        <div id="feedback" class="feedback" role="status" hidden><strong id="feedback-title"></strong><p id="feedback-points"></p></div>
+      </div>
+      <div id="host-dock" class="host-dock" hidden><p id="answer-count" class="host-count"></p><div id="host-controls" class="host-controls"><button id="start" class="primary">Lancer la question</button><button id="pause" data-action="pause">Mettre en pause</button><button id="resume" class="primary" data-action="resume">Reprendre</button><button id="reveal" class="primary" data-action="reveal">Révéler les résultats</button><button id="show-ranking" class="secondary" hidden>Voir le classement</button></div></div></section>
       <section id="ranking-panel" class="scene" aria-labelledby="ranking-title"><div class="section-heading"><p class="eyebrow">Les résultats</p><h1 id="ranking-title">Classement cumulé</h1></div><div id="ranking-scroll" class="scene-body"><div id="ranking-content"><div id="ranking-locked" class="locked"><span class="lock-symbol" aria-hidden="true">◇</span><h2>Classement non publié</h2><p>Il sera disponible après la révélation.</p></div><section id="results" hidden>
         <div id="podium-ready" class="locked" hidden><h2>Le podium est prêt</h2><p>Découvrez les premières places, du troisième au premier.</p></div>
         <div id="podium" hidden><p id="podium-status" class="podium-status" role="status"></p><div id="podium-steps" class="podium"></div></div>

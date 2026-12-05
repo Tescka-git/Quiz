@@ -75,6 +75,10 @@ Le découpage est modulaire mais ne correspond pas encore à des workspaces npm 
 
 ## Persistance, confirmations et reprise
 
+Depuis le candidat web76, la commande de réponse accepte aussi une liste d’identifiants. Le moteur traite le QCM multiple comme un ensemble et contrôle la position pour la remise en ordre ou les associations. Le stockage conserve le même schéma SQLite et écrit la sélection et son score dans le JSON de la réponse avant confirmation. Node et Android continuent de vérifier l’empreinte de leur artefact. Ils reconnaissent explicitement l’empreinte précédente pour les salles de l’ancien format, sans réécrire leurs empreintes ni convertir leurs réponses à choix unique.
+
+En web77, le protocole distingue aussi la réponse écrite et la paire de coordonnées normalisées. La projection partagée filtre les corrections avant clôture et garde les réponses personnelles du côté du joueur concerné. Les médias d’essai sont des fichiers embarqués et contrôlés par le manifeste de préparation. La page lit les octets préparés pour la révision de la salle et crée une URL de média locale au document. Elle la révoque au changement de question. La pause mémorise seulement si le lecteur jouait, puis restaure cette lecture si le navigateur l’autorise.
+
 L’hôte injecte son temps monotone et l’identité authentifiée. Le moteur retourne un nouvel état ; `accepted-in-memory` n’est pas un accusé durable. État et registre de réponses sont écrits dans une transaction SQLite ; le résultat est confirmé après commit. Contraintes uniques et vérification de la réponse durable protègent le dédoublonnage. Un échec SQL n’émet pas de confirmation.
 
 Node utilise `node:sqlite` / `DatabaseSync`, Android SQLite natif, avec journal DELETE et synchronisation EXTRA dans les adaptateurs de jeu. Les commandes et contrôles sont sérialisés. Les écritures synchrones et verrous peuvent retarder les échanges ; mesurer avant de modifier cette stratégie. SQLite évite un serveur de base séparé, ses comptes, son réseau et sa dépendance à Internet. Ni MariaDB ni event sourcing retenus.

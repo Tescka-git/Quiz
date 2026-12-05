@@ -8,7 +8,8 @@ const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8'
 const server=createServer(async(req,res)=>{
   const name=routes.get(new URL(req.url,'http://localhost').pathname);
   if(req.method!=='GET'||!name){res.writeHead(404).end();return;}
-  try{const body=await readFile(new URL(`../apps/web/layout/${name}`,import.meta.url));res.writeHead(200,{
+  try{const source=name.startsWith('media/')?'mock':'layout';
+    const body=await readFile(new URL(`../apps/web/${source}/${name}`,import.meta.url));res.writeHead(200,{
     'Content-Type':types[name.split('.').at(-1)],
     'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
     'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'"

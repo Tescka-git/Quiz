@@ -1,20 +1,20 @@
 {
-  "version": "9f3a1f2fe087296ca449e39d3c96b2abe5c2f97221397ffa17cce7a01e541a45",
+  "version": "e049ce1194771de808a89d4b71510f22b0429192705cc52d4d9c6809a226ded5",
   "resources": [
     {
       "url": "/",
-      "bytes": 16245,
-      "sha256": "b1b945aa331504112116d19e7b32ebbf5a5d93eccc871e6d977e6e714b2f57d9"
+      "bytes": 16924,
+      "sha256": "bd61bb3a391c26f410a6dbbead3082cc64969e26aca0d3e082d1d8b52e637991"
     },
     {
       "url": "/app.js",
-      "bytes": 55047,
-      "sha256": "28525df2986c427ea7f5f921772e7060b48a797830d84d646a38bde67bd50ab7"
+      "bytes": 66477,
+      "sha256": "face7359fa4580b233cffbbb1640d08002ce17f8aedaf90f79bed6d9d8b02324"
     },
     {
       "url": "/hosting.js",
-      "bytes": 2206,
-      "sha256": "f7672cec2e0d7ebdfd3c1332bd6f3c932d6972f0b67b91aba3d3707216dd6b9c"
+      "bytes": 2207,
+      "sha256": "3c4e2b0e9570e404756e13238ef0173e2ba985c6fd69d141fd44efa02375405c"
     },
     {
       "url": "/route-audit.js",
@@ -84,12 +84,12 @@
     {
       "url": "/diagnostic.js",
       "bytes": 5042,
-      "sha256": "2159acf17a97a1ea344ec7e031fb588fd71d2322c14ea31a47fa453e55719aa0"
+      "sha256": "ca9858d3d733eab05c4d79a9ef7811961859dbff8b75987099eed970128d6f85"
     },
     {
       "url": "/offline.js",
       "bytes": 4409,
-      "sha256": "9a23c24ed1024846861759443af63ecdb67c7d0e98d52c4f28f7551b1defa7ef"
+      "sha256": "abde403e1e6b157dc224e2d6699f89a6eb2cd12e7968ff466c37526479c86d69"
     },
     {
       "url": "/preparation.js",
@@ -98,13 +98,13 @@
     },
     {
       "url": "/style.css",
-      "bytes": 30679,
-      "sha256": "8a3715506fc4fa4ccfb11e2a36f79ca30a06923c77cc2f6175549d223652e0db"
+      "bytes": 32968,
+      "sha256": "ccf5181f201c51409b15c707f4b3d621d17c68b33d9ab2d2df12ce0a5151bf44"
     },
     {
       "url": "/sw.js",
       "bytes": 3377,
-      "sha256": "71ed1f0c86a0c239fb6da2332f5c3af729de5903690c7aea578cc8d0d5c55693"
+      "sha256": "b5866f51eb2bc9f9b8029d0690e0d115fa78b3d0e7e66f76f6e8f0b12c2f7d0e"
     },
     {
       "url": "/manifest.webmanifest",
@@ -120,6 +120,21 @@
       "url": "/media/preparation.svg",
       "bytes": 648,
       "sha256": "09a85622004a7ddd5031061d33f66caead6b8c00fcdc9c887ac8fa7ffd36a27f"
+    },
+    {
+      "url": "/media/apollo17.jpg",
+      "bytes": 82029,
+      "sha256": "072669811298a8c35ac40790353f68bc09fc5cd9e10bd797fd3d16a149fc956b"
+    },
+    {
+      "url": "/media/three-notes.wav",
+      "bytes": 64044,
+      "sha256": "3753f7d11e4d073bb62e2551dfd0e8ca3b33b48a3844ef3fa6a3b5a701f1ddae"
+    },
+    {
+      "url": "/media/four-circles.mp4",
+      "bytes": 4918,
+      "sha256": "194a9eeb874e3172da61067ae95e827a5f760b2ac43d3b716f99d5219cee4b6c"
     }
   ]
 }

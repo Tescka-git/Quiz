@@ -4,13 +4,34 @@
  * Authentification, transport, horloges et persistance restent dans les adaptateurs.
  */
 /** Commandes et projection pures communes aux adaptateurs Node et Android. */
+function kuikuizCompatibleRoom(storedHash,currentHash,questions){
+  if(storedHash===currentHash)return true;
+  if(!Array.isArray(questions)||!questions.length)return false;
+  const legacy=q=>q&&q.acceptedTexts===undefined&&q.target===undefined;
+  if(storedHash==='29095bd3cf8195f31996302cffa305cb1afebf71a20258b5afb390f840a0be73')
+    return questions.every(q=>legacy(q)&&(typeof q.correctOption==='string'||Array.isArray(q.correctOptions)));
+  return storedHash==='0bf772f90d20bb846f8b00981a52a5817bb477ffa08fe08a3de84758b3390f10'&&
+    questions.every(q=>legacy(q)&&typeof q.correctOption==='string'&&q.correctOptions===undefined&&q.sequence===undefined);
+}
+
+function kuikuizDefinition({id,choices,correctOption,correctOptions,sequence,acceptedTexts,target,durationMs,maxPoints,scoring}){
+  return {id,options:choices.map(choice=>choice.id),correctOption,correctOptions,sequence,acceptedTexts,target,durationMs,maxPoints,scoring};
+}
+
+function kuikuizSelection({option,options,text,position}){
+  if(options!==undefined)return {options};
+  if(text!==undefined)return {text};
+  if(position!==undefined)return {position};
+  return {option};
+}
+
 function kuikuizCommand(identity,message,started) {
   if(message.type==='prepared')return {type:'prepared'};
   if(message.type==='sync')return {type:'sync'};
   if(message.type==='answer'){
     if(identity.role!=='player')return {error:'forbidden'};
     if(!started)return {error:'not-started'};
-    return {type:'answer',playerId:identity.playerId,submissionId:message.submissionId,option:message.option};
+    return {type:'answer',playerId:identity.playerId,submissionId:message.submissionId,...kuikuizSelection(message)};
   }
   if(identity.role!=='host')return {error:'forbidden'};
   if(message.type==='start')return started?{error:'already-started'}:{type:'start'};
@@ -56,7 +77,15 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
   output.remainingMs=Math.max(0,state.question.durationMs-elapsed);
   output.answered=state.answers.length;
   output.question={text:question.text,choices:question.choices};
-  if(question.format==='boolean')output.question.format='boolean';
+  if(question.media)output.question.media=question.media;
+  if(state.question.acceptedTexts||state.question.target){
+    output.question.format=state.question.target?'pin':'text';
+    output.question.requiresConfirmation=true;
+  }else if(state.question.correctOptions){
+    output.question.format=state.question.sequence||'multi';
+    if(state.question.sequence==='pairs')output.question.prompts=question.prompts;
+    output.question.requiresConfirmation=true;
+  }else if(question.format==='boolean')output.question.format='boolean';
   else if(state.question.scoring==='fixed'&&!quiz.oralTurn)output.question.requiresConfirmation=true;
   if(quiz.oralTurn){
     output.quizBuzzer=KuikuizQuizBuzzer.view(quiz,identity.playerId,identity.role==='host',players,question.oralAnswer);
@@ -64,14 +93,20 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
     if(output.quizBuzzer.obscured)output.question.text='Question au buzzer';
   }
   const own=state.answers.find(a=>a.playerId===identity.playerId);
-  if(own)output.ownAnswer={submissionId:own.submissionId,option:own.option};
+  if(own)output.ownAnswer={submissionId:own.submissionId,...kuikuizSelection(own)};
   if(state.phase==='closed'){
     if(quiz.rankingCue?.questionId===state.question.id)output.rankingCue=quiz.rankingCue.revision;
     output.revealRemainingMs=revealedAt===null?0:Math.max(0,3500-Math.max(0,now-revealedAt));
     output.final=quiz.completed.length+1===quiz.questions.length;
     output.podium=output.final&&podium;
-    output.correctOption=state.question.correctOption;
-    if(own)output.ownAnswer.points=own.points;
+    if(state.question.acceptedTexts)output.expectedText=state.question.acceptedTexts[0];
+    else if(state.question.target)output.target=state.question.target;
+    else if(state.question.correctOptions)output.correctOptions=state.question.correctOptions;
+    else output.correctOption=state.question.correctOption;
+    if(own){
+      output.ownAnswer.points=own.points;
+      if(own.credit!==undefined)output.ownAnswer.credit=own.credit;
+    }
     output.ranking=KuikuizEngine.quizRanking(quiz).map(row=>({...row,name:players.find(p=>p.id===row.playerId).name}));
   }
   return output;

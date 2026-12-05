@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createHostEnvelope,verifyHostEnvelope,createHostPublisher,digest} from '../../apps/server-node/host-package.mjs';
+import {formatsQuestions} from '../../apps/server-node/formats-quiz.mjs';
 
 test('paquet hôte : quiz complet, illustration vérifiée, aucun code téléchargé',async()=>{
   const envelope=await createHostEnvelope(),packet=verifyHostEnvelope(envelope);
@@ -17,6 +18,19 @@ test('paquet hôte : contenu incomplet, corruption binaire et chemins arbitraire
   assert.throws(()=>verifyHostEnvelope(change(p=>p.questions[0].correctOption='absente')),/invalid/);
   assert.throws(()=>verifyHostEnvelope(change(p=>p.questions.push(p.questions[0]))),/invalid/);
   assert.throws(()=>verifyHostEnvelope(change(p=>p.questions[0].durationMs=0)),/invalid/);
+});
+test('paquet hôte : le QCM multiple, l’ordre et les associations conservent leurs données',async()=>{
+  const {payload}=await createHostEnvelope();
+  const packet=JSON.parse(payload);
+  const verify=questions=>{
+    const body=JSON.stringify({...packet,questions});
+    return verifyHostEnvelope({payload:body,sha256:digest(body)});
+  };
+  const newFormats=formatsQuestions.slice(3);
+  assert.deepEqual(verify(newFormats).questions,newFormats);
+  assert.throws(()=>verify([{...newFormats[0],correctOptions:['mercure','mercure']}]),/invalid/);
+  assert.throws(()=>verify([{...newFormats[1],correctOptions:['minute','jour']}]),/invalid/);
+  assert.throws(()=>verify([{...newFormats[2],prompts:['Requin']}]),/invalid/);
 });
 test('source hôte : aucune correction sans accès, pas de redirection ni route publique',async t=>{
   const envelope=await createHostEnvelope(),token='x'.repeat(48),server=createHostPublisher({envelope,token});server.listen(0,'127.0.0.1');await once(server,'listening');

@@ -96,9 +96,15 @@ try{
   await host.getByRole('button',{name:'Mettre en pause'}).click();
   await player.locator('#phase-title[data-active="true"]').waitFor({state:'visible'});
   assert.equal(await player.locator('#phase-title').innerText(),'Jeu en pause');
-  for(const page of [host,player])assert.equal(await page.locator('#choices').evaluate(el=>getComputedStyle(el).filter),'blur(7px)');
+  for(const page of [host,player]){
+    assert.equal(await page.locator('#question-body').evaluate(el=>el.inert&&getComputedStyle(el).filter==='blur(6px)'),true);
+    assert.equal(await page.locator('#phase-title').evaluate(el=>{
+      const style=getComputedStyle(el);
+      return style.backgroundColor==='rgb(255, 240, 205)'&&style.fontSize===getComputedStyle(document.getElementById('timer')).fontSize;
+    }),true);
+  }
   assert.deepEqual(await player.locator('#choices').boundingBox(),beforePause);
-  assert.equal(await player.getByRole('radio',{name:'Mars',exact:true}).isDisabled(),true);
+  assert.equal(await player.locator('#choices input').first().isDisabled(),true);
   if(app){
     const guestContext=await browser.newContext();
     try {
@@ -115,7 +121,8 @@ try{
     } finally {await guestContext.close();}
   }
   await host.getByRole('button',{name:'Reprendre',exact:true}).click();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
+  await player.locator('#game[data-phase="open"]').waitFor();
+  assert.equal(await player.locator('#question-body').evaluate(el=>el.inert),false);
   await mkdir('artifacts/mock-preview',{recursive:true});
   await host.screenshot({path:'artifacts/mock-preview/animateur-question.png',fullPage:true});
   if(app){
@@ -230,7 +237,7 @@ try{
   await player.locator('#game').waitFor({state:'visible'});assert.equal(await player.locator('#room-code').innerText(),nextCode);
   // Quitter une question en pause pour une autre salle doit préserver l'ancienne.
   await host.locator('#start').click();
-  await player.waitForFunction(()=>document.getElementById('phase-title').textContent==='Question en cours');
+  await player.locator('#game[data-phase="open"]').waitFor();
   await player.getByRole('radio',{name:'Mars',exact:true}).check();
   await confirmSelectedAnswer(player);
   await player.locator('#results').waitFor({state:'visible'});

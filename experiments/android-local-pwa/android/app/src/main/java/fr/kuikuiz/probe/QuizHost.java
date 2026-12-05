@@ -262,14 +262,12 @@ final class QuizHost implements AutoCloseable {
             JSONArray ids=new JSONArray();for(int i=0;i<roster.length();i++)ids.put(roster.getJSONObject(i).getString("id"));
             JSONArray content=new JSONArray(room(id).getString("question_json"));
             // Le contenu est projeté vers le contrat métier, sans règle de jeu native.
-            JSONArray definitions=new JSONArray(),oralIds=new JSONArray();for(int i=0;i<content.length();i++){
-                JSONObject q=content.getJSONObject(i),definition=new JSONObject(q.toString());JSONArray options=new JSONArray(),choices=q.getJSONArray("choices");
+            JSONArray oralIds=new JSONArray();for(int i=0;i<content.length();i++){
+                JSONObject q=content.getJSONObject(i);
                 if(q.has("oralAnswer"))oralIds.put(q.getString("id"));
-                definition.remove("oralAnswer");
-                for(int j=0;j<choices.length();j++)options.put(choices.getJSONObject(j).getString("id"));definition.remove("choices");definition.remove("text");definition.put("options",options);definitions.put(definition);
             }
             double time=now();
-            JSONObject initial=engine.json("KuikuizQuizBuzzer.enter(KuikuizEngine.createQuiz("+definitions+","+ids+","+time+"),"+time+","+oralIds+")");
+            JSONObject initial=engine.json("KuikuizQuizBuzzer.enter(KuikuizEngine.createQuiz(JSON.parse("+JSONObject.quote(content.toString())+").map(kuikuizDefinition),"+ids+","+time+"),"+time+","+oralIds+")");
             db.execSQL("INSERT INTO quiz_sessions VALUES (?,?)",new Object[]{id,initial.toString()});
     }
     private JSONObject command(JSONObject identity,JSONObject message,WebSocket socket) throws Exception {
@@ -408,7 +406,7 @@ final class QuizHost implements AutoCloseable {
             if(!mixedHash.equals(HostPreparation.sha(mixedCode)))throw new Exception("Invalid quiz buzzer hash");
             engine.evaluate(new String(mixedCode,StandardCharsets.UTF_8));
             engine.evaluate(textAsset("log-collection.js"));engine.evaluate(textAsset("mock-protocol.js"));engine.evaluate(textAsset("mock-presentation.js"));questions=preparedPacket==null?new JSONArray(textAsset("mock-quiz.json")):preparedPacket.getJSONArray("questions");resourceManifest=new JSONObject(textAsset("preparation-manifest.json"));checkHostResources();
-            // Nouveau comportement métier : conserver les bases précédentes sans les réinterpréter.
+            // Conserver les salles existantes et vérifier leur format avant reprise.
             db=context.openOrCreateDatabase("kuikuiz-playable-v4.db",Context.MODE_PRIVATE,null);db.disableWriteAheadLogging();db.setForeignKeyConstraintsEnabled(true);
             try(Cursor journal=db.rawQuery("PRAGMA journal_mode=DELETE",null)){if(!journal.moveToFirst()||!"delete".equalsIgnoreCase(journal.getString(0)))throw new Exception("Mode de journal SQLite indisponible");}
             if(android.os.Build.VERSION.SDK_INT>=30)db.execPerConnectionSQL("PRAGMA synchronous=EXTRA",null);else db.execSQL("PRAGMA synchronous=EXTRA");
@@ -419,9 +417,12 @@ final class QuizHost implements AutoCloseable {
             db.execSQL("CREATE TABLE IF NOT EXISTS mock_players(id TEXT PRIMARY KEY,room_id TEXT NOT NULL REFERENCES mock_rooms(id),name TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS quiz_sessions(id TEXT PRIMARY KEY,state_json TEXT NOT NULL)");
             db.execSQL("CREATE TABLE IF NOT EXISTS quiz_answers(session_id TEXT NOT NULL REFERENCES quiz_sessions(id),question_id TEXT NOT NULL,submission_id TEXT NOT NULL,player_id TEXT NOT NULL,answer_json TEXT NOT NULL,PRIMARY KEY(session_id,question_id,submission_id),UNIQUE(session_id,question_id,player_id))");
-            db.beginTransaction();try(Cursor c=db.rawQuery("SELECT id,engine_hash FROM mock_rooms",null)){
+            db.beginTransaction();try(Cursor c=db.rawQuery("SELECT id,engine_hash,question_json FROM mock_rooms",null)){
                 while(c.moveToNext()){
-                    if(!engine.sha256.equals(c.getString(1)))throw new Exception("Base liée à un autre moteur : migration requise");
+                    if(!engine.sha256.equals(c.getString(1))){
+                        String compatible="({allowed:kuikuizCompatibleRoom("+JSONObject.quote(c.getString(1))+","+JSONObject.quote(engine.sha256)+",JSON.parse("+JSONObject.quote(c.getString(2))+"))})";
+                        if(!engine.json(compatible).getBoolean("allowed"))throw new Exception("Base liée à un autre moteur : migration requise");
+                    }
                     JSONObject buzzerRow=row("SELECT * FROM mock_buzzer WHERE room_id=?",c.getString(0));
                     if(buzzerRow!=null){if(!buzzerHash.equals(buzzerRow.getString("engine_hash")))throw new Exception("Buzzer migration required");saveBuzzer(c.getString(0),engine.json("KuikuizBuzzer.recover("+buzzerRow.getString("state_json")+")"));}
                     JSONObject previous=state(c.getString(0));if(previous!=null)save(c.getString(0),engine.json("KuikuizQuizBuzzer.recoverQuiz("+EngineBridge.value(previous)+","+now()+")"));
@@ -503,6 +504,10 @@ final class QuizHost implements AutoCloseable {
                         try{HostPreparation.quizAsset(selectedQuiz);}catch(IllegalArgumentException unknown){return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz inconnu");}
                         if("buzzer".equals(selectedMode)&&"metal".equals(selectedQuiz))return newFixedLengthResponse(Response.Status.BAD_REQUEST,MIME_PLAINTEXT,"Quiz incompatible");
                         JSONObject created=worker.submit(()->create(selectedMode,selectedQuiz)).get(25,TimeUnit.SECONDS);response=newFixedLengthResponse(Response.Status.CREATED,"application/json",created.toString());
+                    }else if(request.getMethod()==Method.GET&&java.util.Arrays.asList("/media/apollo17.jpg","/media/three-notes.wav","/media/four-circles.mp4").contains(path)){
+                        byte[] bytes=resourceBytes(path.substring(1));
+                        String mime=path.endsWith(".jpg")?"image/jpeg":path.endsWith(".wav")?"audio/wav":"video/mp4";
+                        response=newFixedLengthResponse(Response.Status.OK,mime,new java.io.ByteArrayInputStream(bytes),bytes.length);
                     }else{
                         String name="/".equals(path)||"/animateur".equals(path)||"/joueur".equals(path)?"index.html":
                             java.util.Arrays.asList("/local-preparation.js","/join-card.js","/qr-generator.js","/buzzer-ui.js","/app.js","/hosting.js","/route-audit.js","/route-audit-ui.js","/latency.js","/latency-ui.js","/offline.js","/sw.js","/style.css","/manifest.webmanifest","/icon.svg","/collection.js","/laboratory.js","/saved-access.js","/log-collection.js","/journal.js","/diagnostic.js","/preparation.js","/preparation-manifest.json","/media/preparation.svg").contains(path)?path.substring(1):null;
@@ -510,7 +515,7 @@ final class QuizHost implements AutoCloseable {
                         response=newFixedLengthResponse(Response.Status.OK,name.endsWith(".js")?"text/javascript; charset=utf-8":name.endsWith(".json")?"application/json":name.endsWith(".css")?"text/css; charset=utf-8":name.endsWith(".webmanifest")?"application/manifest+json":name.endsWith(".svg")?"image/svg+xml":"text/html; charset=utf-8",textAsset(name));
                     }
                     response.addHeader("Cache-Control","no-store");response.addHeader("X-Content-Type-Options","nosniff");response.addHeader("Referrer-Policy","no-referrer");
-                    response.addHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' "+socketScheme+socketAuthority(host)+"; frame-ancestors 'none'; base-uri 'none'");return response;
+                    response.addHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' "+socketScheme+socketAuthority(host)+"; frame-ancestors 'none'; base-uri 'none'");return response;
                 }catch(Exception e){return newFixedLengthResponse(Response.Status.INTERNAL_ERROR,MIME_PLAINTEXT,"Service indisponible");}
             }
         };

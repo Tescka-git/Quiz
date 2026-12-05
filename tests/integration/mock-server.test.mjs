@@ -16,6 +16,7 @@ import WebSocket from 'ws';
 import {createConnection} from 'node:net';
 import {buildEngine} from '../../tooling/engine-build.mjs';
 import {createMockServer} from '../../apps/server-node/mock-server.mjs';
+import {MockRooms} from '../../apps/server-node/mock-rooms.mjs';
 
 before(async()=>{await buildEngine();await import('../../tooling/prepare-resource-manifest.mjs');});
 async function environment(t){
@@ -46,6 +47,64 @@ async function client(t,app,hello,autoPrepare=true,socketOptions={}){
   if(hello)result.send(hello);return result;
 }
 const state=(phase,answered)=>message=>message.type==='state'&&message.phase===phase&&(answered===undefined||message.answered===answered);
+
+test('reprise : empreinte web75 reconnue, réponse historique intacte et empreinte inconnue refusée',async t=>{
+  const env=await environment(t),app=await env.start();
+  const previousHash='0bf772f90d20bb846f8b00981a52a5817bb477ffa08fe08a3de84758b3390f10';
+  const current=app.rooms;
+  const fixture=new MockRooms(env.filename,current.store,current.engine,previousHash,current.clock,current.project,current.buzzer,current.buzzerHash);
+  let host,player;
+  try{
+    host=fixture.create();
+    player=fixture.join(host.code,'Ancien joueur');
+    fixture.command(host,{type:'start'},{allReady:true,ready:true});
+    fixture.command(player,{type:'answer',questionId:'planete',submissionId:'legacy',option:'mars'});
+  }finally{fixture.db.close();}
+  await app.stop();
+  const updated=await env.start();
+  const restored=updated.rooms.snapshot(player);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.ownAnswer)),{submissionId:'legacy',option:'mars',points:1000});
+  assert.equal(restored.ranking[0].points,1000);
+  assert.equal(updated.rooms.room(host.roomId).engine_hash,previousHash);
+  await updated.stop();
+  const db=new DatabaseSync(env.filename);
+  try{
+    // Ligne de test indépendante représentant une version de moteur jamais prise en charge.
+    db.prepare('INSERT INTO mock_rooms VALUES (?,?,?,?,?)').run('unknown-room','987654','unused','unknown',JSON.stringify([{correctOption:'mars'}]));
+  }finally{db.close();}
+  await assert.rejects(env.start(),/migration non prise en charge/);
+});
+
+test('reprise web76 : la sélection multiple et ses points restent intacts dans la web77',async t=>{
+  const env=await environment(t),app=await env.start();
+  const hash='29095bd3cf8195f31996302cffa305cb1afebf71a20258b5afb390f840a0be73';
+  const current=app.rooms;
+  const fixture=new MockRooms(env.filename,current.store,current.engine,hash,current.clock,current.project,current.buzzer,current.buzzerHash);
+  let host,player,submission;
+  try{
+    host=fixture.create('quiz',false,'formats');
+    const questions=JSON.parse(fixture.room(host.roomId).question_json).slice(0,6);
+    // Reproduire le catalogue qui était figé lors de la création d'une salle web76.
+    fixture.db.prepare('UPDATE mock_rooms SET question_json=? WHERE id=?').run(JSON.stringify(questions),host.roomId);
+    player=fixture.join(host.code,'Joueur web76');
+    fixture.command(host,{type:'start'},{allReady:true,ready:true});
+    for(const [questionId,option] of [['formats-1','6'],['formats-2','true'],['formats-3','false']]){
+      fixture.command(player,{type:'answer',questionId,submissionId:questionId,option});
+      fixture.command(host,{type:'next',questionId});
+    }
+    submission={type:'answer',questionId:'formats-4',submissionId:'partial',options:['mercure']};
+    assert.equal(fixture.command(player,submission).confirmed,true);
+  }finally{fixture.db.close();}
+  await app.stop();
+  const updated=await env.start();
+  const restored=updated.rooms.snapshot(player);
+  assert.equal(restored.questionCount,6);
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.ownAnswer)),
+    {submissionId:'partial',options:['mercure'],points:500,credit:.5});
+  assert.equal(restored.ranking[0].points,3500);
+  assert.equal(updated.rooms.command(player,submission).status,'duplicate');
+  assert.equal(updated.rooms.room(host.roomId).engine_hash,hash);
+});
 
 test('sonde : identification, laboratoire, corrélation et limitation sans commande métier',async t=>{
   const env=await environment(t),app=await env.start(),access=app.rooms.create();
@@ -402,7 +461,13 @@ test('échéance : clôture et résultats durables sans réponse de tous, rollba
 
 const loadPlayers=Number(process.env.KUIKUIZ_LOAD_PLAYERS||30);
 const loadQuiz=process.env.KUIKUIZ_LOAD_QUIZ||'classic';
-test(`${loadPlayers} joueurs simulés : trois questions et ${loadPlayers*3} réponses confirmées sans doublon`,async t=>{
+const loadRounds=loadQuiz==='formats'
+  ? [['formats-1',{option:'6'}],['formats-2',{option:'true'}],['formats-3',{option:'false'}],
+    ['formats-4',{options:['mercure','venus']}],['formats-5',{options:['minute','heure','jour']}],
+    ['formats-6',{options:['ocean','desert','mare']}],['formats-7',{text:'Lisboa'}],
+    ['formats-8',{position:[.57,.43]}],['formats-9',{option:'afrique'}],['formats-10',{option:'trois'}],['formats-11',{option:'quatre'}]]
+  : [['planete',{option:'mars'}],['ocean',{option:'pacifique'}],['hexagone',{option:'six'}]];
+test(`${loadPlayers} joueurs simulés : ${loadRounds.length} questions et ${loadPlayers*loadRounds.length} réponses confirmées sans doublon`,async t=>{
   assert.ok(Number.isInteger(loadPlayers)&&loadPlayers>=2&&loadPlayers<=30);
   assert.ok(['classic','formats'].includes(loadQuiz));
   const env=await environment(t),app=await env.start();
@@ -412,8 +477,7 @@ test(`${loadPlayers} joueurs simulés : trois questions et ${loadPlayers*3} rép
   const players=[];for(let i=0;i<loadPlayers;i++)players.push(await joinPlayer(t,app,credentials.code,`Joueur ${i+1}`));
   host.send({type:'start'});await players[0].connection.next(state('open'));
   const durations=[];
-  const rounds=loadQuiz==='formats'?[['formats-1','6'],['formats-2','true'],['formats-3','false']]:[['planete','mars'],['ocean','pacifique'],['hexagone','six']];
-  for(const [questionId,option] of rounds){
+  for(const [round,[questionId,selection]] of loadRounds.entries()){
     if(questionId==='formats-2'){
       const last=players.at(-1),closed=once(last.connection.ws,'close');
       last.connection.ws.close();await closed;
@@ -421,16 +485,27 @@ test(`${loadPlayers} joueurs simulés : trois questions et ${loadPlayers*3} rép
       last.connection=await client(t,app,{type:'player',roomId,token});
       await last.connection.next(message=>state('open')(message)&&message.questionId===questionId);
     }
+    if(selection.options||selection.text||selection.position){
+      const {roomId,token}=players[0].credentials;
+      const live=app.rooms.snapshot(app.rooms.authenticate('player',roomId,token));
+      assert.equal(live.questionId,questionId);
+      assert.equal('correctOptions' in live,false);
+      assert.equal('expectedText' in live,false);
+      assert.equal('target' in live,false);
+    }
     await Promise.all(players.map(async({connection:player},i)=>{
-      const start=performance.now();player.send({type:'answer',questionId,submissionId:`answer-${i}`,option});
+      const start=performance.now();player.send({type:'answer',questionId,submissionId:`answer-${i}`,...selection});
       assert.equal((await player.next(m=>m.type==='answer-result'&&m.questionId===questionId)).confirmed,true);
       durations.push(performance.now()-start);
     }));
-    const result=await players[0].connection.next(state('closed',loadPlayers));
+    const result=await players[0].connection.next(message=>state('closed',loadPlayers)(message)&&message.questionId===questionId);
     assert.equal(result.ranking.length,loadPlayers);assert.ok(result.ranking.every(r=>r.rank===1&&r.points===result.questionNumber*1000));
-    if(!result.final){host.send({type:'next',questionId});await players[0].connection.next(m=>m.type==='state'&&m.phase==='open'&&m.questionId!==questionId);}
+    if(!result.final){
+      host.send({type:'next',questionId});
+      await players[0].connection.next(message=>state('open')(message)&&message.questionId===loadRounds[round+1][0]);
+    }
   }
-  const db=new DatabaseSync(env.filename);try{assert.equal(db.prepare('SELECT count(*) AS n FROM quiz_answers').get().n,loadPlayers*3);}finally{db.close();}
+  const db=new DatabaseSync(env.filename);try{assert.equal(db.prepare('SELECT count(*) AS n FROM quiz_answers').get().n,loadPlayers*loadRounds.length);}finally{db.close();}
   durations.sort((a,b)=>a-b);
   const median=(durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2;
   t.diagnostic(`Confirmation boucle locale (${loadQuiz}, ${durations.length} réponses) : médiane ${median.toFixed(1)} ms, p95 ${durations[Math.ceil(.95*durations.length)-1].toFixed(1)} ms, max ${durations.at(-1).toFixed(1)} ms.`);

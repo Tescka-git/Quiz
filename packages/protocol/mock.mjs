@@ -55,7 +55,17 @@ export function parseClientMessage(raw) {
   if(type==='prepared'&&text(message.roomId)&&text(message.revision,64)&&typeof message.ready==='boolean'&&Number.isSafeInteger(message.check??0)&&(message.check??0)>=0)return {v:1,type,roomId:message.roomId,revision:message.revision,ready:message.ready,check:message.check??0};
   if (['start','sync'].includes(type)) return {v:1,type};
   if (['pause','resume','reveal','next','podium','show-ranking'].includes(type) && text(message.questionId,32)) return {v:1,type,questionId:message.questionId};
-  if (type === 'answer' && text(message.questionId,32) && text(message.submissionId,64) && text(message.option,32))
-    return {v:1,type,questionId:message.questionId,submissionId:message.submissionId,option:message.option};
+  if (type === 'answer' && text(message.questionId,32) && text(message.submissionId,64)) {
+    const answer={v:1,type,questionId:message.questionId,submissionId:message.submissionId};
+    const {option,options,text:written,position}=message;
+    if([option,options,written,position].filter(value=>value!==undefined).length===1){
+      if(text(option,32))return {...answer,option};
+      if(Array.isArray(options)&&options.length>=1&&options.length<=8&&
+        options.every(option=>text(option,32))&&new Set(options).size===options.length)return {...answer,options};
+      if(text(written,160)&&written.trim())return {...answer,text:written};
+      if(Array.isArray(position)&&position.length===2&&position.every(value=>Number.isFinite(value)&&value>=0&&value<=1))
+        return {...answer,position};
+    }
+  }
   throw new Error('invalid-message');
 }

@@ -1,21 +1,28 @@
 /** Règles expérimentales d'une question isolée. Aucun effet d'environnement. */
 namespace KuikuizEngine {
-  export interface Question {
+  interface QuestionSettings {
     /** Identifiants et paramètres déterministes ; transport et présentation restent dans les adaptateurs. */
     id: string;
     options: string[];
-    correctOption: string;
     durationMs: number;
     maxPoints: number;
     scoring: 'fixed' | 'speed';
   }
-  export interface Answer {
+  type Position = [number, number];
+  export type Question = QuestionSettings &
+    ({ correctOption: string; correctOptions?: never; sequence?: never; acceptedTexts?: never; target?: never }
+    | { correctOptions: string[]; correctOption?: never; sequence?: 'order' | 'pairs'; acceptedTexts?: never; target?: never }
+    | { acceptedTexts: string[]; correctOption?: never; correctOptions?: never; sequence?: never; target?: never }
+    | { target: Position; correctOption?: never; correctOptions?: never; sequence?: never; acceptedTexts?: never });
+  type Selection = { option?: string; options?: string[]; text?: string; position?: Position };
+  export type Answer = Selection & {
     playerId: string;
     submissionId: string;
-    option: string;
+    /** Fraction de justesse, enregistrée pour les nouveaux formats. */
+    credit?: number;
     elapsedMs: number;
     points: number;
-  }
+  };
   export interface State {
     question: Question;
     players: string[];
@@ -26,27 +33,98 @@ namespace KuikuizEngine {
     answers: Answer[];
   }
   export type Command = { type: 'pause' } | { type: 'resume' } | { type: 'close' } | { type: 'checkpoint' }
-    | { type: 'answer'; playerId: string; submissionId: string; option: string };
+    | ({ type: 'answer'; playerId: string; submissionId: string } & Selection);
   /** Une acceptation décrit l’état retourné ; seul le stockage peut garantir sa durabilité. */
   export interface Result { state: State; status: string; answer?: Answer }
 
   function finite(value: number): boolean { return Number.isFinite(value) && value >= 0; }
+  function validOptions(values: string[], allowed: string[]): boolean {
+    return Array.isArray(values) && values.length > 0 && values.length <= allowed.length
+      && values.every((id, index) => values.indexOf(id) === index && allowed.includes(id));
+  }
+  function normalizeAnswer(text: string): string {
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\-‐‑–—'’]+/g, ' ').trim();
+  }
+  function validPosition(value: Position): boolean {
+    return Array.isArray(value) && value.length === 2 && value.every(n => finite(n) && n <= 1);
+  }
+  function validQuestion(question: Question): boolean {
+    if(question.acceptedTexts !== undefined) return question.options.length === 0 && Array.isArray(question.acceptedTexts)
+      && question.acceptedTexts.length > 0 && question.acceptedTexts.length <= 8
+      && question.acceptedTexts.every(text => typeof text === 'string' && text.length <= 160 && normalizeAnswer(text).length > 0);
+    if(question.target !== undefined) return question.options.length === 0 && validPosition(question.target);
+    if(question.options.length < 2 || question.options.some((id,i)=>!id || question.options.indexOf(id)!==i)) return false;
+    if(question.correctOptions === undefined) return question.sequence === undefined && question.options.includes(question.correctOption);
+    return question.correctOption === undefined && question.options.length <= 8 && validOptions(question.correctOptions, question.options)
+      && (question.sequence === undefined || ['order','pairs'].includes(question.sequence))
+      && (question.sequence !== 'order' || question.correctOptions.length === question.options.length);
+  }
+  function copyQuestion(question: Question): Question {
+    if(question.acceptedTexts) return { ...question, options: [], acceptedTexts: question.acceptedTexts.slice() };
+    if(question.target) return { ...question, options: [], target: [question.target[0],question.target[1]] };
+    return question.correctOptions
+      ? { ...question, options: question.options.slice(), correctOptions: question.correctOptions.slice() }
+      : { ...question, options: question.options.slice() };
+  }
+  function copyAnswer(answer: Answer): Answer {
+    if(answer.position) return { ...answer, position: [answer.position[0],answer.position[1]] };
+    return answer.options ? { ...answer, options: answer.options.slice() } : { ...answer };
+  }
+  function sameSelection(question: Question, stored: Answer, command: Selection): boolean {
+    if(stored.text !== undefined) return stored.text === command.text;
+    if(stored.position) return Boolean(command.position && validPosition(command.position)
+      && stored.position[0]===command.position[0] && stored.position[1]===command.position[1]);
+    if (!stored.options) return command.options === undefined && stored.option === command.option;
+    return command.option === undefined && Array.isArray(command.options)
+      && command.options.length === stored.options.length
+      && (question.sequence
+        ? command.options.every((id, index) => id === stored.options![index])
+        : validOptions(command.options, stored.options));
+  }
+  function grade(question: Question, command: Selection): (Selection & { credit: number }) | undefined {
+    if(question.acceptedTexts){
+      if(typeof command.text!=='string'||command.text.length>160)return;
+      const normalized=normalizeAnswer(command.text);
+      if(!normalized)return;
+      return {text:command.text,credit:Number(question.acceptedTexts.some(expected=>normalizeAnswer(expected)===normalized))};
+    }
+    if(question.target){
+      if(!command.position||!validPosition(command.position))return;
+      const [x,y]=command.position,[a,b]=question.target;
+      const credit=1-4*((x-a)**2+(y-b)**2)**0.5;
+      return {position:[x,y],credit:credit>0?credit:0};
+    }
+    if (!question.correctOptions) {
+      if (command.options !== undefined || !question.options.includes(command.option!)) return;
+      return { option: command.option!, credit: Number(command.option === question.correctOption) };
+    }
+    if (command.option !== undefined || !command.options || !validOptions(command.options, question.options)) return;
+    if(question.sequence){
+      if(command.options.length!==question.correctOptions.length)return;
+      const options=command.options.slice();
+      return { options, credit: Number(options.every((id,index)=>id===question.correctOptions![index])) };
+    }
+    const options = question.options.filter(id => command.options!.includes(id));
+    const hits = options.filter(id => question.correctOptions!.includes(id)).length;
+    const traps = question.options.length - question.correctOptions.length;
+    const penalty = traps ? (options.length - hits) / traps : 0;
+    const credit = hits / question.correctOptions.length - penalty;
+    return { options, credit: credit > 0 ? credit : 0 };
+  }
   export function create(question: Question, players: string[], nowMs: number): State {
     if (!question.id || !finite(nowMs) || !finite(question.durationMs) || question.durationMs === 0
       || !finite(question.maxPoints) || !['fixed', 'speed'].includes(question.scoring)
-      || question.options.length < 2 || question.options.some((id) => !id)
-      || question.options.some((id, i) => question.options.indexOf(id) !== i)
-      || !question.options.includes(question.correctOption)
+      || !validQuestion(question)
       || players.length === 0 || players.some((id) => !id)
       || players.some((id, i) => players.indexOf(id) !== i)) throw new Error('Invalid configuration');
-    return { question: { ...question, options: question.options.slice() }, players: players.slice(),
+    return { question: copyQuestion(question), players: players.slice(),
       phase: 'open', elapsedMs: 0, lastNowMs: nowMs, answers: [] };
   }
   /** Restaure le dernier point durable sans compter l'arrêt ni réutiliser l'ancienne horloge. */
   export function recover(input: State, nowMs: number): State {
     if (!finite(nowMs)) throw new Error('Invalid recovery time');
-    return { ...input, question: { ...input.question, options: input.question.options.slice() },
-      players: input.players.slice(), answers: input.answers.map((answer) => ({ ...answer })),
+    return { ...input, question: copyQuestion(input.question),
+      players: input.players.slice(), answers: input.answers.map(copyAnswer),
       phase: input.phase === 'closed' ? 'closed' : 'paused', lastNowMs: nowMs };
   }
   export function apply(input: State, command: Command, nowMs: number): Result {
@@ -56,9 +134,11 @@ namespace KuikuizEngine {
     if (command.type === 'checkpoint') return { state, status: 'checkpoint' };
     // Une retransmission identique retrouve son résultat même après clôture.
     if (command.type === 'answer') {
+      const kinds=[command.option,command.options,command.text,command.position].filter(value=>value!==undefined);
+      if(kinds.length!==1)return {state,status:'invalid-answer'};
       const previous = state.answers.find((a) => a.submissionId === command.submissionId);
-      if (previous) return previous.playerId === command.playerId && previous.option === command.option
-        ? { state, status: 'duplicate', answer: { ...previous } } : { state, status: 'submission-conflict' };
+      if (previous) return previous.playerId === command.playerId && sameSelection(state.question, previous, command)
+        ? { state, status: 'duplicate', answer: copyAnswer(previous) } : { state, status: 'submission-conflict' };
     }
     if (command.type === 'close') { state.phase = 'closed'; return { state, status: 'closed' }; }
     if (command.type === 'pause') {
@@ -73,15 +153,17 @@ namespace KuikuizEngine {
     // Convention expérimentale : l'échéance exacte appartient à la période expirée.
     if (elapsedMs >= state.question.durationMs) return { state, status: 'late' };
     if (!state.players.includes(command.playerId)) return { state, status: 'unknown-player' };
-    if (!command.submissionId || !state.question.options.includes(command.option)) return { state, status: 'invalid-answer' };
+    const graded = grade(state.question, command);
+    if (!command.submissionId || !graded) return { state, status: 'invalid-answer' };
     if (state.answers.some((a) => a.playerId === command.playerId)) return { state, status: 'already-answered' };
-    const correct = command.option === state.question.correctOption;
-    const points = correct ? state.question.maxPoints * (state.question.scoring === 'speed'
-      ? 1 - 0.7 * elapsedMs / state.question.durationMs : 1) : 0;
-    const answer: Answer = { playerId: command.playerId, submissionId: command.submissionId,
-      option: command.option, elapsedMs, points };
+    const points = state.question.maxPoints * graded.credit * (state.question.scoring === 'speed'
+      ? 1 - 0.7 * elapsedMs / state.question.durationMs : 1);
+    const identity = { playerId: command.playerId, submissionId: command.submissionId };
+    const answer: Answer = graded.option === undefined
+      ? { ...identity, ...graded, elapsedMs, points }
+      : { ...identity, option: graded.option, elapsedMs, points };
     state.answers.push(answer);
-    return { state, status: 'accepted-in-memory', answer: { ...answer } };
+    return { state, status: 'accepted-in-memory', answer: copyAnswer(answer) };
   }
   export function ranking(state: State): { playerId: string; points: number; rank: number }[] {
     return cumulativeRanking([state]);

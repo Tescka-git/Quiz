@@ -42,6 +42,7 @@ Après `npm ci`, exécuter `npm test` avant les parcours : les tests moteur reco
 |---|---|---|
 | Règles, protocole, transactions, panne et 30 joueurs simulés | `npm.cmd test` | Aucun téléphone ni SDK requis ; peut être sensible aux délais du disque/ordonnanceur, voir le bilan |
 | Quiz complet PC | `npm.cmd run test:mock:browser` | Chrome fourni séparément ; crée un hôte temporaire |
+| Onze formats, pause des médias et reprise | `node tooling/test-formats-quiz-browser.mjs`, puis avec `--local-http` | Chrome sur Node. Le second parcours utilise la préparation en mémoire du mode HTTP local |
 | Création et reprise depuis le lanceur | `npm.cmd run test:launcher:browser` | Simulation du navigateur, distincte du bouton natif |
 | Mise à jour du cache | `node tooling/test-update-browser.mjs` | Chrome ; ne prépare pas un vrai téléphone |
 | Chemin local | `npm.cmd run test:route:browser` | Par défaut Android simulé sur Node ; IPv4 LAN disponible nécessaire |

@@ -31,8 +31,12 @@ export class MockRooms {
       CREATE TABLE IF NOT EXISTS mock_podium(room_id TEXT PRIMARY KEY REFERENCES mock_rooms(id));
       CREATE TABLE IF NOT EXISTS mock_players(id TEXT PRIMARY KEY,room_id TEXT NOT NULL REFERENCES mock_rooms(id),name TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL);`);
     try {
-      for(const room of this.db.prepare('SELECT * FROM mock_rooms').all()) {
-        if(room.engine_hash!==engineHash) throw new Error('Base de maquette liée à un autre moteur ; migration non prise en charge');
+      const rooms=this.db.prepare('SELECT * FROM mock_rooms').all();
+      for(const room of rooms){
+        if(!this.project.compatibleRoom(room.engine_hash,engineHash,JSON.parse(room.question_json)))
+          throw new Error('Base de maquette liée à un autre moteur ; migration non prise en charge');
+      }
+      for(const room of rooms){
         if(this.state(room.id)) store.recover(room.id,clock());
         const buzzerRow=this.db.prepare('SELECT * FROM mock_buzzer WHERE room_id=?').get(room.id);
         if(buzzerRow){if(buzzerRow.engine_hash!==buzzerHash)throw Error('Buzzer engine migration required');this.saveBuzzer(room.id,buzzer.recover(JSON.parse(buzzerRow.state_json)));}
@@ -125,8 +129,7 @@ export class MockRooms {
     if(command.type==='start') {
       const roster=this.players(id);if(!roster.length)throw new Error('no-players');
       if(!preparation?.allReady||!preparation.ready)throw new Error('preparation-incomplete');
-      return this.store.create(id,frozenQuestion.map(q=>({id:q.id,options:q.choices.map(c=>c.id),correctOption:q.correctOption,
-        durationMs:q.durationMs,maxPoints:q.maxPoints,scoring:q.scoring})),roster.map(p=>p.id),this.clock(),
+      return this.store.create(id,frozenQuestion.map(this.project.definition),roster.map(p=>p.id),this.clock(),
         frozenQuestion.filter(q=>q.oralAnswer).map(q=>q.id));
     }
     const result=this.store.dispatch(id,command,this.clock(),message.questionId);

@@ -33,7 +33,7 @@ Les stockages `sqlite-session-store.mjs` et `AndroidSessionStore.java` servent a
 
 ## Suivre une réponse
 
-1. Le navigateur crée un identifiant de soumission et envoie le choix. Une retransmission explicite conserve cet identifiant.
+1. Le navigateur crée un identifiant de soumission et envoie la réponse sous la forme prévue par la question : choix unique, liste de choix, texte ou repère. Une retransmission explicite conserve cet identifiant et la réponse.
 2. L’adaptateur valide le message et l’identité. L’identité authentifiée fournit le joueur ; le client ne choisit pas pour qui il répond.
 3. Le moteur retourne un nouvel état et un résultat. `accepted-in-memory` ne signifie pas encore « enregistré durablement ».
 4. Le stockage écrit état et registre dans une même transaction. L’échec annule l’ensemble ; le doublon doit correspondre à la même réponse déjà enregistrée.

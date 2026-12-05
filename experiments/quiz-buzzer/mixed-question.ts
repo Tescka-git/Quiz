@@ -154,10 +154,12 @@ namespace KuikuizQuizBuzzer {
           };
         }
         // Réutiliser le barème du quiz au temps figé, sur la même lecture d'horloge.
+        const correctOption = clock.question.correctOption;
+        if (correctOption === undefined) throw new Error('Unsupported oral question correction');
         const resumed = KuikuizEngine.apply(clock, { type: 'resume' }, nowMs).state;
         const awarded = KuikuizEngine.apply(resumed, {
           type: 'answer', playerId: verdict.playerId, submissionId: verdict.submissionId,
-          option: clock.question.correctOption,
+          option: correctOption,
         }, nowMs);
         if (!awarded.answer || awarded.status !== 'accepted-in-memory') throw new Error('Invalid buzzer award');
         const question = KuikuizEngine.apply(awarded.state, { type: 'close' }, nowMs).state;

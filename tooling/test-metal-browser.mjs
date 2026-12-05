@@ -54,12 +54,17 @@ try{
       assert.equal(await a.locator('#question-title').textContent(),'Question au buzzer');
       const actualQuestion=await host.locator('#question-title').textContent();
       assert.notEqual(actualQuestion,'Question au buzzer');
+      for(const id of ['oral-rearm-all','oral-clear','oral-correct','oral-incorrect','oral-block-preview']){
+        assert.equal(await host.locator('#'+id).isVisible(),true);
+        assert.equal(await host.locator('#'+id).isDisabled(),true);
+      }
       await host.locator('#oral-arm').click();
       await a.getByText(actualQuestion,{exact:true}).waitFor();
       assert.equal(await a.locator('#question-title').evaluate(el=>getComputedStyle(el).filter),'none');
       const centered=await a.locator('#oral-buzz').evaluate(el=>{
         const button=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();
-        return Math.abs(button.left+button.width/2-parent.left-parent.width/2)<2;
+        return Math.abs(button.left+button.width/2-parent.left-parent.width/2)<2&&
+          Math.abs(button.width-button.height)<2&&getComputedStyle(el).borderRadius==='50%';
       });
       assert.equal(centered,true);
       await a.locator('#oral-buzz').click();
@@ -85,6 +90,13 @@ try{
         await a.waitForFunction(()=>!document.getElementById('oral-buzz').disabled);
         await b.locator('#oral-buzz').click();
         await b.getByText('À toi de répondre à l’oral !',{exact:true}).waitFor();
+      }
+      if(index===5){
+        await host.locator('#oral-incorrect').click();
+        await host.locator('#oral-rearm-all').click();
+        await a.locator('#oral-buzz:enabled').waitFor();
+        await a.locator('#oral-buzz').click();
+        await a.getByText('À toi de répondre à l’oral !',{exact:true}).waitFor();
       }
       const access=await host.evaluate(()=>JSON.parse(localStorage.getItem('kuikuiz.mock.host')));
       const identity=app.rooms.authenticate('host',access.roomId,access.token);
