@@ -16,9 +16,9 @@ Le scénario automatisé passe dans **Chrome PC 157.0.8103.79**, sur une origine
 - Complément autonome : après fermeture complète de Chrome puis réouverture du même profil de test, les écrans et l'accès local sont conservés avec le serveur arrêté.
 - Une mise à jour complète attend la fermeture des anciens onglets ; la nouvelle version fonctionne ensuite sans serveur, y compris après un nouveau redémarrage du navigateur. Le cache témoin d'un autre préfixe est conservé.
 
-Rapport : [P18_CHROME_PC.json](results/P18_CHROME_PC.json). Capture et rapport détaillé dans `artifacts/mock-preview/`, exclus de Git.
+Rapport : [P18_CHROME_PC.json](../../experiments/results/P18_CHROME_PC.json). Capture et rapport détaillé dans `artifacts/mock-preview/`, exclus de Git.
 
-Rapport complémentaire : [P18_LIFECYCLE_CHROME_PC.json](results/P18_LIFECYCLE_CHROME_PC.json). Les versions v1/v2 de ce test sont simulées dans les réponses du serveur de test, sans modifier les fichiers de l'interface. Le profil Chrome est temporaire et isolé du profil personnel ; les fermetures sont normales, pas des coupures matérielles ou un effacement des données.
+Rapport complémentaire : [P18_LIFECYCLE_CHROME_PC.json](../../experiments/results/P18_LIFECYCLE_CHROME_PC.json). Les versions v1/v2 de ce test sont simulées dans les réponses du serveur de test, sans modifier les fichiers de l'interface. Le profil Chrome est temporaire et isolé du profil personnel ; les fermetures sont normales, pas des coupures matérielles ou un effacement des données.
 
 **Ce lot ne valide pas le Pixel, iOS, l'installation sur l'écran d'accueil, ni HTTPS/WSS sur le point d'accès sans Internet.** Les résultats P16/P17 gardent leur portée propre. L'APK expérimental 0.8 est compilé pour préparer le prochain essai, sans installation sur le Pixel dans ce lot.
 

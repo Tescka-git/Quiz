@@ -4,7 +4,7 @@
 
 ## Changements réalisés
 
-- README principal réécrit autour des entrées actuelles ; ancienne version conservée dans [une archive](../archives/README_HISTORIQUE_2026-12-02.md), liens relatifs adaptés.
+- README principal réécrit autour des entrées actuelles ; ancienne version conservée dans [une archive](../README_HISTORIQUE_2026-12-02.md), liens relatifs adaptés.
 - Cinq sondes ponctuelles déplacées de `tooling/` vers `tooling/experiments/` : audit SDK 35, DNS de point d’accès, DNS Raspberry, contexte HTTP local, permissions Chrome/CDP. Leur code est conservé ; import du serveur Diagnostic et URL des certificats ajustés pour le déplacement. Les commandes dans P25, P26 et P39 sont mises à jour.
 - Index ajoutés dans `tooling/README.md`, `tooling/experiments/README.md` et `experiments/README.md` ; guide de lecture du code actualisé pour le lanceur Android et les mesures.
 - Alias npm ajoutés pour les outils existants de latence, analyse de collecte et sélection réseau Android. Les anciennes commandes restent inchangées.

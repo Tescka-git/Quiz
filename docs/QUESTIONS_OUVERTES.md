@@ -1,6 +1,6 @@
 # Kuikuiz — questions ouvertes
 
-Référence consolidée : **3 décembre 2026**. [PROGRESS.md](../PROGRESS.md) donne les priorités, [SPECIFICATIONS.md](SPECIFICATIONS.md) les règles acquises et [ETAT_DES_LIEUX.md](ETAT_DES_LIEUX.md) les écarts de l’audit. Les formulations précédentes restent dans [l’archive](archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md).
+Référence consolidée : **3 décembre 2026**. [PROGRESS.md](../PROGRESS.md) donne les priorités, [SPECIFICATIONS.md](SPECIFICATIONS.md) les règles acquises et [ETAT_DES_LIEUX.md](archives/ETAT_DES_LIEUX.md) les écarts de l’audit. Les formulations précédentes restent dans [l’archive](archives/QUESTIONS_OUVERTES_HISTORIQUE_2026-11-25.md).
 
 ## Ne pas rouvrir comme des sujets jamais traités
 
@@ -43,6 +43,6 @@ Référence consolidée : **3 décembre 2026**. [PROGRESS.md](../PROGRESS.md) do
 
 ## Reprise d’environnement
 
-Un clone propre permet le socle Node mais ne contient pas SDK, navigateur, clés, configurations privées, données ou accès aux appareils. Wrapper Gradle, CI, portabilité des scripts Windows et livraison distante reproductible restent des dettes ; aucune nouvelle infrastructure choisie. Voir les [prérequis](../README.md) et le [bilan d’audit](ETAT_DES_LIEUX.md).
+Un clone propre permet le socle Node mais ne contient pas SDK, navigateur, clés, configurations privées, données ou accès aux appareils. Wrapper Gradle, CI, portabilité des scripts Windows et livraison distante reproductible restent des dettes ; aucune nouvelle infrastructure choisie. Voir les [prérequis](../README.md) et le [bilan d’audit](archives/ETAT_DES_LIEUX.md).
 
 Ne transformer aucune hypothèse de cette liste en exigence ni remplacer une décision validée sans justification et validation appropriée.

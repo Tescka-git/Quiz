@@ -1,6 +1,6 @@
 # Application hôte Android — prototype Kuikuiz
 
-Référence du code : **0.48**, 3 décembre 2026. Ce dossier contient l’adaptateur Android **actif**, pas seulement une ancienne sonde. L’icône ouvre `HostingActivity` : choix Serveur/Local, Quiz/Buzzer, préparation, création ou reprise. Les sondes isolées restent derrière Diagnostic Android. État courant et validations : [PROGRESS.md](../../../PROGRESS.md), [P59](../../../docs/experiments/P59_PREPARATION_LANCEUR_ANDROID.md), [P61](../../../docs/experiments/P61_REPRISE_LANCEUR_ANDROID.md).
+Référence du code : **0.48**, 3 décembre 2026. Ce dossier contient l’adaptateur Android **actif**, pas seulement une ancienne sonde. L’icône ouvre `HostingActivity` : choix Serveur/Local, Quiz/Buzzer, préparation, création ou reprise. Les sondes isolées restent derrière Diagnostic Android. État courant et validations : [PROGRESS.md](../../../PROGRESS.md), [P59](../../../docs/archives/essais/P59_PREPARATION_LANCEUR_ANDROID.md), [P61](../../../docs/archives/essais/P61_REPRISE_LANCEUR_ANDROID.md).
 
 ## Construire depuis les sources
 
@@ -52,6 +52,6 @@ Le service de premier plan n’est pas une garantie de survie à toutes les rest
 
 ## Historique et limites
 
-Les protocoles 0.1–0.8, ports de ping 8787 et premiers boutons « Sonde réseau » sont des preuves historiques ; ils ne décrivent pas l’entrée actuelle. Le README original est conservé dans [l’archive](../../../docs/archives/README_HISTORIQUE_2026-12-02.md). [P7](../../../docs/experiments/P7_WEBSOCKET_PIXEL.md) à [P20](../../../docs/experiments/P20_WSS_POINT_ACCES_SANS_INTERNET.md) détaillent leurs conditions.
+Les protocoles 0.1–0.8, ports de ping 8787 et premiers boutons « Sonde réseau » sont des preuves historiques ; ils ne décrivent pas l’entrée actuelle. Le README original est conservé dans [l’archive](../../../docs/archives/README_HISTORIQUE_2026-12-02.md). [P7](../../../docs/archives/essais/P7_WEBSOCKET_PIXEL.md) à [P20](../../../docs/archives/essais/P20_WSS_POINT_ACCES_SANS_INTERNET.md) détaillent leurs conditions.
 
 La compatibilité des dépendances Gradle reste à éprouver sur d’autres environnements ; la liste et les versions exactes sont dans les Gradle. Ne pas les mettre à jour à l’occasion d’une reprise documentaire. L’hébergement iOS exige un adaptateur distinct, pas un remplacement de Gradle commun au moteur.

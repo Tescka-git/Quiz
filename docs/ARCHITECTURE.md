@@ -85,7 +85,7 @@ Node utilise `node:sqlite` / `DatabaseSync`, Android SQLite natif, avec journal 
 
 Au redémarrage, la question active repart du dernier checkpoint durable en pause et sur une nouvelle origine monotone ; une question close ne se rouvre pas. Pas de gel garanti à la milliseconde ni de migration générale de moteur/schéma. L’empreinte de l’artefact est liée aux bases : ne pas éditer une empreinte en base pour contourner un refus.
 
-Le lanceur reprend le dernier accès navigateur sur la même origine, sans porter les jetons natifs. L’adresse locale est mémorisée séparément ; si elle a disparu, pas de repli silencieux. Une reprise ne crée pas de salle, ne change pas le quiz et ne relance pas une pause. Fenêtre de 24 h des accès locaux distincte de toute purge de données. [P61](experiments/P61_REPRISE_LANCEUR_ANDROID.md).
+Le lanceur reprend le dernier accès navigateur sur la même origine, sans porter les jetons natifs. L’adresse locale est mémorisée séparément ; si elle a disparu, pas de repli silencieux. Une reprise ne crée pas de salle, ne change pas le quiz et ne relance pas une pause. Fenêtre de 24 h des accès locaux distincte de toute purge de données. [P61](archives/essais/P61_REPRISE_LANCEUR_ANDROID.md).
 
 ## Diagnostic et collecte laboratoire
 
@@ -95,7 +95,7 @@ Collectes en mémoire jusqu’à export/archivage ; journal client local limité
 
 Node peut archiver dans un répertoire privé hors routes web. Android provisionné peut envoyer volontairement sa collecte vers le récepteur HTTPS, avec clé dédiée privée et filtrage/quota à réception. Aucun envoi continu, file durable Android ou synchronisation automatique. Le mode public refuse la collecte par défaut ; le laboratoire peut l’autoriser explicitement.
 
-Latences : réseau déclaré, horloge monotone client, sondes WS et réponses→confirmation distinctes ; échantillons bornés, pas de mesures aller simple ni de garantie d’équité. « Jeu local vérifié » corrèle adresses, identité HTTP/WS et ressources observables, pas le trafic OS ou le réseau physique. Voir [P53](experiments/P53_MESURES_LATENCE.md) et [P60](experiments/P60_DIAGNOSTIC_CHEMIN_LOCAL.md).
+Latences : réseau déclaré, horloge monotone client, sondes WS et réponses→confirmation distinctes ; échantillons bornés, pas de mesures aller simple ni de garantie d’équité. « Jeu local vérifié » corrèle adresses, identité HTTP/WS et ressources observables, pas le trafic OS ou le réseau physique. Voir [P53](archives/essais/P53_MESURES_LATENCE.md) et [P60](archives/essais/P60_DIAGNOSTIC_CHEMIN_LOCAL.md).
 
 ## Surveillance des connexions
 
@@ -107,16 +107,16 @@ Heartbeat hôte 5 s, reconnexion navigateur visible après silence de 8 s, ouver
 |---|---|
 | Moteurs TypeScript autonomes, adaptateurs séparés | Réutilisation des mêmes règles sans Node embarqué dans Android ; artefacts identiques contrôlés |
 | HTTPS/WSS Internet | Certificat public du laboratoire et clients mobiles validés ; configuration privée hors Git |
-| HTTP/ws local accepté | Étude HTTPS Pixel seul sans solution praticable retenue pour toutes les contraintes ; pas une preuve d’impossibilité universelle. [P40](experiments/P40_REVUE_HTTPS_PIXEL_SEUL.md), [P41](experiments/P41_PREPARATION_HTTP_LOCALE.md) |
+| HTTP/ws local accepté | Étude HTTPS Pixel seul sans solution praticable retenue pour toutes les contraintes ; pas une preuve d’impossibilité universelle. [P40](archives/essais/P40_REVUE_HTTPS_PIXEL_SEUL.md), [P41](archives/essais/P41_PREPARATION_HTTP_LOCALE.md) |
 | Certificats privés et DNS Raspberry | Conservés pour les expériences ; pas le parcours normal du joueur local. Acheter un domaine ne résout pas la résolution hors Internet |
 | Pas de PWA HTTPS publique connectée implicitement à un ws privé | Restrictions navigateur à éprouver, pas de désactivation des protections ni de rétrogradation TLS silencieuse |
 | SQLite transactionnel | Hôtes autonomes et confirmations durables simples, sans nouvelle infrastructure |
 | Pas de serveur sur PC professionnel | Navigateur et réseau autorisé uniquement ; un PC personnel de développement est un autre cas |
-| Pas de Synology DS212j comme hôte retenu | Machine très contrainte, Raspberry utilisée pour le laboratoire. [P26](experiments/P26_RASPBERRY_JEU_DNS.md) |
+| Pas de Synology DS212j comme hôte retenu | Machine très contrainte, Raspberry utilisée pour le laboratoire. [P26](archives/essais/P26_RASPBERRY_JEU_DNS.md) |
 
 ## 9. Stratégie de MVP et validation
 
-Le prototype minimal validé vise la faisabilité et les invariants. [Plan historique](PLAN_PROTOTYPE_FAISABILITE.md) : son arborescence et ses candidats ne décrivent pas des modules déjà livrés. Les équipes, l’éditeur, les comptes et les types complexes y sont différés ; aucune délimitation commerciale complète du MVP ne doit être inférée de ce seul document.
+Le prototype minimal validé vise la faisabilité et les invariants. [Plan historique](archives/PLAN_PROTOTYPE_FAISABILITE.md) : son arborescence et ses candidats ne décrivent pas des modules déjà livrés. Les équipes, l’éditeur, les comptes et les types complexes y sont différés ; aucune délimitation commerciale complète du MVP ne doit être inférée de ce seul document.
 
 Trente joueurs simulés ne prouvent pas trente téléphones ; progression vers quelques appareils, environ dix puis trente réels selon disponibilité et maturité. Une validation physique doit préciser appareils, navigateur, hôte, origine et accès Internet. Échecs et limites restent dans les preuves, même après une exécution positive ultérieure.
 
@@ -130,7 +130,7 @@ Le navigateur du PC professionnel utilise le serveur distant sur le réseau auto
 
 ## 13. Hébergement distant de test — à approfondir
 
-Le jeu public de laboratoire sur Raspberry existe ; ne pas le présenter comme une tâche jamais commencée. Disponibilité Wi-Fi historiquement problématique, passage Ethernet et reprise après reboot validés dans [P38](experiments/P38_REDEMARRAGE_RASPBERRY_ETHERNET.md). L’état présent du matériel, le renouvellement et les accès privés doivent être vérifiés avant intervention. La chaîne de déploiement complète dépend encore de scripts privés hors Git ; pas de déploiement de production implicite.
+Le jeu public de laboratoire sur Raspberry existe ; ne pas le présenter comme une tâche jamais commencée. Disponibilité Wi-Fi historiquement problématique, passage Ethernet et reprise après reboot validés dans [P38](archives/essais/P38_REDEMARRAGE_RASPBERRY_ETHERNET.md). L’état présent du matériel, le renouvellement et les accès privés doivent être vérifiés avant intervention. La chaîne de déploiement complète dépend encore de scripts privés hors Git ; pas de déploiement de production implicite.
 
 ## 14. Portabilité du moteur — contraintes permanentes
 

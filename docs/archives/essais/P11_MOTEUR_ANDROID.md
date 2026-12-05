@@ -37,7 +37,7 @@ L'activité affiche `PASS`. SHA-256 de l'artefact effectivement chargé :
 9e97b9b4816a137bb94bb88edf7f519b459b5e0b26dc3d5fa0590c239779066c
 ```
 
-Les sept étapes du scénario ont satisfait les attentes métier et produit une trace identique à Node.js. Le rapport privé a été récupéré par ADB puis comparé à nouveau sur le PC : statut, empreinte et trace concordent. Copie des résultats synthétiques : [P11_PIXEL7.json](results/P11_PIXEL7.json).
+Les sept étapes du scénario ont satisfait les attentes métier et produit une trace identique à Node.js. Le rapport privé a été récupéré par ADB puis comparé à nouveau sur le PC : statut, empreinte et trace concordent. Copie des résultats synthétiques : [P11_PIXEL7.json](../../experiments/results/P11_PIXEL7.json).
 
 **Verdict : positif sur cette configuration et ce scénario**, sans Node.js sur Android ni réécriture des règles métier. Le test est lancé dans une activité dédiée, pas dans le service réseau. Le choix définitif du runtime reste ouvert ; le support sur d'autres appareils et son fonctionnement prolongé restent à mesurer.
 

@@ -2,7 +2,7 @@
 
 Actualisée le 3 décembre 2026 pour le prototype jouable. Référence documentaire : Kuikuiz 0.48/web59, dernière installation/déploiement rapportés ; relever les versions réellement affichées avant l’essai. Quiz classique ou séries musicales disponibles. Compter séparément le téléphone hôte et les appareils joueurs ; cinq téléphones ne signifient pas forcément cinq joueurs.
 
-**Mesures de délais :** instrumentation 0.43 testée sur hôtes Node/Android et archivage central vérifié. Contrôler les versions de chaque client avant de partir ; les essais automatisés avec clients PC ne remplacent pas ceux des téléphones. Voir [P53](experiments/P53_MESURES_LATENCE.md).
+**Mesures de délais :** instrumentation 0.43 testée sur hôtes Node/Android et archivage central vérifié. Contrôler les versions de chaque client avant de partir ; les essais automatisés avec clients PC ne remplacent pas ceux des téléphones. Voir [P53](archives/essais/P53_MESURES_LATENCE.md).
 
 But : vérifier le parcours et récupérer des journaux exploitables. Cet essai ne valide ni trente téléphones, ni les médias, ni une égalité parfaite des temps de réponse. Aucun seuil de performance n’est fixé à ce stade.
 
@@ -104,4 +104,4 @@ Un journal manquant doit rester signalé comme manquant. Sur l’appareil concer
 
 Le nombre d’événements n’est pas le nombre de réponses. Un journal de plusieurs dizaines d’événements peut inclure préparation, réseau, reprise et collecte ; l’analyse déterminera ensuite les répétitions inutiles. Les limites actuelles restent 300 événements par chargement et cinq chargements conservés côté client ; une collecte filtre et borne les événements de la salle. Collecter après l’incident important pour limiter la perte de traces anciennes.
 
-Références : [schémas d’architecture](ARCHITECTURE.md#les-deux-configurations-de-jeu), [collecte](PROTOCOLE_COLLECTE_JOURNAUX.md), [preuves HTTP local](experiments/P41_PREPARATION_HTTP_LOCALE.md), [envoi Android](experiments/P43_ENVOI_COLLECTE_ANDROID.md).
+Références : [schémas d’architecture](ARCHITECTURE.md#les-deux-configurations-de-jeu), [collecte](PROTOCOLE_COLLECTE_JOURNAUX.md), [preuves HTTP local](archives/essais/P41_PREPARATION_HTTP_LOCALE.md), [envoi Android](archives/essais/P43_ENVOI_COLLECTE_ANDROID.md).

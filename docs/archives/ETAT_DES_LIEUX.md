@@ -1,6 +1,6 @@
 # Kuikuiz — bilan de consolidation et preuves
 
-**3 décembre 2026.** Audit du commit `f7d7068` (0.48/web59/cache v59). Dépôt propre à l’entrée ; aucune modification locale préexistante à préserver. Ce document porte l’audit détaillé, pas le suivi quotidien : lire [PROGRESS.md](../PROGRESS.md), puis les [spécifications](SPECIFICATIONS.md), l’[architecture](ARCHITECTURE.md) et les [questions ouvertes](QUESTIONS_OUVERTES.md).
+**3 décembre 2026.** Audit du commit `f7d7068` (0.48/web59/cache v59). Dépôt propre à l’entrée ; aucune modification locale préexistante à préserver. Ce document porte l’audit détaillé, pas le suivi quotidien : lire [PROGRESS.md](../../PROGRESS.md), puis les [spécifications](../SPECIFICATIONS.md), l’[architecture](../ARCHITECTURE.md) et les [questions ouvertes](../QUESTIONS_OUVERTES.md).
 
 ## Périmètre et méthode
 
@@ -14,14 +14,14 @@ Avant réécriture, les états cumulés de l’architecture, des questions, de l
 
 | Source de vérité documentaire | Ce qu’elle porte |
 |---|---|
-| [AGENTS.md](../AGENTS.md) | Ordre de lecture, travail, tests, documentation et autorisations |
-| [PROGRESS.md](../PROGRESS.md) | Situation, limites, dette, priorités et reprise |
-| [README.md](../README.md) | Installation, lancement, prérequis, dépendances externes et prompt de reprise |
-| [SPECIFICATIONS.md](SPECIFICATIONS.md) | Exigences validées et distinction prototype/MVP produit |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Deux transports, composants, décisions et solutions écartées |
-| [LIRE_LE_CODE.md](LIRE_LE_CODE.md) | Points d’entrée et chemin d’une confirmation |
-| [QUESTIONS_OUVERTES.md](QUESTIONS_OUVERTES.md) | Ce qui reste réellement à arbitrer ou éprouver |
-| [Index des expériences](experiments/README.md) | Preuves datées, limites et historiques |
+| [AGENTS.md](../../AGENTS.md) | Ordre de lecture, travail, tests, documentation et autorisations |
+| [PROGRESS.md](../../PROGRESS.md) | Situation, limites, dette, priorités et reprise |
+| [README.md](../../README.md) | Installation, lancement, prérequis, dépendances externes et prompt de reprise |
+| [SPECIFICATIONS.md](../SPECIFICATIONS.md) | Exigences validées et distinction prototype/MVP produit |
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | Deux transports, composants, décisions et solutions écartées |
+| [LIRE_LE_CODE.md](../LIRE_LE_CODE.md) | Points d’entrée et chemin d’une confirmation |
+| [QUESTIONS_OUVERTES.md](../QUESTIONS_OUVERTES.md) | Ce qui reste réellement à arbitrer ou éprouver |
+| [Index des expériences](../experiments/README.md) | Preuves datées, limites et historiques |
 
 Le prototype conserve des chemins `mock` et un hôte actif dans `experiments/`. Leur nom ne signifie pas que les WebSockets ou SQLite sont fictifs. L’atelier `apps/web/layout` est au contraire une simulation de présentation.
 
@@ -99,4 +99,4 @@ Les outils et copies temporaires de vérification sont sous `.tools/consolidatio
 
 Périmètre et critères d’acceptation du MVP produit ; distribution/catalogue de quiz ; choix d’hébergement iOS ; ordre des fonctions restantes ; support navigateurs ; migrations ; conservation et suppression des données ; objectifs de performance après mesures. Aucun de ces points n’empêche de reprendre le travail Node ou de préparer les prochaines recettes bornées.
 
-Recommandation : reprise autonome **possible pour le code Node et la documentation**, avec réserves explicites sur le harnais de charge ; reprise du laboratoire **conditionnée** aux outils, appareils et accès privés. Le prompt de reprise versionné est dans [README.md](../README.md).
+Recommandation : reprise autonome **possible pour le code Node et la documentation**, avec réserves explicites sur le harnais de charge ; reprise du laboratoire **conditionnée** aux outils, appareils et accès privés. Le prompt de reprise versionné est dans [README.md](../../README.md).

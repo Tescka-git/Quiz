@@ -16,7 +16,7 @@ Le scénario navigateur a un animateur Chrome sur PC et un joueur Chrome sur le 
 
 La recette finale utilise Entrée/Espace via CDP, avec les événements clavier standards des formulaires et radios. Un essai de clics avait rencontré un décalage de coordonnées du pilote sur Android ; aucun clic forcé ni appel direct à la fonction d'envoi n'est utilisé pour le contourner. Ce parcours automatisé au clavier ne remplace pas une recette tactile manuelle.
 
-Rapport : [P17_PIXEL7.json](results/P17_PIXEL7.json). Les captures et rapports intermédiaires restent dans `artifacts/mock-preview/`, exclus de Git.
+Rapport : [P17_PIXEL7.json](../../experiments/results/P17_PIXEL7.json). Les captures et rapports intermédiaires restent dans `artifacts/mock-preview/`, exclus de Git.
 
 ## Changements
 

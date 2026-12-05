@@ -30,7 +30,7 @@ npm test
 
 Depuis P22, `applyQuiz` clôture également à l'échéance autoritaire, notamment lors d'un `checkpoint`. Les adaptateurs hôtes doivent continuer les checkpoints jusqu'à la clôture et persister l'état avant publication. Une pause n'accumule pas de temps ; le navigateur ne décide jamais seul de révéler. `next` reste explicite. L'API historique `apply` des sondes de question isolée conserve ses conventions précédentes.
 
-`accepted-in-memory` signifie uniquement que la règle a accepté la réponse dans l'état retourné. Ce résultat n'autorise pas une confirmation durable au joueur : celle-ci exige un commit dans un adaptateur de stockage. Les adaptateurs expérimentaux sont désormais présents sur Node et Android ; voir [P16](../../docs/experiments/P16_MAQUETTE_TROIS_QUESTIONS.md).
+`accepted-in-memory` signifie uniquement que la règle a accepté la réponse dans l'état retourné. Ce résultat n'autorise pas une confirmation durable au joueur : celle-ci exige un commit dans un adaptateur de stockage. Les adaptateurs expérimentaux sont désormais présents sur Node et Android ; voir [P16](../../docs/archives/essais/P16_MAQUETTE_TROIS_QUESTIONS.md).
 
 Une retransmission strictement identique retrouve sa réponse dans la question courante, même après clôture et sérialisation. Réutiliser son identifiant pour un autre joueur ou une autre option est un conflit. Les identifiants de soumission sont uniques à leur instance de question ; le registre des quiz les indexe par session et question. Après progression, un message de l'ancienne question est refusé sans modifier la nouvelle. Annulation et nouvelle tentative d'une même question restent hors périmètre.
 
@@ -51,13 +51,13 @@ L'absence d'import et de dépendance directe exclut ici toute chaîne de dépend
 
 ## Preuves acquises et limites
 
-Au 22 novembre, [P16](../../docs/experiments/P16_MAQUETTE_TROIS_QUESTIONS.md) vérifie également le parcours de trois questions sur le Pixel hôte, sans Node.js, avec l'empreinte `672ba13691f39a3411f540f21e92b975d9e8ac084cd04ac7c8db62e7c5a5d11e`. Le scénario réseau attend les mêmes scores et vérifie doublons/reconnexion ; la comparaison de traces P11/P13 reste attachée à ses scénarios historiques. Le manifeste de compilation garde `androidValidated: false` : un build seul ne certifie jamais Android ; les rapports documentent les essais réellement faits.
+Au 22 novembre, [P16](../../docs/archives/essais/P16_MAQUETTE_TROIS_QUESTIONS.md) vérifie également le parcours de trois questions sur le Pixel hôte, sans Node.js, avec l'empreinte `672ba13691f39a3411f540f21e92b975d9e8ac084cd04ac7c8db62e7c5a5d11e`. Le scénario réseau attend les mêmes scores et vérifie doublons/reconnexion ; la comparaison de traces P11/P13 reste attachée à ses scénarios historiques. Le manifeste de compilation garde `androidValidated: false` : un build seul ne certifie jamais Android ; les rapports documentent les essais réellement faits.
 
-AndroidX JavaScriptEngine 1.1.1 a exécuté avec succès le même artefact sur Pixel 7 / Android 17 : empreinte identique et trace du scénario commun identique à Node.js. Le choix définitif reste ouvert. Ce résultat ne prouve ni persistance SQLite, ni charge de 30 joueurs, ni maintien en arrière-plan du futur moteur. Voir [P11](../../docs/experiments/P11_MOTEUR_ANDROID.md).
+AndroidX JavaScriptEngine 1.1.1 a exécuté avec succès le même artefact sur Pixel 7 / Android 17 : empreinte identique et trace du scénario commun identique à Node.js. Le choix définitif reste ouvert. Ce résultat ne prouve ni persistance SQLite, ni charge de 30 joueurs, ni maintien en arrière-plan du futur moteur. Voir [P11](../../docs/archives/essais/P11_MOTEUR_ANDROID.md).
 
 `tests/fixtures/engine-portability.json` fournit une première séquence transférable, avec attentes explicites (pause, refus, reprise, réponses, clôture, restauration et doublon). Elle est exécutée sur l'artefact par les tests Node et a réussi sur le Pixel dans l'expérience P11. Les autres cas limites sont couverts séparément par les tests du moteur et restent à transférer à la recette Android.
 
-Le moteur a depuis évolué pour la reprise gelée : la preuve historique P11 reste attachée à son ancienne empreinte. `npm.cmd run prepare:recovery-probe` prépare le scénario `engine-recovery-portability.json` et une nouvelle référence Node pour retester l'artefact modifié sur Android ; voir [P13](../../docs/experiments/P13_REPRISE_GELEE.md). La restauration après panne n'est plus une simple désérialisation : elle exige explicitement `recover`, puis `resume` pour continuer.
+Le moteur a depuis évolué pour la reprise gelée : la preuve historique P11 reste attachée à son ancienne empreinte. `npm.cmd run prepare:recovery-probe` prépare le scénario `engine-recovery-portability.json` et une nouvelle référence Node pour retester l'artefact modifié sur Android ; voir [P13](../../docs/archives/essais/P13_REPRISE_GELEE.md). La restauration après panne n'est plus une simple désérialisation : elle exige explicitement `recover`, puis `resume` pour continuer.
 
 ## Lecture et maintenance
 

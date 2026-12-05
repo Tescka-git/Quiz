@@ -14,7 +14,7 @@ Avant la coupure, Chrome Pixel a préparé normalement l'origine du point d'acc�
 
 Le contrôle manuel a été demandé en laissant les accès amont du téléphone coupés et après rétablissement de l'Ethernet du PC. Ces conditions côté téléphone reposent sur les consignes et le retour utilisateur, sans télémétrie ADB après coupure. L'isolement du PC est, lui, enregistré avant et après le scénario autonome. Ne pas fusionner ces deux sources de preuve ni qualifier l'Ethernet de désactivé pendant le retour manuel.
 
-Rapport public synthétique : [P20_POINT_ACCES_TLS.json](results/P20_POINT_ACCES_TLS.json). Rapports détaillés et captures dans `artifacts/mock-preview/`, exclus de Git. Régression : 31 tests Node, 4 tests TLS et parcours navigateur PC positifs.
+Rapport public synthétique : [P20_POINT_ACCES_TLS.json](../../experiments/results/P20_POINT_ACCES_TLS.json). Rapports détaillés et captures dans `artifacts/mock-preview/`, exclus de Git. Régression : 31 tests Node, 4 tests TLS et parcours navigateur PC positifs.
 
 ## Préparation du certificat autorisée
 

@@ -2,7 +2,7 @@
 
 2 décembre 2026 — interface 0.44/web54, cache v54.
 
-La fiche familiale du 30 novembre est déplacée sans suppression de contenu dans [l’archive datée](../archives/ESSAI_FAMILLE_MUSIQUE_2026-11-30.md), avec avertissement historique et liens vers la fiche terrain et le bilan P49. Les liens depuis l’état des lieux et P44 sont corrigés. Les deux séries musicales restent disponibles pour les futurs essais.
+La fiche familiale du 30 novembre est déplacée sans suppression de contenu dans [l’archive datée](../ESSAI_FAMILLE_MUSIQUE_2026-11-30.md), avec avertissement historique et liens vers la fiche terrain et le bilan P49. Les liens depuis l’état des lieux et P44 sont corrigés. Les deux séries musicales restent disponibles pour les futurs essais.
 
 Le guide actif est généré uniquement depuis `FICHE_ESSAI_MULTI_TELEPHONES.md`. Les liens de création et de Diagnostic deviennent « Guide des essais ». Le chemin historique `/guide-famille` et le nom du générateur restent compatibles pour ne pas casser les anciens liens ; cette adresse ne sert plus l’ancien protocole familial. Aucun changement de règles du jeu.
 

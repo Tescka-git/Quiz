@@ -35,7 +35,7 @@ Chaque préparation crée une nouvelle session fictive ; elle ne détruit pas le
 - Erreur SQL injectée : rollback vérifié ; après retrait de l'erreur et reprise, seconde réponse à 650 points, deux réponses uniques.
 - `integrity_check` vérifié dans le test. SQLite relevé : **3.50.6**, journal **delete**, synchronisation **3 (EXTRA)**.
 
-Le rapport a été récupéré et contrôlé une seconde fois sur PC : statut, identifiant de session, différence des PID, empreinte, pause, scores et nombre de réponses concordent. Voir [P14_PIXEL7.json](results/P14_PIXEL7.json). La préparation et la vérification sont déclenchées via les boutons par ADB ; les assertions métier passent dans l'application.
+Le rapport a été récupéré et contrôlé une seconde fois sur PC : statut, identifiant de session, différence des PID, empreinte, pause, scores et nombre de réponses concordent. Voir [P14_PIXEL7.json](../../experiments/results/P14_PIXEL7.json). La préparation et la vérification sont déclenchées via les boutons par ADB ; les assertions métier passent dans l'application.
 
 L'adaptateur est exécuté par un worker unique dans cette expérience ; il n'est pas une API concurrente multijoueur prête à intégrer sans orchestration.
 

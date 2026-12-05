@@ -1,6 +1,6 @@
 # Quiz musical en famille — 30 novembre 2026
 
-> Archive du protocole familial du 30 novembre, rangée le 2 décembre. Les versions et consignes ci-dessous décrivent cette séance passée. Pour les prochains essais, utiliser la [fiche terrain actuelle](../FICHE_ESSAI_MULTI_TELEPHONES.md) et le [bilan familial P49](../experiments/P49_ESSAIS_FAMILLE_5_TELEPHONES.md).
+> Archive du protocole familial du 30 novembre, rangée le 2 décembre. Les versions et consignes ci-dessous décrivent cette séance passée. Pour les prochains essais, utiliser la [fiche terrain actuelle](../FICHE_ESSAI_MULTI_TELEPHONES.md) et le [bilan familial P49](essais/P49_ESSAIS_FAMILLE_5_TELEPHONES.md).
 
 Version préparée : Kuikuiz 0.39. Participants annoncés : Pixel, Redmi récent, Samsung et iPhone. Compter séparément l’hôte et les joueurs : le Pixel animateur/hôte n’est pas automatiquement un joueur.
 

@@ -47,4 +47,4 @@ Les arrêts du processus enfant utilisent `process.exit`, sans fermeture SQLite 
 - L'adaptateur suppose un fichier du prototype géré uniquement par lui ; pas de protection contre modification extérieure, panne disque réelle, manque d'espace réel ou changement incompatible de version moteur. Ces validations restent à ajouter.
 - Aucune validation SQLite Android ni serveur réseau complet. Le succès Node ne prouve pas l'invariant de bout en bout sur téléphone.
 
-Voir le [contrat expérimental](../../packages/persistence/README.md). La prochaine étape sera la reprise gelée et la conformité Android, puis l'assemblage réseau avec confirmation après commit.
+Voir le [contrat expérimental](../../../packages/persistence/README.md). La prochaine étape sera la reprise gelée et la conformité Android, puis l'assemblage réseau avec confirmation après commit.

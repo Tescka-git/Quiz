@@ -121,7 +121,7 @@ Si la coupure interrompt aussi l'accès de l'agent à Internet, lancer auparavan
 
 La suite locale termine avec **31 tests Node positifs**, un test TLS positif séparé et les parcours navigateur décrits ci-dessous. Les contrôles du moteur continuent à refuser imports et dépendances d'exécution externes. Les tests réseau couvrent aussi un échec SQL lors de la progression et le refus de commandes retardées.
 
-Au 22 novembre : parcours Chrome PC positif sur Node et sur Android, Pixel physique joueur positif sur Node HTTPS/WSS, protocole Android positif sur les deux réseaux. Rapport synthétique : [P16_PIXEL7.json](results/P16_PIXEL7.json). Les captures et rapports détaillés restent dans `artifacts/mock-preview/`, exclus de Git.
+Au 22 novembre : parcours Chrome PC positif sur Node et sur Android, Pixel physique joueur positif sur Node HTTPS/WSS, protocole Android positif sur les deux réseaux. Rapport synthétique : [P16_PIXEL7.json](../../experiments/results/P16_PIXEL7.json). Les captures et rapports détaillés restent dans `artifacts/mock-preview/`, exclus de Git.
 
 Un arrêt forcé Android a été effectué après confirmation réseau de la réponse à la deuxième question. PID avant : 15389 ; après : 16967. Les navigateurs retrouvent la deuxième question en pause, sa réponse et les points de la première. La partie se termine à 3 000 points. C'est un arrêt **après commit**, pas une coupure matérielle ni une interruption au milieu d'une écriture.
 

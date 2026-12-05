@@ -4,7 +4,7 @@ Prototype de quiz multijoueur : navigateur animateur/joueur, serveur Node.js ou 
 
 Deux parcours existent : serveur Internet HTTPS/WSS et hébergement Android local HTTP/ws. La préparation des ressources ne remplace pas l’accès à l’hôte pendant le jeu. iOS est aussi une cible pour participer, animer et héberger ; son hébergement local reste à étudier.
 
-Commencer par [AGENTS.md](AGENTS.md) et [PROGRESS.md](PROGRESS.md). Le [bilan de consolidation](docs/ETAT_DES_LIEUX.md) distingue les preuves historiques, les vérifications nouvelles et les limites de reprise. Les anciens README sont conservés dans [l’archive](docs/archives/README_HISTORIQUE_2026-12-02.md).
+Commencer par [AGENTS.md](AGENTS.md) et [PROGRESS.md](PROGRESS.md). Le [bilan de consolidation](docs/archives/ETAT_DES_LIEUX.md) distingue les preuves historiques, les vérifications nouvelles et les limites de reprise. Les anciens README sont conservés dans [l’archive](docs/archives/README_HISTORIQUE_2026-12-02.md).
 
 ## Démarrer sur PC
 
@@ -71,18 +71,18 @@ Les ressources sont liées à leurs octets par SHA-256. Les fins de ligne LF/CRL
 | [tooling/](tooling/README.md) | Construction, serveurs, essais et analyse des journaux |
 | [tooling/experiments/](tooling/experiments/README.md) | Anciennes sondes ponctuelles DNS/permissions |
 | [experiments/](experiments/README.md) | Hôte Android actif et autres supports de faisabilité ; dossier partiellement indispensable au fonctionnement actuel |
-| [docs/experiments/](docs/experiments/README.md) | Rapports et preuves des essais |
-| [docs/archives/](docs/archives/) | Documents historiques conservés |
+| [docs/experiments/](docs/experiments/README.md) | Essai en cours et procédures réutilisables |
+| [docs/archives/](docs/archives/README.md) | Documents historiques conservés |
 
 Les dossiers ignorés .tools/, artifacts/ et les répertoires de compilation ne sont pas des sources canoniques. Ils peuvent cependant contenir des SDK, clés, bases, sauvegardes et preuves : ne pas les vider globalement.
 
 ## Reprise dans un autre environnement
 
-Un clone et Node suffisent pour reconstruire le socle et lancer un serveur PC avec des données de test. L’audit a exercé une copie du commit sans réutiliser les outils privés ; ses résultats exacts sont dans [le bilan](docs/ETAT_DES_LIEUX.md).
+Un clone et Node suffisent pour reconstruire le socle et lancer un serveur PC avec des données de test. L’audit a exercé une copie du commit sans réutiliser les outils privés ; ses résultats exacts sont dans [le bilan](docs/archives/ETAT_DES_LIEUX.md).
 
 Un clone ne contient pas les clés SSH/TLS, la signature debug Android, les configurations de publication, les données de partie, les journaux bruts ou les sauvegardes. Il ne donne pas accès au PC Windows, au réseau domestique ou au Pixel. L’utilisation depuis un téléphone dépendra de l’environnement d’exécution effectivement accessible ; elle n’est pas validée par cette consolidation.
 
-Le laboratoire distant documenté est une Raspberry Pi 3 aarch64, Node/SQLite, derrière une Livebox et un nom DDNS public. Les rapports donnent son dernier état observé ; ils ne prouvent pas qu’elle est disponible aujourd’hui. [P34](docs/experiments/P34_HTTPS_PUBLIC_RASPBERRY.md), [P38](docs/experiments/P38_REDEMARRAGE_RASPBERRY_ETHERNET.md), [P61](docs/experiments/P61_REPRISE_LANCEUR_ANDROID.md).
+Le laboratoire distant documenté est une Raspberry Pi 3 aarch64, Node/SQLite, derrière une Livebox et un nom DDNS public. Les rapports donnent son dernier état observé ; ils ne prouvent pas qu’elle est disponible aujourd’hui. [P34](docs/archives/essais/P34_HTTPS_PUBLIC_RASPBERRY.md), [P38](docs/archives/essais/P38_REDEMARRAGE_RASPBERRY_ETHERNET.md), [P61](docs/archives/essais/P61_REPRISE_LANCEUR_ANDROID.md).
 
 Le démarrage distant utilise `experiments/public-https/start-probe.sh` et `tooling/serve-public-game.mjs`. Il dépend notamment de `runtime-node.path`, `https-entry.path`, `challenge-config.json` et `https-config.json` provisionnés hors Git. Les champs nécessaires au jeu sont `filename`, `bind`, `port`, `origin`, `certFile`, `keyFile` ; collecte/archivage en options explicites. Ne pas recréer ni afficher leurs valeurs privées. L’outillage de livraison avec sauvegarde a été exécuté depuis des scripts privés `.tools/` : le déploiement complet n’est donc pas reproductible à partir du seul clone.
 

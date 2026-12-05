@@ -5,7 +5,7 @@
 2. Lire `README.md` : installation, lancement, tests et dépendances d’environnement.
 3. Lire `docs/SPECIFICATIONS.md` : exigences et règles fonctionnelles validées ; elles ne sont pas toutes implémentées.
 4. Lire `docs/ARCHITECTURE.md`, puis `docs/LIRE_LE_CODE.md` : architecture réelle, décisions, responsabilités et sources canoniques.
-5. Lire `docs/QUESTIONS_OUVERTES.md` avant tout choix encore non validé, puis `docs/ETAT_DES_LIEUX.md` pour les écarts et réserves de l’audit.
+5. Lire `docs/QUESTIONS_OUVERTES.md` avant tout choix encore non validé, puis `docs/archives/ETAT_DES_LIEUX.md` pour les écarts et réserves de l’audit.
 6. Consulter les rapports pertinents dans `docs/experiments/README.md` ; les archives conservent l’historique, pas l’état courant.
 
 En cas de contradiction, signaler les sources et leurs dates. Le code décrit le comportement présent, les spécifications la cible validée et les rapports la portée des essais. Aucun de ces documents ne doit servir à déclarer implicitement une nouvelle règle produit.

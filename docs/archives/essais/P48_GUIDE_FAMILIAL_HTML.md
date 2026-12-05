@@ -1,6 +1,6 @@
 # P48 — Guide familial HTML et accès animateur
 
-**Suivi du 2 décembre :** le protocole familial est désormais [archivé](../archives/ESSAI_FAMILLE_MUSIQUE_2026-11-30.md). Le guide actif est recentré sur les essais terrain dans [P54](P54_ARCHIVAGE_GUIDE_FAMILIAL.md) ; les paragraphes ci-dessous décrivent la version historique 0.39.
+**Suivi du 2 décembre :** le protocole familial est désormais [archivé](../ESSAI_FAMILLE_MUSIQUE_2026-11-30.md). Le guide actif est recentré sur les essais terrain dans [P54](P54_ARCHIVAGE_GUIDE_FAMILIAL.md) ; les paragraphes ci-dessous décrivent la version historique 0.39.
 
 30 novembre 2026, demande de publication du guide de l’essai sur la Raspberry.
 

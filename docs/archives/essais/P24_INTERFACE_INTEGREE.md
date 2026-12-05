@@ -4,7 +4,7 @@ Date : 24 novembre 2026. Sources Android préparées en 0.17-experiment ; cache 
 
 ## Périmètre
 
-La structure validée dans [les maquettes](../MAQUETTES_INTERFACE.md) est appliquée à la vraie interface apps/web/mock, utilisée par les adaptateurs Node.js et Android. Le moteur TypeScript, ses règles, les trois questions à choix unique et la base SQLite v4 restent inchangés. Aucun paquet supplémentaire ni migration de données.
+La structure validée dans [les maquettes](../../MAQUETTES_INTERFACE.md) est appliquée à la vraie interface apps/web/mock, utilisée par les adaptateurs Node.js et Android. Le moteur TypeScript, ses règles, les trois questions à choix unique et la base SQLite v4 restent inchangés. Aucun paquet supplémentaire ni migration de données.
 
 - Animateur : Pilotage, Classement, Participants, en colonnes sur grand écran et panneaux sur téléphone. Pause et révélation restent accessibles ; le classement défile dans sa propre zone avec le bouton suivant fixe.
 - Joueur : question et classement séparés, réponses A/B/C/D, soumission au toucher. Sélection bleue ; vert réservé à la correction. Le libellé « Réponse envoyée » suit l'accusé durable, pas le seul clic. Une erreur conserve le choix verrouillé ; le renvoi explicite utilise le même identifiant.

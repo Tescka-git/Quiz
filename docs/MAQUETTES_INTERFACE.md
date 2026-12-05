@@ -1,6 +1,6 @@
 # Maquettes de structure — 24 novembre 2026
 
-**Première version de structure validée par l'utilisateur le 24 novembre 2026.** Cette validation porte sur la disposition et les interactions illustrées, pas sur une intégration fonctionnelle, une recette physique complète ou une identité graphique définitive. La structure est désormais appliquée au quiz technique, avec présence réelle côté animateur ; voir [P24 — interface intégrée](experiments/P24_INTERFACE_INTEGREE.md) pour les preuves et limites. L'atelier décrit ici reste une simulation autonome.
+**Première version de structure validée par l'utilisateur le 24 novembre 2026.** Cette validation porte sur la disposition et les interactions illustrées, pas sur une intégration fonctionnelle, une recette physique complète ou une identité graphique définitive. La structure est désormais appliquée au quiz technique, avec présence réelle côté animateur ; voir [P24 — interface intégrée](archives/essais/P24_INTERFACE_INTEGREE.md) pour les preuves et limites. L'atelier décrit ici reste une simulation autonome.
 
 ## Ouvrir la maquette
 

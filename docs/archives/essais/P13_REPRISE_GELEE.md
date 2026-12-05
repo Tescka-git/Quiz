@@ -38,7 +38,7 @@ Le harnais commun accepte une restauration avec nouvelle origine avant une étap
 
 Empreinte préparée : `0872b5a0ce435b0a1b1e31ceed2a187810e785061f54bbe113783cbc9274ec02`.
 
-**Android : essai physique positif le 21 novembre 2026 sur Pixel 7 / Android 17, AndroidX JavaScriptEngine 1.1.1.** Sonde 0.4 compilée et installée avec succès ; l'écran affiche `PASS`, neuf étapes vérifiées et l'empreinte ci-dessus. Le rapport récupéré a été comparé une seconde fois sur PC à l'empreinte et à la trace Node : concordance exacte. Voir [P13_PIXEL7.json](results/P13_PIXEL7.json).
+**Android : essai physique positif le 21 novembre 2026 sur Pixel 7 / Android 17, AndroidX JavaScriptEngine 1.1.1.** Sonde 0.4 compilée et installée avec succès ; l'écran affiche `PASS`, neuf étapes vérifiées et l'empreinte ci-dessus. Le rapport récupéré a été comparé une seconde fois sur PC à l'empreinte et à la trace Node : concordance exacte. Voir [P13_PIXEL7.json](../../experiments/results/P13_PIXEL7.json).
 
 Cette preuve porte sur la reprise dans le moteur JavaScript avec rechargement d'état JSON, pas sur une base SQLite Android ou un arrêt système réel du téléphone. La preuve SQLite et les interruptions applicatives restent exécutées côté Node dans ce lot.
 
