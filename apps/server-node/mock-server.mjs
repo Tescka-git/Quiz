@@ -18,6 +18,7 @@ import { SqliteQuizStore } from './persistence/sqlite-quiz-store.mjs';
 import { MockRooms } from './mock-rooms.mjs';
 import {colleaguesTitle} from './colleagues-quiz.mjs';
 import {metalTitle} from './metal-quiz.mjs';
+import {formatsTitle} from './formats-quiz.mjs';
 import { parseClientMessage } from '../../packages/protocol/mock.mjs';
 
 const HOST_VERSION='0.55';
@@ -73,7 +74,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
       }
       if(path==='/api/collections/import'&&request.method==='POST'){if(!receiveCollection){response.writeHead(404).end();return;}await receiveCollection(request,response);return;}
       if(path==='/connection.json'&&request.method==='GET'){
-        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',latencyProbe:true,buzzerAuto:true,hostPlatform:'Node.js',hostMode:'server',hostInstanceId:diagnosticId,hostVersion:HOST_VERSION,colleaguesQuiz:true,mixedQuiz,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
+        response.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({socketPath:'/socket',latencyProbe:true,buzzerAuto:true,hostPlatform:'Node.js',hostMode:'server',hostInstanceId:diagnosticId,hostVersion:HOST_VERSION,colleaguesQuiz:true,formatsQuiz:true,mixedQuiz,journalArchive:Boolean(archive),preparationMode:localHttpPreparation&&!tls?'local-http':'secure-cache'}));return;
       }
       if(path==='/api/collections/archive'&&request.method==='POST'){
         if(!archive){response.writeHead(404).end();return;}
@@ -101,7 +102,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
         if(expected&&rooms.db.prepare('SELECT count(*) AS n FROM mock_rooms').get().n>=publicRoomLimit){response.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'room-limit'}));return;}
         if(expected&&Date.now()-lastCreation<2000){response.writeHead(429,{'Retry-After':'2','Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({code:'create-rate-limit'}));return;}
         const quiz=new URL(request.url,'http://localhost').searchParams.get('quiz')||'classic';
-        if(!['classic','music','music2','colleagues'].includes(quiz)&&!(mixedQuiz&&mode==='quiz'&&quiz==='metal')){response.writeHead(400).end();return;}
+        if(!['classic','music','music2','colleagues','formats'].includes(quiz)&&!(mixedQuiz&&mode==='quiz'&&quiz==='metal')){response.writeHead(400).end();return;}
         const created=rooms.create(mode,Boolean(expected),quiz);if(expected)lastCreation=Date.now();response.writeHead(201,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(created));return;
       }
       if(request.method!=='GET'||!routes.has(path)){response.writeHead(404).end();return;}
@@ -136,7 +137,7 @@ export async function createMockServer({filename,clock=()=>performance.now(),tim
     state.preparation=context.kuikuizPreparation(preparationManifest,hostFilesReady,state.players,readyPlayers,
       socket.identity.role==='host'?socket.prepared===preparationManifest.version:hostPrepared,socket.prepared===preparationManifest.version);
     const firstQuestion=JSON.parse(rooms.room(socket.identity.roomId).question_json)[0]?.id||'';
-    state.preparation.quizTitle=firstQuestion.startsWith('metal-')?metalTitle:firstQuestion.startsWith('colleagues-')?colleaguesTitle:firstQuestion.startsWith('music2-')?'Musique — encore un tour':firstQuestion.startsWith('music-')?'Musique — tous les âges':'Culture générale';
+    state.preparation.quizTitle=firstQuestion.startsWith('formats-')?formatsTitle:firstQuestion.startsWith('metal-')?metalTitle:firstQuestion.startsWith('colleagues-')?colleaguesTitle:firstQuestion.startsWith('music2-')?'Musique — encore un tour':firstQuestion.startsWith('music-')?'Musique — tous les âges':'Culture générale';
     state.preparation.check=checks.get(socket.identity.roomId)||0;state.preparation.launchPending=pendingStarts.has(socket.identity.roomId);
     const peers=[...wss.clients].filter(peer=>peer.readyState===WebSocket.OPEN&&peer.identity?.roomId===socket.identity.roomId&&peer.identity.role==='player').sort((a,b)=>b.authOrder-a.authOrder);
     // L’ancienne socket peut survivre à une coupure ; seule la plus récente téléverse le journal.

@@ -155,8 +155,9 @@ test('préparation : ressource hôte absente bloque la commande start jusqu’à
   assert.equal(app.rooms.state(credentials.roomId),null);
   missing=false;host.send({type:'start'});await host.next(state('open'));
 });
-async function room(t,app,mode='quiz'){
-  const response=await fetch(app.origin+'/api/rooms?mode='+mode,{method:'POST',headers:{Origin:app.origin}});assert.equal(response.status,201);
+async function room(t,app,mode='quiz',quiz='classic'){
+  const search=new URLSearchParams({mode,quiz});
+  const response=await fetch(app.origin+'/api/rooms?'+search,{method:'POST',headers:{Origin:app.origin}});assert.equal(response.status,201);
   const credentials=await response.json();const host=await client(t,app,{type:'host',...credentials});
   await host.next(state('lobby'));return{credentials,host};
 }
@@ -399,26 +400,40 @@ test('échéance : clôture et résultats durables sans réponse de tous, rollba
   assert.equal((await returning.next(state('closed',1))).ownAnswer.option,'mars');
 });
 
-test('30 joueurs simulés : trois questions et 90 réponses confirmées sans doublon',async t=>{
+const loadPlayers=Number(process.env.KUIKUIZ_LOAD_PLAYERS||30);
+const loadQuiz=process.env.KUIKUIZ_LOAD_QUIZ||'classic';
+test(`${loadPlayers} joueurs simulés : trois questions et ${loadPlayers*3} réponses confirmées sans doublon`,async t=>{
+  assert.ok(Number.isInteger(loadPlayers)&&loadPlayers>=2&&loadPlayers<=30);
+  assert.ok(['classic','formats'].includes(loadQuiz));
   const env=await environment(t),app=await env.start();
   // Budget du harnais pour le fan-out et les commits disque ; aucun seuil produit.
   app.messageTimeoutMs=15000;
-  const {host,credentials}=await room(t,app);
-  const players=[];for(let i=0;i<30;i++)players.push((await joinPlayer(t,app,credentials.code,`Joueur ${i+1}`)).connection);
-  host.send({type:'start'});await players[0].next(state('open'));
+  const {host,credentials}=await room(t,app,'quiz',loadQuiz);
+  const players=[];for(let i=0;i<loadPlayers;i++)players.push(await joinPlayer(t,app,credentials.code,`Joueur ${i+1}`));
+  host.send({type:'start'});await players[0].connection.next(state('open'));
   const durations=[];
-  for(const [questionId,option] of [['planete','mars'],['ocean','pacifique'],['hexagone','six']]){
-    await Promise.all(players.map(async(player,i)=>{
+  const rounds=loadQuiz==='formats'?[['formats-1','6'],['formats-2','true'],['formats-3','false']]:[['planete','mars'],['ocean','pacifique'],['hexagone','six']];
+  for(const [questionId,option] of rounds){
+    if(questionId==='formats-2'){
+      const last=players.at(-1),closed=once(last.connection.ws,'close');
+      last.connection.ws.close();await closed;
+      const {roomId,token}=last.credentials;
+      last.connection=await client(t,app,{type:'player',roomId,token});
+      await last.connection.next(message=>state('open')(message)&&message.questionId===questionId);
+    }
+    await Promise.all(players.map(async({connection:player},i)=>{
       const start=performance.now();player.send({type:'answer',questionId,submissionId:`answer-${i}`,option});
       assert.equal((await player.next(m=>m.type==='answer-result'&&m.questionId===questionId)).confirmed,true);
       durations.push(performance.now()-start);
     }));
-    const result=await players[0].next(state('closed',30));
-    assert.equal(result.ranking.length,30);assert.ok(result.ranking.every(r=>r.rank===1&&r.points===result.questionNumber*1000));
-    if(!result.final){host.send({type:'next',questionId});await players[0].next(m=>m.type==='state'&&m.phase==='open'&&m.questionId!==questionId);}
+    const result=await players[0].connection.next(state('closed',loadPlayers));
+    assert.equal(result.ranking.length,loadPlayers);assert.ok(result.ranking.every(r=>r.rank===1&&r.points===result.questionNumber*1000));
+    if(!result.final){host.send({type:'next',questionId});await players[0].connection.next(m=>m.type==='state'&&m.phase==='open'&&m.questionId!==questionId);}
   }
-  const db=new DatabaseSync(env.filename);try{assert.equal(db.prepare('SELECT count(*) AS n FROM quiz_answers').get().n,90);}finally{db.close();}
-  durations.sort((a,b)=>a-b);t.diagnostic(`Confirmation boucle locale (90 réponses) : médiane ${durations[45].toFixed(1)} ms, p95 ${durations[85].toFixed(1)} ms, max ${durations[89].toFixed(1)} ms ; aucune garantie sur téléphones physiques.`);
+  const db=new DatabaseSync(env.filename);try{assert.equal(db.prepare('SELECT count(*) AS n FROM quiz_answers').get().n,loadPlayers*3);}finally{db.close();}
+  durations.sort((a,b)=>a-b);
+  const median=(durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2;
+  t.diagnostic(`Confirmation boucle locale (${loadQuiz}, ${durations.length} réponses) : médiane ${median.toFixed(1)} ms, p95 ${durations[Math.ceil(.95*durations.length)-1].toFixed(1)} ms, max ${durations.at(-1).toFixed(1)} ms.`);
 });
 
 test('échec SQL pendant la progression : question et score précédents conservés',async t=>{

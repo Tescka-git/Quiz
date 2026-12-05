@@ -1,5 +1,5 @@
 {
-  "version": "8d8c34c7855c4946e5fcb6bb532fdb54a42ecc75f008abf75a846a6682c69feb",
+  "version": "9f3a1f2fe087296ca449e39d3c96b2abe5c2f97221397ffa17cce7a01e541a45",
   "resources": [
     {
       "url": "/",
@@ -8,13 +8,13 @@
     },
     {
       "url": "/app.js",
-      "bytes": 54849,
-      "sha256": "b5087c1a1fbde1cf2f7d876e5442222a90a484810e3ca733d89d960dc00a81a7"
+      "bytes": 55047,
+      "sha256": "28525df2986c427ea7f5f921772e7060b48a797830d84d646a38bde67bd50ab7"
     },
     {
       "url": "/hosting.js",
-      "bytes": 1876,
-      "sha256": "fb749c28e51e43343bd1646fde7eb918dbeea6c004a58632e5fa6ac08167deba"
+      "bytes": 2206,
+      "sha256": "f7672cec2e0d7ebdfd3c1332bd6f3c932d6972f0b67b91aba3d3707216dd6b9c"
     },
     {
       "url": "/route-audit.js",
@@ -84,12 +84,12 @@
     {
       "url": "/diagnostic.js",
       "bytes": 5042,
-      "sha256": "a17390555e3f5c46aa84cb720f9690d8cbb7cd298b755f82448fb0ee873608ff"
+      "sha256": "2159acf17a97a1ea344ec7e031fb588fd71d2322c14ea31a47fa453e55719aa0"
     },
     {
       "url": "/offline.js",
       "bytes": 4409,
-      "sha256": "a355ad7da62670d93bf002eb6974942aaffe7fa4a31884c57a7c177e7d9d69f0"
+      "sha256": "9a23c24ed1024846861759443af63ecdb67c7d0e98d52c4f28f7551b1defa7ef"
     },
     {
       "url": "/preparation.js",
@@ -104,7 +104,7 @@
     {
       "url": "/sw.js",
       "bytes": 3377,
-      "sha256": "b1dc4b5450fbf245e9fbbd6a079d22626e9db2cf88eb574d750293648705d479"
+      "sha256": "71ed1f0c86a0c239fb6da2332f5c3af729de5903690c7aea578cc8d0d5c55693"
     },
     {
       "url": "/manifest.webmanifest",

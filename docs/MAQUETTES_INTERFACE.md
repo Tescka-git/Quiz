@@ -6,9 +6,21 @@
 
 Depuis la racine : `npm.cmd run dev:layout`, puis **http://localhost:4181**.
 
-Fichiers : `apps/web/layout/index.html`, `style.css`, `app.js`. Le serveur n'expose que ces trois ressources sur l'interface locale. Aucun compte, dépendance, police distante ou service tiers ajouté. Le quiz technique reste séparé sur http://localhost:4180 ; ni le moteur ni les adaptateurs Android ne sont modifiés par cette maquette.
+L’atelier sert le HTML, le CSS, le JavaScript et les médias depuis la même adresse locale. Aucun compte, police distante ou service tiers. Le quiz technique reste séparé sur http://localhost:4180.
 
 La barre « Atelier » permet de choisir rôle, format téléphone/PC, scène, type de réponse, état de connexion simulé et cas d'ex æquo. Elle sert à la revue, pas au produit final. Les deux rôles sont des vues d'une même simulation dans un onglet, pas des clients synchronisés entre navigateurs.
+
+### Jouer tous les formats
+
+Le [suivi des formats](SUIVI_FORMATS_QUESTIONS.md) indique pour chaque exemple ce qui est revu, jouable et encore à décider.
+
+Le bouton **Jouer tous les formats** enchaîne douze exemples jusqu’au podium : QCM unique, vrai ou faux, QCM multiple, associations, remise en ordre, repère sur image, texte libre, verdict IA simulé, buzzer oral, question sur une photo, blind test audio et question avec vidéo. On peut aussi accéder directement à un exemple dans le menu **Réponse**. En mode joueur, une réponse validée passe à la correction puis au bouton **Question suivante**. Pour le buzzer oral, passer d’abord dans la vue animateur pour armer, puis dans la vue joueur pour buzzer et revenir à l’animateur pour juger.
+
+Les associations utilisent des listes de tailles différentes et des menus déroulants arrondis qui empêchent de réutiliser un choix dans la démonstration. La remise en ordre propose des flèches utilisables au toucher et au clavier. Le repère se place sur la photo, avec un score de proximité illustratif. Le QCM multiple affiche les cases justes, oubliées ou erronées. Pour le texte libre avec IA, la vue animateur montre une réponse et un verdict fictif. Le joueur dispose d’un bouton de buzzer oral rond, rouge et centré. Les parcours en réseau, la persistance et la correction IA réelle relèvent du jeu, hors atelier.
+
+Dans la vue animateur du buzzer oral, les commandes indisponibles restent visibles en grisé. « Armer le buzzer » et « Réarmer le buzzer » partagent le même emplacement. « Réarmer pour tous » et « Débloquer Camille » illustrent la levée de l’exclusion temporaire qui suit une mauvaise réponse. « Bonne réponse » et « Mauvaise réponse » s’activent lorsque Camille a la parole. Le blocage pour la partie est un emplacement d’aperçu, dont la portée reste à confirmer dans les [questions ouvertes](QUESTIONS_OUVERTES.md).
+
+L’extrait audio synthétique, la vidéo de formes et la photo sont chargés localement. La photo `AS17-148-22727` a été prise par l’équipage d’Apollo 17. Crédit : NASA Johnson Space Center. [Fiche de la photo](https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=22727&mission=AS17&roll=148)
 
 ## Structure à examiner
 
@@ -29,7 +41,7 @@ Salle d'attente animateur : petit symbole et nom du quiz regroupés, code `1234`
 
 Question animateur : compteur et commandes déplacés dans une barre fixe à l'intérieur du panneau, hors de la zone défilante. « Révéler les résultats » est en rouge ; « Mettre en pause » est distinct et reste lisible. Question, espacement et réponses A/B/C/D compactés, avec réponses en deux colonnes côté animateur. Le QCM d'exemple tient sans défilement à 390 × 844 et 320 × 640 ; les contenus plus longs conservent un défilement interne sans déplacer les commandes. Aucun texte n'est tronqué pour forcer artificiellement une page unique. L'atelier de réglages peut défiler séparément sur petit écran ; il ne fait pas partie de l'interface cible.
 
-Pause : sablier et « Jeu en pause » intégrés à côté du chronomètre, dans un emplacement réservé sur sa ligne. Aucun bloc ajouté sous le temps ; question, réponses et chronomètre gardent leur position entre lecture et pause. Les tests comparent ces coordonnées sur les deux petits formats.
+« Jeu en pause » reprend la typographie du chronomètre sur fond jaune, à côté du temps. L’énoncé et les réponses sont floutés dans les deux rôles et les champs sont verrouillés. L’audio et la vidéo s’arrêtent sur place. À la reprise, un média qui jouait repart à la même position si le navigateur autorise la lecture. Un média mis en pause manuellement reste en pause. Le texte en cours et les sélections sont conservés.
 
 Classement : titre et action suivante restent fixes dans le panneau. Seule la zone des lignes et de leurs compléments défile ; « Question suivante » reste accessible en bas. Après la dernière question, le même emplacement accueille « Afficher le podium ». Après le dévoilement du podium, « Voir le classement complet » utilise également cette barre. Le bouton de pilotage n'est pas proposé au joueur. Test sur liste artificiellement allongée à 390 × 844 et 320 × 640, avec vérification du clic après défilement.
 
@@ -37,11 +49,11 @@ Podium téléphone : une seule fenêtre, avec titre compact et marches dimension
 
 Dernier ajustement de navigation : après révélation, l'animateur reste sur la question corrigée. La bonne option bénéficie de la même animation de surlignage vert pour les deux rôles. À la fin de la courte animation, « Voir le classement » est proposé ; aucun défilement automatique vers ce panneau. Les onglets et le geste vertical restent d'autres actions explicites pour le consulter.
 
-Présentation compacte généralisée aux deux rôles et à tous les types illustrés, y compris le repli sur écran étroit quand le format PC a été choisi. Choix en deux colonnes, label du champ texte disponible aux lecteurs d'écran, pas d'espace de reçu vide. Le blind test réserve un repère sonore dans la ligne du numéro de question plutôt qu'un bloc audio fictif encombrant ; il n'intègre toujours aucun son ni contrôle de lecture réel. Les dix exemples (deux rôles, cinq types) tiennent sans défilement interne à 390 × 844 et 320 × 640 dans Chrome. Questions longues, zoom, clavier logiciel et médias réels restent à examiner ; aucun contenu n'est coupé pour tenir.
+Présentation compacte dans les deux rôles, y compris le repli sur écran étroit quand le format PC a été choisi. Choix en deux colonnes, label du champ texte disponible aux lecteurs d’écran, pas d’espace de reçu vide. Les exemples textuels d’origine tiennent sans défilement interne à 390 × 844 et 320 × 640 dans Chrome. Le lecteur audio et les autres médias peuvent demander le défilement du contenu sur petit écran ; les commandes de pilotage restent visibles. Questions longues, zoom, clavier logiciel et médias sur téléphones physiques restent à examiner.
 
 ## Réponse et révélation
 
-- Choix repérés A/B/C/D. Choix unique et vrai/faux : toucher = envoi, puis confirmation simulée. QCM multiple et texte : validation explicite. Le blind test illustre uniquement le choix unique ; aucun son réel.
+- Choix repérés A/B/C/D, sauf « Vrai » et « Faux ». Choix unique et vrai/faux : toucher = envoi, puis confirmation simulée. QCM multiple et texte : validation explicite. Le blind test audio utilise un extrait local suivi d’un choix unique.
 - « Envoi en cours » est distinct de « Réponse enregistrée ». Le menu Connexion peut interrompre l'envoi simulé ; le même choix est alors conservé et renvoyé uniquement sur action explicite. Cette illustration ne prouve aucune durabilité réelle.
 - Au déclenchement manuel ou à l'échéance simulée, la question reste visible, avec la correction et une notification personnelle « Bien joué », « Dommage » ou « Pas de réponse ».
 - Après retour de revue : si le joueur a juste, « Bien joué ! » et les points suffisent ; pas de rappel textuel de la bonne réponse dans la notification ni après sa disparition. Le choix reste visuellement indiqué. En cas d'erreur ou d'absence, le rappel de correction reste illustré ; l'éventuelle révélation réservée à l'animateur est une décision encore ouverte. L'animateur conserve son rappel de correction.
@@ -49,7 +61,7 @@ Présentation compacte généralisée aux deux rôles et à tous les types illus
 - Le podium final dévoile les places **3, puis 2, puis 1**. Le cas ex æquo utilise 1/2/2/4 : les deux seconds partagent leur place et aucune troisième place n'est inventée. Le classement complet suit ; les statistiques ne sont pas implémentées.
 - Les animations sont supprimées avec `prefers-reduced-motion`, en conservant l'ordre et la lisibilité des étapes.
 
-Les scores sont des exemples destinés à la composition, pas le calcul des réponses de la démonstration. La maquette illustre des questions isolées ; les classements de manche masqués devront rester sous l'autorité de l'hôte lors de l'intégration.
+Dans l’exploration libre, les scores du classement sont des exemples. Dans le parcours complet, le classement cumule les points simulés de la partie. Les classements de manche devront rester sous l’autorité de l’hôte lors de l’intégration.
 
 ### Vrai ou faux et crédit partiel du QCM multiple
 
@@ -65,7 +77,7 @@ La consigne au-dessus des choix change avec l'état de soumission : consigne ini
 
 À la révélation, la consigne est supprimée : animation et réponses colorées suffisent. Aucun libellé de soumission ou de saisie n'est maintenu au-dessus des choix après la clôture.
 
-Affinement du bandeau : la consigne et l'état de soumission occupent l'espace central entre le numéro de question et le temps ; en pause, cet emplacement affiche le sablier et « Jeu en pause ». Sa hauteur et celle de la barre de temps sont réservées, y compris à la révélation lorsque les libellés deviennent invisibles. La question et les choix gardent ainsi leur position avant sélection, après envoi et après révélation. L'écart entre les choix du QCM multiple et « Valider ma réponse » est de 10 px, comme l'espacement des choix en présentation compacte.
+Le bandeau réserve l’espace de la consigne et du statut de pause. Côté joueur, un pied séparé par un trait garde la même hauteur avant et après validation. Il accueille « Valider ma réponse », un éventuel renvoi ou la notification de correction. La question et les réponses défilent au-dessus du pied si elles dépassent la hauteur disponible.
 
 Pour les QCM/vrai-faux/blind test à choix, la bonne option est surlignée en vert : pas de répétition « Bonne réponse : A · Mars » dans un paragraphe ou dans la notification, correcte ou incorrecte. La notification conserve « Bien joué » et les points ou « Dommage »/« Pas de réponse ». Le texte libre conserve une correction textuelle en cas d'erreur, car il n'a aucune option à surligner. Les descriptions précédentes de reçus visibles rendent compte des premières itérations.
 
@@ -73,7 +85,7 @@ Couleurs : avant révélation, un choix sélectionné ou enregistré a un contou
 
 ## Limites et intégration ultérieure
 
-Pas de connexion WebSocket, persistance, présence réseau réelle, audio, reprise après panne ou certification d'accessibilité par cette maquette. La temporisation de révélation, le passage au classement et le podium sont locaux : la synchronisation avec l'hôte et le comportement à la reconnexion restent à développer. Aucun rechargement de page ne reprend cette simulation ; « Recommencer » la réinitialise.
+Pas de connexion WebSocket, persistance, présence réseau réelle, reprise après panne ou certification d’accessibilité par cette maquette. La révélation, le classement et le podium sont locaux. Aucun rechargement de page ne reprend cette simulation ; « Recommencer » la réinitialise.
 
 Avant intégration : valider la disposition et les libellés avec l'utilisateur, puis relier les composants aux états autorisés de l'hôte sans révélation prématurée. La présence doit être mesurée côté serveur, pas déduite de cette liste fictive. Pour le vrai quiz, une réponse restera confirmée uniquement après commit, et une reconnexion ne devra pas rejouer systématiquement les animations.
 
@@ -81,4 +93,6 @@ Avant intégration : valider la disposition et les libellés avec l'utilisateur,
 
 Serveur de maquette actif : `npm.cmd run test:layout`.
 
-Le test Chrome parcourt choix unique, QCM multiple, texte, coupure simulée, révélation différée, podium avec ex æquo et navigation à 390 et 320 px. Il contrôle les erreurs JavaScript et CSP, et produit captures et rapport dans `artifacts/layout/` (fichiers générés exclus de Git). Cela ne remplace pas une recette tactile Android/iOS.
+Le test Chrome parcourt choix unique, QCM multiple, texte, coupure simulée, révélation différée, podium avec ex æquo et navigation à 390 et 320 px. Il contrôle les erreurs JavaScript et CSP, et produit captures et rapport dans `artifacts/layout/` (fichiers générés exclus de Git). `node tooling/test-layout-formats.mjs` vérifie les nouveaux formats et le parcours complet. La revue tactile Android/iOS reste nécessaire.
+
+Pour une salle de jeu réelle, sélectionner **Répétition — les formats** en web74. Cette série contient un QCM unique et deux vrai/faux et se vérifie avec `node tooling/test-formats-quiz-browser.mjs`. Le profil de charge du test d’intégration peut cibler cette série avec `KUIKUIZ_LOAD_QUIZ=formats` et `KUIKUIZ_LOAD_PLAYERS=10`, `20` ou `30`. Exécuter alors `node --test --test-name-pattern "réponses confirmées sans doublon" tests/integration/mock-server.test.mjs` sur la machine à mesurer. Le harnais crée sa propre salle et sa propre base temporaire.

@@ -17,7 +17,7 @@ try{
   assert.equal(await page.locator('#room-panel').isHidden(),true);
   await page.getByRole('button',{name:'Téléphone',exact:true}).click();
   await page.locator('[data-choice="0"]').click();
-  await page.waitForFunction(()=>document.getElementById('play').textContent.includes('Réponse enregistrée'));
+  await page.waitForFunction(()=>document.getElementById('player-dock').textContent.includes('Réponse enregistrée'));
   assert.equal(await page.getByRole('button',{name:'Valider ma réponse'}).count(),0);
   assert.equal(await page.locator('[data-choice="1"]').isDisabled(),true);
   assert.equal(await page.locator('.receipt').evaluate(el=>el.getBoundingClientRect().height),1);
@@ -37,7 +37,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('.rank-row').length===4);
   assert.equal(await page.locator('.feedback').count(),0);
   assert.equal(await page.locator('#play .correction').count(),0);
-  assert.equal(await page.locator('#play .receipt').count(),0);
+  assert.equal(await page.locator('#player-dock .receipt').count(),0);
   assert.equal(await page.locator('.question').isVisible(),true);
   checks.push('Correction personnelle puis classement différé ; question conservée');
   await page.locator('#scene-picker').selectOption('open');await page.locator('[data-choice="1"]').click();
@@ -133,6 +133,11 @@ try{
     const questionBefore=await page.locator('.question').boundingBox(),timerBefore=await page.locator('.timer').boundingBox(),choiceBefore=await page.locator('#play .choice').first().boundingBox();
     await page.locator('#host-dock [data-action="pause"]').click();
     assert.equal(await page.locator('.question-meta .pause-label').isVisible(),true);
+    assert.equal(await page.locator('.question-content').evaluate(el=>el.inert&&getComputedStyle(el).filter!=='none'),true);
+    assert.equal(await page.locator('.question-meta').evaluate(el=>{
+      const timer=getComputedStyle(el.querySelector('.timer')),pause=getComputedStyle(el.querySelector('.pause-label'));
+      return ['fontFamily','fontSize','fontWeight'].every(property=>timer[property]===pause[property]);
+    }),true);
     assert.equal((await page.locator('.question').boundingBox()).y,questionBefore.y);
     assert.equal((await page.locator('#play .choice').first().boundingBox()).y,choiceBefore.y);
     assert.equal((await page.locator('.timer').boundingBox()).x,timerBefore.x);
@@ -182,7 +187,14 @@ try{
       await page.locator(`button[data-role="${role}"]`).click();
       for(const kind of ['single','boolean','blind','multi','text']){
         await page.locator('#type-picker').selectOption(kind);
-        assert.ok(await page.locator('#play').evaluate(el=>el.scrollHeight<=el.clientHeight+1),`${role}/${kind} doit tenir sur ${viewport.width}px`);
+        if(kind==='blind'){
+          await page.locator('#play .choice').last().scrollIntoViewIfNeeded();
+          assert.ok(await page.locator('#play').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`${role}/audio doit rester lisible sur ${viewport.width}px`);
+          if(role==='host'){
+            const button=await page.locator('#host-dock [data-action="reveal"]').boundingBox();
+            assert.ok(button&&button.y+button.height<=viewport.height);
+          }
+        }else assert.ok(await page.locator('#play').evaluate(el=>el.scrollHeight<=el.clientHeight+1),`${role}/${kind} doit tenir sur ${viewport.width}px`);
       }
     }
   }
@@ -190,25 +202,34 @@ try{
   await page.getByRole('button',{name:'PC',exact:true}).click();
   assert.equal(await page.locator('#device').evaluate(el=>el.classList.contains('compact')),true);
   assert.ok(await page.locator('#play').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
-  checks.push('Tous les exemples sur une page : deux rôles, cinq types, 390/320 px et repli mobile');
+  checks.push('Exemples texte sans défilement et audio consultable avec commandes d’animation visibles, à 390/320 px');
   for(const viewport of [{width:390,height:844},{width:320,height:640}]){
     await page.setViewportSize(viewport);await page.getByRole('button',{name:'Téléphone',exact:true}).click();
     await page.locator('button[data-role="player"]').click();await page.locator('#type-picker').selectOption('multi');
     await page.waitForFunction(()=>document.getElementById('panels').scrollTop<1);
     const q=await page.locator('.question').boundingBox(),choice=await page.locator('[data-choice="0"]').boundingBox();
-    const last=await page.locator('[data-choice="3"]').boundingBox(),submit=await page.locator('#play [data-action="submit"]').boundingBox();
-    assert.equal(submit.y-(last.y+last.height),10);
+    const dock=page.locator('#player-dock'),submit=dock.locator('[data-action="submit"]');
+    const slotBefore=await dock.boundingBox();
     await page.locator('[data-choice="0"]').click();await page.locator('[data-choice="1"]').click();
-    await page.locator('#play [data-action="submit"]').click();
+    await submit.click();
     await page.waitForFunction(()=>document.querySelector('.receipt')?.textContent.includes('Réponse enregistrée'));
     assert.equal((await page.locator('.question').boundingBox()).y,q.y);
     assert.equal((await page.locator('[data-choice="0"]').boundingBox()).y,choice.y);
     await page.locator('#scene-picker').selectOption('reveal');
+    assert.deepEqual(await dock.boundingBox(),slotBefore);
+    assert.equal(await dock.locator('.feedback').isVisible(),true);
     assert.equal(await page.locator('.question-meta .question-kind').isVisible(),false);
     assert.equal((await page.locator('.question').boundingBox()).y,q.y);
     assert.equal((await page.locator('[data-choice="0"]').boundingBox()).y,choice.y);
+    await page.locator('#scene-picker').selectOption('open');
+    await page.locator('.question').evaluate(el=>el.textContent='Une longue question de démonstration. '.repeat(24));
+    const submitBefore=await submit.boundingBox();
+    assert.ok(await page.locator('#play').evaluate(el=>el.scrollHeight>el.clientHeight));
+    await page.locator('#play').evaluate(el=>el.scrollTop=el.scrollHeight);
+    assert.deepEqual(await submit.boundingBox(),submitBefore);
+    assert.ok(submitBefore.y+submitBefore.height<=viewport.height);
   }
-  checks.push('Consigne dans le bandeau : choix stables à l’envoi et à la révélation ; validation espacée de 10 px');
+  checks.push('Pied joueur fixe pour validation et notification, y compris avec défilement à 390/320 px');
   for(const viewport of [{width:390,height:844},{width:320,height:640}]){
     await page.setViewportSize(viewport);await page.getByRole('button',{name:'Téléphone',exact:true}).click();
     for(const role of ['host','player']){

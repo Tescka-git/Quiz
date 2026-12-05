@@ -23,6 +23,7 @@ final class HostPreparation {
             case "music2":return "music-quiz-2.json";
             case "colleagues":return "colleagues-quiz.json";
             case "metal":return "metal-quiz.json";
+            case "formats":return "formats-quiz.json";
             default:throw new IllegalArgumentException("invalid-message");
         }
     }
@@ -33,12 +34,13 @@ final class HostPreparation {
             case "music2":return "Musique — encore un tour";
             case "colleagues":return "Culture générale — entre collègues";
             case "metal":return "Metal en live";
+            case "formats":return "Répétition — les formats";
             default:return "Culture générale";
         }
     }
 
     static String embeddedQuiz(String questionId){
-        for(String quiz:new String[]{"music","music2","colleagues","metal"})if(questionId.startsWith(quiz+"-"))return quiz;
+        for(String quiz:new String[]{"music","music2","colleagues","metal","formats"})if(questionId.startsWith(quiz+"-"))return quiz;
         return "classic";
     }
 

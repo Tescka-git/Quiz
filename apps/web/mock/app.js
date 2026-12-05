@@ -22,7 +22,7 @@ const params=new URLSearchParams(location.search),requestedCode=params.get('code
 const resumeFromLauncher=role==='host'&&params.get('resume')==='1';
 // Le geste de création a déjà eu lieu dans le lanceur. Consommer cette intention avant la requête :
 // une recharge reprend l’accès enregistré, elle ne rejoue jamais automatiquement une création.
-const launcherCreation=!resumeFromLauncher&&role==='host'&&params.get('new')==='1'&&params.get('launch')==='1'&&['quiz','buzzer'].includes(params.get('mode'))&&['classic','music','music2','colleagues','metal'].includes(params.get('quiz'));
+const launcherCreation=!resumeFromLauncher&&role==='host'&&params.get('new')==='1'&&params.get('launch')==='1'&&['quiz','buzzer'].includes(params.get('mode'))&&['classic','music','music2','colleagues','metal','formats'].includes(params.get('quiz'));
 if(params.has('launch')||resumeFromLauncher){const url=new URL(location.href);url.searchParams.delete('launch');url.searchParams.delete('resume');if(resumeFromLauncher)url.searchParams.delete('new');history.replaceState(null,'',url.pathname+url.search+url.hash);}
 const hosting=role==='host'?readHostContext({params:resumeFromLauncher?new URLSearchParams():params,notice:message=>error(message)}):null;
 let credentials;try{credentials=role?readAccess(localStorage,role):null;if(accessExpired(credentials))credentials=null;}catch{}
@@ -263,7 +263,9 @@ function buildChoices(){
     const letter=document.createElement('span');letter.className='choice-letter';letter.textContent=String.fromCharCode(65+index);letter.setAttribute('aria-hidden','true');
     const text=document.createElement('span');text.textContent=choice.text;
     const mark=document.createElement('span');mark.className='choice-mark';mark.setAttribute('aria-hidden','true');
-    label.append(input,letter,text,mark);$('choices').append(label);
+    label.append(input);
+    if(snapshot.question.format!=='boolean')label.append(letter);
+    label.append(text,mark);$('choices').append(label);
   });
 }
 function renderConnection(){
@@ -495,6 +497,7 @@ function describeMode(){
   if(buzzer)$('mode-description').textContent='Une salle pour buzzer, sans questions ni scores. L’animateur arme et réarme les séquences.';
   else if(quiz==='colleagues')$('mode-description').textContent='Dix questions de culture générale, 30 secondes par question. Une bonne réponse rapide rapporte plus de points.';
   else if(quiz==='metal')$('mode-description').textContent='Sept QCM et trois questions au buzzer, avec des points selon la rapidité.';
+  else if(quiz==='formats')$('mode-description').textContent='Un QCM et deux vrai ou faux, à points fixes.';
   else if(quiz==='music')$('mode-description').textContent='Dix questions de musique, 30 secondes par question, points fixes.';
   else if(quiz==='music2')$('mode-description').textContent='Cinq questions de musique, 30 secondes par question.';
   else $('mode-description').textContent='Trois questions de culture générale, 30 secondes par question. Les joueurs rejoignent avant le lancement.';

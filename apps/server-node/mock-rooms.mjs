@@ -6,6 +6,7 @@
 import {musicQuestions,musicQuestions2} from './music-quiz.mjs';
 import {colleaguesQuestions} from './colleagues-quiz.mjs';
 import {metalQuestions} from './metal-quiz.mjs';
+import {formatsQuestions} from './formats-quiz.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 const token = () => randomBytes(24).toString('hex');
@@ -64,7 +65,7 @@ export class MockRooms {
     });
   }
   create(mode='quiz',publicCodes=false,quiz='classic') {
-    const quizzes={classic:questions,music:musicQuestions,music2:musicQuestions2,colleagues:colleaguesQuestions};
+    const quizzes={classic:questions,music:musicQuestions,music2:musicQuestions2,colleagues:colleaguesQuestions,formats:formatsQuestions};
     if(this.store.quizBuzzer&&mode==='quiz')quizzes.metal=metalQuestions;
     if(!Object.hasOwn(quizzes,quiz)||!['quiz','buzzer'].includes(mode))throw Error('invalid-message');
     // Laboratoire : code court prévisible ; essai Internet : code aléatoire à six chiffres.

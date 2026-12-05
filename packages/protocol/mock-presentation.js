@@ -56,7 +56,8 @@ function kuikuizSnapshot(quiz,room,players,identity,now,presence={},revealedAt=n
   output.remainingMs=Math.max(0,state.question.durationMs-elapsed);
   output.answered=state.answers.length;
   output.question={text:question.text,choices:question.choices};
-  if(state.question.scoring==='fixed'&&!quiz.oralTurn)output.question.requiresConfirmation=true;
+  if(question.format==='boolean')output.question.format='boolean';
+  else if(state.question.scoring==='fixed'&&!quiz.oralTurn)output.question.requiresConfirmation=true;
   if(quiz.oralTurn){
     output.quizBuzzer=KuikuizQuizBuzzer.view(quiz,identity.playerId,identity.role==='host',players,question.oralAnswer);
     output.question.choices=[];

@@ -72,9 +72,9 @@ public final class HostingActivity extends Activity {
         resume=new Button(this);resume.setText("Reprendre ma partie");layout.addView(resume);resume.setOnClickListener(v->resume());
         resumeHint=new TextView(this);layout.addView(resumeHint);
         quiz=select(layout,"Choix du quiz","Culture générale · 3 questions","Musique 1 · 10 questions","Musique 2 · 5 questions",
-            "Culture générale — entre collègues · 10 questions","Metal en live · 10 questions");
+            "Culture générale — entre collègues · 10 questions","Metal en live · 10 questions","Répétition — les formats · 3 questions");
         mode.setSelection("buzzer".equals(param("mode"))?1:0);
-        int selectedQuiz=java.util.Arrays.asList("classic","music","music2","colleagues","metal").indexOf(param("quiz"));
+        int selectedQuiz=java.util.Arrays.asList("classic","music","music2","colleagues","metal","formats").indexOf(param("quiz"));
         quiz.setSelection(Math.max(0,selectedQuiz));
         preparationPanel=new LinearLayout(this);preparationPanel.setOrientation(LinearLayout.VERTICAL);layout.addView(preparationPanel);
         preparationState=new TextView(this);preparationState.setTextSize(18);preparationPanel.addView(preparationState);
@@ -128,6 +128,7 @@ public final class HostingActivity extends Activity {
             case 2:return "music2";
             case 3:return "colleagues";
             case 4:return "metal";
+            case 5:return "formats";
             default:return "classic";
         }
     }

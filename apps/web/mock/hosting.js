@@ -25,6 +25,12 @@ export function readHostContext({params,notice}){
       themes.add(new Option('Metal en live · 10 questions','metal'));
       if(params.get('quiz')==='metal')themes.value='metal';
     }
+    if(params.get('quiz')==='formats'&&config.formatsQuiz!==true)throw Error();
+    if(config.formatsQuiz===true){
+      const themes=document.getElementById('quiz-theme');
+      themes.add(new Option('Répétition — les formats · 3 questions','formats'));
+      if(params.get('quiz')==='formats')themes.value='formats';
+    }
     known=true;return config.hostPlatform==='Android';
   }).catch(()=>{notice('Impossible de vérifier l’hôte. Vérifiez le réseau puis rechargez cette page.');return null;})
     .finally(()=>{document.getElementById('create').disabled=!known;});
